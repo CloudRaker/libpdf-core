@@ -69,7 +69,7 @@ interface ResolvedSignOptions {
   estimatedSize: number;
   signingTime: Date;
   signer: SignOptions["signer"];
-  reason?: string;
+  reason?: string | PdfString;
   location?: string;
   contactInfo?: string;
   fieldName?: string;
@@ -156,7 +156,12 @@ export class PDFSignature {
     signatureDict.set("M", PdfString.fromString(formatPdfDate(resolved.signingTime)));
 
     if (resolved.reason) {
-      signatureDict.set("Reason", PdfString.fromString(resolved.reason));
+      signatureDict.set(
+        "Reason",
+        resolved.reason instanceof PdfString
+          ? resolved.reason
+          : PdfString.fromString(resolved.reason),
+      );
     }
 
     if (resolved.location) {

@@ -63,6 +63,12 @@ export interface XRefWriteOptions {
 
   /** Document ID array (optional) */
   id?: [Uint8Array, Uint8Array];
+
+  /**
+   * Start a table with the subsection of object 0 when the entries do not
+   * hold object 0. Used by writeXRefTable only.
+   */
+  freeHead?: boolean;
 }
 
 /**
@@ -127,6 +133,13 @@ export function writeXRefTable(writer: ByteWriter, options: XRefWriteOptions): v
 
   // Group into subsections
   const subsections = groupIntoSubsections(options.entries);
+
+  if (options.freeHead && subsections[0]?.start !== 0) {
+    writer.writeAscii("0 1\n");
+    writer.writeAscii(
+      formatXRefTableEntry({ objectNumber: 0, generation: 65535, type: "free", offset: 0 }),
+    );
+  }
 
   for (const subsection of subsections) {
     // Subsection header: start count

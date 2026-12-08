@@ -65,7 +65,9 @@ export class PdfString implements PdfPrimitive {
   }
 
   toBytes(writer: ByteWriter): void {
-    if (this.format === "hex") {
+    const format = writer.stringFormat?.(this.bytes) ?? this.format;
+
+    if (format === "hex") {
       writer.writeAscii(`<${bytesToHex(this.bytes)}>`);
     } else {
       // Literal format

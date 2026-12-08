@@ -13,7 +13,16 @@ export interface ByteWriterOptions {
   maxSize?: number;
 }
 
+/**
+ * Chooses the written form of a string from its bytes.
+ * `undefined` keeps the form of the string object.
+ */
+export type StringFormatChooser = (bytes: Uint8Array) => "literal" | "hex" | undefined;
+
 export class ByteWriter {
+  /** When set, a PdfString asks it for its written form. */
+  stringFormat?: StringFormatChooser;
+
   private buffer: Uint8Array;
   private offset = 0;
   private readonly maxSize: number;

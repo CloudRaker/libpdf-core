@@ -5,6 +5,8 @@
  * ETSI EN 319 142-1 (PAdES)
  */
 
+import type { PdfString } from "#src/objects/pdf-string";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Core Types
 // ─────────────────────────────────────────────────────────────────────────────
@@ -160,8 +162,12 @@ export interface SignOptions {
 
   // ─── Metadata ────────────────────────────────────────────────────────────
 
-  /** Reason for signing */
-  reason?: string;
+  /**
+   * Reason for signing.
+   *
+   * A PdfString is written as it is, with no change to its bytes.
+   */
+  reason?: string | PdfString;
 
   /** Location where signing occurred */
   location?: string;

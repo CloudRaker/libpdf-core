@@ -783,6 +783,28 @@ describe("writeIncremental", () => {
     };
   }
 
+  it("applies stringFormat and xrefFreeHead", async () => {
+    const { bytes, xrefOffset, registry, catalogRef } = await createMinimalPdf();
+    const catalog = registry.getObject(catalogRef) as PdfDict;
+
+    catalog.set("A", PdfString.fromString("endobj"));
+    catalog.set("B", PdfString.fromString("plain"));
+
+    const result = writeIncremental(registry, {
+      originalBytes: bytes,
+      originalXRefOffset: xrefOffset,
+      root: catalogRef,
+      compressStreams: false,
+      xrefFreeHead: true,
+      stringFormat: b => (new TextDecoder().decode(b).includes("obj") ? "hex" : undefined),
+    });
+    const added = new TextDecoder().decode(result.bytes.subarray(bytes.length));
+
+    expect(added).toContain("/A <656E646F626A>");
+    expect(added).toContain("/B (plain)");
+    expect(added).toMatch(/xref\n0 1\n0000000000 65535 f\r\n1 1\n/);
+  });
+
   it("preserves original bytes exactly", async () => {
     const { bytes, xrefOffset, registry, catalogRef } = await createMinimalPdf();
     const originalLength = bytes.length;

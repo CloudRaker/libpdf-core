@@ -37,6 +37,7 @@ import { checkIncrementalSaveBlocker, type IncrementalSaveBlocker } from "#src/h
 import { isJpeg, parseJpegHeader } from "#src/images/jpeg";
 import { PDFImage } from "#src/images/pdf-image";
 import { isPng, parsePng } from "#src/images/png";
+import type { StringFormatChooser } from "#src/io/byte-writer";
 import { Scanner } from "#src/io/scanner";
 import * as LayerUtils from "#src/layers/index";
 import type { FlattenLayersResult, LayerInfo } from "#src/layers/types";
@@ -156,6 +157,26 @@ export interface SaveOptions {
    * Set to 0 to compress all streams regardless of size.
    */
   compressionThreshold?: number;
+}
+
+/**
+ * Rules for the bytes that a save writes. They apply to each save of the
+ * document, also to a save that `sign()` or another method starts.
+ */
+export interface WriteConventions {
+  /**
+   * Start the cross-reference table of an incremental save with the
+   * subsection of object 0. Some readers accept a table only in that form.
+   *
+   * @default false
+   */
+  xrefFreeHead?: boolean;
+
+  /**
+   * Chooses the written form (literal or hexadecimal) of each string from
+   * its bytes. `undefined` keeps the form of the string object.
+   */
+  stringFormat?: StringFormatChooser;
 }
 
 /**
@@ -279,6 +300,9 @@ export interface DocumentMetadata {
 export class PDF {
   /** Central context for document operations */
   private ctx: PDFContext;
+
+  /** Rules for the bytes of each save of this document. */
+  writeConventions: WriteConventions = {};
 
   private originalBytes: Uint8Array;
   private originalXRefOffset: number;
@@ -3321,6 +3345,8 @@ export class PDF {
         securityHandler,
         compressStreams: options.compressStreams,
         compressionThreshold: options.compressionThreshold,
+        stringFormat: this.writeConventions.stringFormat,
+        xrefFreeHead: this.writeConventions.xrefFreeHead,
       });
 
       // Reset pending security state after successful save
@@ -3340,6 +3366,7 @@ export class PDF {
       securityHandler,
       compressStreams: options.compressStreams,
       compressionThreshold: options.compressionThreshold,
+      stringFormat: this.writeConventions.stringFormat,
       // Pre-size output buffer to avoid repeated doubling for large PDFs.
       sizeHint: this.originalBytes.length > 0 ? this.originalBytes.length : undefined,
     });
