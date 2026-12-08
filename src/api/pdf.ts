@@ -94,6 +94,9 @@ import { PDFSignature } from "./pdf-signature";
  */
 export interface LoadOptions extends ParseOptions {
   // Inherits credentials, lenient from ParseOptions
+
+  /** Rules for the bytes of each save of the loaded document. */
+  writeConventions?: WriteConventions;
 }
 
 /**
@@ -160,13 +163,19 @@ export interface SaveOptions {
 }
 
 /**
- * Rules for the bytes that a save writes. They apply to each save of the
- * document, also to a save that `sign()` or another method starts.
+ * Rules for the bytes that a save writes. Give them to `PDF.load()`. They
+ * apply to each save of the document, also to a save that `sign()`,
+ * `addTimestamp()` or another method starts.
  */
 export interface WriteConventions {
   /**
    * Start the cross-reference table of an incremental save with the
-   * subsection of object 0. Some readers accept a table only in that form.
+   * subsection of object 0 (the head of the free list).
+   *
+   * The default table starts at the first changed object. pypdf then
+   * checks each entry of the file. When an older table has an in-use entry
+   * with the offset 0 (macOS Quartz writes such entries), the check fails
+   * and pypdf rebuilds the cross-reference data from a scan of the file.
    *
    * @default false
    */
@@ -301,8 +310,8 @@ export class PDF {
   /** Central context for document operations */
   private ctx: PDFContext;
 
-  /** Rules for the bytes of each save of this document. */
-  writeConventions: WriteConventions = {};
+  /** Rules for the bytes of each save of this document (from `LoadOptions`). */
+  readonly writeConventions: Readonly<WriteConventions>;
 
   private originalBytes: Uint8Array;
   private originalXRefOffset: number;
@@ -375,9 +384,11 @@ export class PDF {
       recoveredViaBruteForce: boolean;
       isLinearized: boolean;
       usesXRefStreams: boolean;
+      writeConventions?: WriteConventions;
     },
   ) {
     this.ctx = ctx;
+    this.writeConventions = { ...options.writeConventions };
     this.originalBytes = originalBytes;
     this.originalXRefOffset = originalXRefOffset;
     this._isNewlyCreated = options.isNewlyCreated;
@@ -493,6 +504,7 @@ export class PDF {
       recoveredViaBruteForce: parsed.recoveredViaBruteForce,
       isLinearized,
       usesXRefStreams,
+      writeConventions: options?.writeConventions,
     });
   }
 

@@ -320,6 +320,31 @@ describe("PDF", () => {
       expect(saved.subarray(0, originalLength)).toEqual(bytes);
     });
 
+    it("incremental save follows the write conventions of load", async () => {
+      const bytes = await loadFixture("basic", "rot0.pdf");
+      const update = async (options?: Parameters<typeof PDF.load>[1]) => {
+        const pdf = await PDF.load(bytes, options);
+
+        pdf.getCatalog()?.set("Note", PdfString.fromString("endobj"));
+
+        const saved = await pdf.save({ incremental: true, useXRefStream: false });
+
+        return new TextDecoder().decode(saved.subarray(bytes.length));
+      };
+
+      const plain = await update();
+
+      expect(plain).toContain("/Note (endobj)");
+      expect(plain).not.toMatch(/xref\n0 1\n/);
+
+      const strict = await update({
+        writeConventions: { xrefFreeHead: true, stringFormat: () => "hex" },
+      });
+
+      expect(strict).toContain("/Note <656E646F626A>");
+      expect(strict).toMatch(/xref\n0 1\n0000000000 65535 f\r\n/);
+    });
+
     it("incremental save includes /Prev pointer", async () => {
       const bytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(bytes);

@@ -106,8 +106,9 @@ export interface IncrementalWriteOptions extends WriteOptions {
    * Start a cross-reference table with the subsection of object 0
    * (the head of the free list), also when object 0 did not change.
    *
-   * Some readers accept a table section only when it starts at object 0.
-   * It has no effect on a cross-reference stream.
+   * pypdf rebuilds the cross-reference data of a file when a table starts
+   * at another object and an older table has an in-use entry with the
+   * offset 0. It has no effect on a cross-reference stream.
    */
   xrefFreeHead?: boolean;
 }
