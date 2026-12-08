@@ -165,7 +165,9 @@ export interface SignOptions {
   /**
    * Reason for signing.
    *
-   * A PdfString is written as it is, with no change to its bytes.
+   * A PdfString is written as it is, with no change to its bytes. Its bytes
+   * must be a text string (ISO 32000-2, 7.9.2.2): PDFDocEncoding, UTF-16BE
+   * after FE FF, or UTF-8 after EF BB BF.
    */
   reason?: string | PdfString;
 

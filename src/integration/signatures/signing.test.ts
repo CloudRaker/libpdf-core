@@ -7,6 +7,7 @@
 
 import { PDF } from "#src/api/pdf";
 import { hexToBytes } from "#src/helpers/buffer";
+import { PdfString } from "#src/objects/pdf-string";
 import { getSignedAttributeOids } from "#src/signatures/formats/test-helpers";
 import { OID_SIGNING_TIME } from "#src/signatures/oids";
 import { P12Signer } from "#src/signatures/signers";
@@ -119,6 +120,18 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
       expect(pdfStr).toContain("/Reason (a \\(b\\) \\\\ c)");
       expect(pdfStr).toContain("/Location (\\(x\\))");
       expect(pdfStr).toContain("/ContactInfo (\\(y\\))");
+    });
+
+    it("writes a PdfString reason with no change", async () => {
+      const pdfBytes = await loadFixture("basic", "rot0.pdf");
+      const pdf = await PDF.load(pdfBytes);
+      const signer = await loadTestSigner();
+
+      // UTF-16BE with a byte order mark: the text "é".
+      const reason = new PdfString(new Uint8Array([0xfe, 0xff, 0x00, 0xe9]), "hex");
+      const { bytes } = await pdf.sign({ signer, reason });
+
+      expect(new TextDecoder().decode(bytes)).toContain("/Reason <FEFF00E9>");
     });
 
     it("forwards signingTime into the CMS for adbe.pkcs7.detached", async () => {
