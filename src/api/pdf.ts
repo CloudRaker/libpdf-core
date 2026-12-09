@@ -55,6 +55,7 @@ import { generateEncryption, reconstructEncryptDict } from "#src/security/encryp
 import { PermissionDeniedError } from "#src/security/errors";
 import { DEFAULT_PERMISSIONS, type Permissions } from "#src/security/permissions";
 import type { StandardSecurityHandler } from "#src/security/standard-handler.ts";
+import { getArchivalTimestampExpiry } from "#src/signatures/ltv/archival-expiry";
 import type {
   ArchivalDataOptions,
   ArchivalDataResult,
@@ -2907,6 +2908,34 @@ export class PDF {
     const signature = new PDFSignature(this);
 
     return signature.addArchivalData(options);
+  }
+
+  /**
+   * Get the date the newest archival document timestamp stops being verifiable.
+   *
+   * Returns the earliest `notAfter` in the certificate chain of the newest
+   * document timestamp (the last `/Type /DocTimeStamp` in `/AcroForm /Fields`).
+   * The chain is the certificates in the timestamp token plus their issuers
+   * found in the token and in the `/DSS /Certs`, up to a self-signed root.
+   * A PAdES B-LTA document needs a new {@link addTimestamp} before this date;
+   * subtract your own safety margin.
+   *
+   * Read-only: the document is not modified.
+   *
+   * @returns The earliest expiry in the chain, or null when the document has
+   *          no document timestamp or its token cannot be read
+   *
+   * @example
+   * ```typescript
+   * const expiry = pdf.getArchivalTimestampExpiry();
+   *
+   * if (expiry && expiry.getTime() - Date.now() < margin) {
+   *   await pdf.addArchivalData({ timestampAuthority: tsa });
+   * }
+   * ```
+   */
+  getArchivalTimestampExpiry(): Date | null {
+    return getArchivalTimestampExpiry(this.getCatalog(), ref => this.ctx.resolve(ref));
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
