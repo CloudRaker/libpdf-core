@@ -7,6 +7,7 @@
 
 import { max } from "#src/helpers/math";
 import type { RefResolver } from "#src/helpers/types";
+import type { PdfDict } from "#src/objects/pdf-dict";
 import type { PdfObject } from "#src/objects/pdf-object";
 import { PdfRef } from "#src/objects/pdf-ref";
 import type { XRefEntry } from "#src/parser/xref-parser";
@@ -44,26 +45,22 @@ export class ObjectRegistry {
   /**
    * Create a new registry.
    *
-   * @param xref - The xref table from parsing (used to determine next object number)
-   */
-  constructor(xref?: Map<number, XRefEntry>) {
-    if (xref && xref.size > 0) {
-      this._nextObjNum = max(xref.keys()) + 1;
-    } else {
-      // Start from 1 (0 is reserved for free list head)
-      this._nextObjNum = 1;
-    }
-  }
-
-  /**
-   * Make the next new object take a number of at least `min`.
+   * New objects are numbered after the highest cross-reference entry, and from
+   * the trailer /Size on when that is higher: /Size is one more than the
+   * highest object number in the file (ISO 32000-1, 7.5.5), so a number below
+   * it can belong to an object the tables do not list.
    *
-   * Use it when the /Size of the trailer is above the highest object
-   * number that has a cross-reference entry.
+   * @param xref - The xref table from parsing
+   * @param trailer - The trailer from parsing
    */
-  ensureNextObjectNumber(min: number): void {
-    if (Number.isSafeInteger(min) && min > this._nextObjNum) {
-      this._nextObjNum = min;
+  constructor(xref?: Map<number, XRefEntry>, trailer?: PdfDict) {
+    // Start from 1 (0 is reserved for free list head)
+    this._nextObjNum = xref && xref.size > 0 ? max(xref.keys()) + 1 : 1;
+
+    const size = trailer?.getNumber("Size")?.value ?? 0;
+
+    if (Number.isSafeInteger(size) && size > this._nextObjNum) {
+      this._nextObjNum = size;
     }
   }
 
