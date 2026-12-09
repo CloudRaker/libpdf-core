@@ -6,6 +6,40 @@ import { FontDescriptor } from "./font-descriptor";
 import { SimpleFont } from "./simple-font";
 import { ToUnicodeMap } from "./to-unicode";
 
+describe("WinAnsiEncoding", () => {
+  const encoding = WinAnsiEncoding.instance;
+  const unassigned = [0x7f, 0x81, 0x8d, 0x8f, 0x90, 0x9d];
+
+  it("encodes the bullet to its assigned code", () => {
+    expect(encoding.encode("\u2022")).toEqual([0x95]);
+    expect(encoding.getCode(0x2022)).toBe(0x95);
+  });
+
+  it("decodes the unassigned codes as bullets", () => {
+    for (const code of unassigned) {
+      expect(encoding.getUnicode(code)).toBe(0x2022);
+      expect(encoding.decode(code)).toBe("\u2022");
+    }
+  });
+
+  it("encodes every code point to a code that decodes back to it", () => {
+    for (let code = 0; code <= 0xff; code++) {
+      const unicode = encoding.getUnicode(code);
+
+      if (unicode === undefined || unassigned.includes(code)) {
+        continue;
+      }
+
+      expect(encoding.getCode(unicode)).toBe(code);
+    }
+  });
+
+  it("leaves the control codes unmapped", () => {
+    expect(encoding.getUnicode(0x1f)).toBeUndefined();
+    expect(encoding.decode(0x00)).toBe("");
+  });
+});
+
 describe("SimpleFont", () => {
   describe("constructor defaults", () => {
     it("should create with minimal options", () => {
