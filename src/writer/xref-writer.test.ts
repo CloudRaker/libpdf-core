@@ -5,32 +5,27 @@ import { describe, expect, it } from "vitest";
 import { writeXRefStream, writeXRefTable, type XRefWriteEntry } from "./xref-writer";
 
 describe("writeXRefTable", () => {
-  it("starts with the subsection of object 0 when freeHead is set", () => {
+  it("starts each table with the subsection of object 0", () => {
     const entries: XRefWriteEntry[] = [
       { objectNumber: 7, generation: 0, type: "inuse", offset: 100 },
     ];
-    const write = (freeHead: boolean, list = entries) => {
+    const write = (list: XRefWriteEntry[]) => {
       const writer = new ByteWriter();
-      writeXRefTable(writer, {
-        entries: list,
-        size: 8,
-        xrefOffset: 200,
-        root: PdfRef.of(1, 0),
-        freeHead,
-      });
+
+      writeXRefTable(writer, { entries: list, size: 8, xrefOffset: 200, root: PdfRef.of(1, 0) });
 
       return new TextDecoder().decode(writer.toBytes());
     };
 
-    expect(write(false)).toMatch(/^xref\n7 1\n/);
-    expect(write(true)).toMatch(/^xref\n0 1\n0000000000 65535 f\r\n7 1\n0000000100 00000 n\r\n/);
+    expect(write(entries)).toMatch(/^xref\n0 1\n0000000000 65535 f\r\n7 1\n0000000100 00000 n\r\n/);
 
     // Object 0 is in the entries: no second subsection for it.
     const withZero: XRefWriteEntry[] = [
       { objectNumber: 0, generation: 65535, type: "free", offset: 0 },
       ...entries,
     ];
-    expect(write(true, withZero).match(/65535 f/g)).toHaveLength(1);
+
+    expect(write(withZero).match(/65535 f/g)).toHaveLength(1);
   });
 
   it("produces valid xref table syntax", () => {

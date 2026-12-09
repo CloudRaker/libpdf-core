@@ -169,19 +169,6 @@ export interface SaveOptions {
  */
 export interface WriteConventions {
   /**
-   * Start the cross-reference table of an incremental save with the
-   * subsection of object 0 (the head of the free list).
-   *
-   * The default table starts at the first changed object. pypdf then
-   * checks each entry of the file. When an older table has an in-use entry
-   * with the offset 0 (macOS Quartz writes such entries), the check fails
-   * and pypdf rebuilds the cross-reference data from a scan of the file.
-   *
-   * @default false
-   */
-  xrefFreeHead?: boolean;
-
-  /**
    * Chooses the written form (literal or hexadecimal) of each string from
    * its bytes. `undefined` keeps the form of the string object.
    */
@@ -3366,7 +3353,6 @@ export class PDF {
         compressStreams: options.compressStreams,
         compressionThreshold: options.compressionThreshold,
         stringFormat: this.writeConventions.stringFormat,
-        xrefFreeHead: this.writeConventions.xrefFreeHead,
       });
 
       // Reset pending security state after successful save

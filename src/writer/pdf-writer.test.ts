@@ -783,7 +783,7 @@ describe("writeIncremental", () => {
     };
   }
 
-  it("applies stringFormat and xrefFreeHead", async () => {
+  it("applies stringFormat and starts the table at object 0", async () => {
     const { bytes, xrefOffset, registry, catalogRef } = await createMinimalPdf();
     const catalog = registry.getObject(catalogRef) as PdfDict;
 
@@ -795,7 +795,6 @@ describe("writeIncremental", () => {
       originalXRefOffset: xrefOffset,
       root: catalogRef,
       compressStreams: false,
-      xrefFreeHead: true,
       stringFormat: b => (new TextDecoder().decode(b).includes("obj") ? "hex" : undefined),
     });
     const added = new TextDecoder().decode(result.bytes.subarray(bytes.length));

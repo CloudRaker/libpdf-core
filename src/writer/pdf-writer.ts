@@ -101,16 +101,6 @@ export interface IncrementalWriteOptions extends WriteOptions {
 
   /** Offset of the original xref */
   originalXRefOffset: number;
-
-  /**
-   * Start a cross-reference table with the subsection of object 0
-   * (the head of the free list), also when object 0 did not change.
-   *
-   * pypdf rebuilds the cross-reference data of a file when a table starts
-   * at another object and an older table has an in-use entry with the
-   * offset 0. It has no effect on a cross-reference stream.
-   */
-  xrefFreeHead?: boolean;
 }
 
 /**
@@ -761,7 +751,6 @@ export function writeIncremental(
       info: options.info,
       encrypt: options.encrypt,
       id: options.id,
-      freeHead: options.xrefFreeHead,
     });
   }
 

@@ -335,14 +335,13 @@ describe("PDF", () => {
       const plain = await update();
 
       expect(plain).toContain("/Note (endobj)");
-      expect(plain).not.toMatch(/xref\n0 1\n/);
+      expect(plain).toMatch(/xref\n0 1\n0000000000 65535 f\r\n/);
 
       const strict = await update({
-        writeConventions: { xrefFreeHead: true, stringFormat: () => "hex" },
+        writeConventions: { stringFormat: () => "hex" },
       });
 
       expect(strict).toContain("/Note <656E646F626A>");
-      expect(strict).toMatch(/xref\n0 1\n0000000000 65535 f\r\n/);
     });
 
     it("gives a new object a number from the trailer /Size on", async () => {
