@@ -60,6 +60,11 @@ import type { PDF } from "./pdf";
 // Helper functions (moved from sign.ts)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** A text entry of the signature dictionary: a string is encoded, a PdfString is kept. */
+function textString(value: string | PdfString): PdfString {
+  return value instanceof PdfString ? value : PdfString.fromString(value);
+}
+
 /**
  * Resolved and validated sign options.
  */
@@ -69,9 +74,9 @@ interface ResolvedSignOptions {
   estimatedSize: number;
   signingTime: Date;
   signer: SignOptions["signer"];
-  reason?: string;
-  location?: string;
-  contactInfo?: string;
+  reason?: string | PdfString;
+  location?: string | PdfString;
+  contactInfo?: string | PdfString;
   fieldName?: string;
   timestampAuthority?: SignOptions["timestampAuthority"];
   longTermValidation: boolean;
@@ -156,15 +161,15 @@ export class PDFSignature {
     signatureDict.set("M", PdfString.fromString(formatPdfDate(resolved.signingTime)));
 
     if (resolved.reason) {
-      signatureDict.set("Reason", PdfString.fromString(resolved.reason));
+      signatureDict.set("Reason", textString(resolved.reason));
     }
 
     if (resolved.location) {
-      signatureDict.set("Location", PdfString.fromString(resolved.location));
+      signatureDict.set("Location", textString(resolved.location));
     }
 
     if (resolved.contactInfo) {
-      signatureDict.set("ContactInfo", PdfString.fromString(resolved.contactInfo));
+      signatureDict.set("ContactInfo", textString(resolved.contactInfo));
     }
 
     const signatureRef = this.pdf.context.registry.register(signatureDict);
