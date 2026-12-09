@@ -44,13 +44,9 @@ export function parsePem(pem: string): PemBlock[] {
   // Scanned with indexOf, not one regex over the whole input: a lazy
   // BEGIN...END pattern takes quadratic time on input with many BEGIN
   // markers and no END.
-  for (;;) {
-    const begin = readMarker(pem, PEM_BEGIN, at);
+  let begin: PemMarker | null;
 
-    if (!begin) {
-      break;
-    }
-
+  while ((begin = readMarker(pem, PEM_BEGIN, at)) !== null) {
     if (!PEM_LABEL.test(begin.label)) {
       at = begin.start + 1;
       continue;
@@ -87,12 +83,14 @@ const PEM_END = "-----END ";
 const PEM_DASHES = "-----";
 const PEM_LABEL = /^[A-Z0-9 ]+$/;
 
+interface PemMarker {
+  start: number;
+  end: number;
+  label: string;
+}
+
 /** Find `prefix`, a label and the closing dashes, at or after `from`. */
-function readMarker(
-  pem: string,
-  prefix: string,
-  from: number,
-): { start: number; end: number; label: string } | null {
+function readMarker(pem: string, prefix: string, from: number): PemMarker | null {
   const start = pem.indexOf(prefix, from);
 
   if (start === -1) {
