@@ -138,10 +138,10 @@ const WIN_ANSI_TO_UNICODE: (number | undefined)[] = [
   0x007c,
   0x007d,
   0x007e,
-  0x2022, // x y z { | } ~ bullet
+  undefined, // x y z { | } ~ bullet
   // 0x80-0x9F: PDF-specific mappings (not control characters)
   0x20ac,
-  0x2022,
+  undefined,
   0x201a,
   0x0192,
   0x201e,
@@ -153,10 +153,10 @@ const WIN_ANSI_TO_UNICODE: (number | undefined)[] = [
   0x0160,
   0x2039,
   0x0152,
-  0x2022,
+  undefined,
   0x017d,
-  0x2022, // ˆ ‰ Š ‹ Œ • Ž •
-  0x2022,
+  undefined, // ˆ ‰ Š ‹ Œ • Ž •
+  undefined,
   0x2018,
   0x2019,
   0x201c,
@@ -169,7 +169,7 @@ const WIN_ANSI_TO_UNICODE: (number | undefined)[] = [
   0x0161,
   0x203a,
   0x0153,
-  0x2022,
+  undefined,
   0x017e,
   0x0178, // ˜ ™ š › œ • ž Ÿ
   // 0xA0-0xFF: Latin-1 Supplement (same as Unicode)
@@ -278,6 +278,12 @@ const WIN_ANSI_TO_UNICODE: (number | undefined)[] = [
 export class WinAnsiEncoding extends SimpleEncoding {
   readonly name = "WinAnsiEncoding";
   protected readonly toUnicode = WIN_ANSI_TO_UNICODE;
+
+  // Unused codes above 0x20 show a bullet (PDF 1.7, Table D.2, note 3). They
+  // stay out of the table so that the bullet encodes to 0x95 only.
+  getUnicode(code: number): number | undefined {
+    return super.getUnicode(code) ?? (code > 0x20 && code <= 0xff ? 0x2022 : undefined);
+  }
 
   private static _instance: WinAnsiEncoding | null = null;
 

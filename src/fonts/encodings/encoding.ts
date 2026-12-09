@@ -91,7 +91,7 @@ export abstract class SimpleEncoding implements FontEncoding {
   }
 
   decode(code: number): string {
-    const unicode = this.toUnicode[code];
+    const unicode = this.getUnicode(code);
 
     if (unicode === undefined) {
       return "";
