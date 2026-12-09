@@ -37,7 +37,6 @@ import { checkIncrementalSaveBlocker, type IncrementalSaveBlocker } from "#src/h
 import { isJpeg, parseJpegHeader } from "#src/images/jpeg";
 import { PDFImage } from "#src/images/pdf-image";
 import { isPng, parsePng } from "#src/images/png";
-import type { StringFormatChooser } from "#src/io/byte-writer";
 import { Scanner } from "#src/io/scanner";
 import * as LayerUtils from "#src/layers/index";
 import type { FlattenLayersResult, LayerInfo } from "#src/layers/types";
@@ -95,8 +94,19 @@ import { PDFSignature } from "./pdf-signature";
 export interface LoadOptions extends ParseOptions {
   // Inherits credentials, lenient from ParseOptions
 
-  /** Rules for the bytes of each save of the loaded document. */
-  writeConventions?: WriteConventions;
+  /**
+   * In each save of the document, write a string whose bytes hold `obj`,
+   * `endstream`, `trailer`, `startxref` or `%%EOF` in hexadecimal form.
+   *
+   * A reader that rebuilds a damaged file searches its bytes for these
+   * keywords, and a string that holds one can then read as a false object.
+   * The byte value of the string does not change, but its written form
+   * does, also for an old string that a save writes again.
+   *
+   * It applies also to a save that `sign()`, `addTimestamp()` or another
+   * method starts. Default: false.
+   */
+  hexKeywordStrings?: boolean;
 }
 
 /**
@@ -160,19 +170,6 @@ export interface SaveOptions {
    * Set to 0 to compress all streams regardless of size.
    */
   compressionThreshold?: number;
-}
-
-/**
- * Rules for the bytes that a save writes. Give them to `PDF.load()`. They
- * apply to each save of the document, also to a save that `sign()`,
- * `addTimestamp()` or another method starts.
- */
-export interface WriteConventions {
-  /**
-   * Chooses the written form (literal or hexadecimal) of each string from
-   * its bytes. `undefined` keeps the form of the string object.
-   */
-  stringFormat?: StringFormatChooser;
 }
 
 /**
@@ -297,8 +294,8 @@ export class PDF {
   /** Central context for document operations */
   private ctx: PDFContext;
 
-  /** Rules for the bytes of each save of this document (from `LoadOptions`). */
-  readonly writeConventions: Readonly<WriteConventions>;
+  /** From `LoadOptions.hexKeywordStrings`. */
+  private readonly hexKeywordStrings: boolean;
 
   private originalBytes: Uint8Array;
   private originalXRefOffset: number;
@@ -371,11 +368,11 @@ export class PDF {
       recoveredViaBruteForce: boolean;
       isLinearized: boolean;
       usesXRefStreams: boolean;
-      writeConventions?: WriteConventions;
+      hexKeywordStrings?: boolean;
     },
   ) {
     this.ctx = ctx;
-    this.writeConventions = { ...options.writeConventions };
+    this.hexKeywordStrings = options.hexKeywordStrings ?? false;
     this.originalBytes = originalBytes;
     this.originalXRefOffset = originalXRefOffset;
     this._isNewlyCreated = options.isNewlyCreated;
@@ -495,7 +492,7 @@ export class PDF {
       recoveredViaBruteForce: parsed.recoveredViaBruteForce,
       isLinearized,
       usesXRefStreams,
-      writeConventions: options?.writeConventions,
+      hexKeywordStrings: options?.hexKeywordStrings,
     });
   }
 
@@ -3352,7 +3349,7 @@ export class PDF {
         securityHandler,
         compressStreams: options.compressStreams,
         compressionThreshold: options.compressionThreshold,
-        stringFormat: this.writeConventions.stringFormat,
+        hexKeywordStrings: this.hexKeywordStrings,
       });
 
       // Reset pending security state after successful save
@@ -3372,7 +3369,7 @@ export class PDF {
       securityHandler,
       compressStreams: options.compressStreams,
       compressionThreshold: options.compressionThreshold,
-      stringFormat: this.writeConventions.stringFormat,
+      hexKeywordStrings: this.hexKeywordStrings,
       // Pre-size output buffer to avoid repeated doubling for large PDFs.
       sizeHint: this.originalBytes.length > 0 ? this.originalBytes.length : undefined,
     });

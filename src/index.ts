@@ -21,7 +21,6 @@ export {
   PDF,
   type SaveOptions,
   type SetTitleOptions,
-  type WriteConventions,
   type TrappedStatus,
 } from "./api/pdf";
 export { PDFEmbeddedPage } from "./api/pdf-embedded-page";

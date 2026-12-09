@@ -320,12 +320,13 @@ describe("PDF", () => {
       expect(saved.subarray(0, originalLength)).toEqual(bytes);
     });
 
-    it("incremental save follows the write conventions of load", async () => {
+    it("writes a keyword string in hexadecimal form only when asked", async () => {
       const bytes = await loadFixture("basic", "rot0.pdf");
       const update = async (options?: Parameters<typeof PDF.load>[1]) => {
         const pdf = await PDF.load(bytes, options);
 
         pdf.getCatalog()?.set("Note", PdfString.fromString("endobj"));
+        pdf.getCatalog()?.set("Plain", PdfString.fromString("plain"));
 
         const saved = await pdf.save({ incremental: true, useXRefStream: false });
 
@@ -337,11 +338,10 @@ describe("PDF", () => {
       expect(plain).toContain("/Note (endobj)");
       expect(plain).toMatch(/xref\n0 1\n0000000000 65535 f\r\n/);
 
-      const strict = await update({
-        writeConventions: { stringFormat: () => "hex" },
-      });
+      const hex = await update({ hexKeywordStrings: true });
 
-      expect(strict).toContain("/Note <656E646F626A>");
+      expect(hex).toContain("/Note <656E646F626A>");
+      expect(hex).toContain("/Plain (plain)");
     });
 
     it("gives a new object a number from the trailer /Size on", async () => {

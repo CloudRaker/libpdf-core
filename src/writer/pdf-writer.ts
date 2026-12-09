@@ -12,7 +12,7 @@ import type { ObjectRegistry } from "#src/document/object-registry";
 import { FilterPipeline } from "#src/filters/filter-pipeline";
 import { CR, LF } from "#src/helpers/chars";
 import { max } from "#src/helpers/math";
-import { ByteWriter, type StringFormatChooser } from "#src/io/byte-writer";
+import { ByteWriter } from "#src/io/byte-writer";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfName } from "#src/objects/pdf-name";
@@ -85,11 +85,11 @@ export interface WriteOptions {
   sizeHint?: number;
 
   /**
-   * Chooses the written form (literal or hexadecimal) of each string.
-   *
-   * The byte value of the string does not change.
+   * Write a string whose bytes hold `obj`, `endstream`, `trailer`,
+   * `startxref` or `%%EOF` in hexadecimal form. The byte value does not
+   * change. Default: false.
    */
-  stringFormat?: StringFormatChooser;
+  hexKeywordStrings?: boolean;
 }
 
 /**
@@ -440,7 +440,7 @@ export function writeComplete(registry: ObjectRegistry, options: WriteOptions): 
     initialSize: options.sizeHint,
   });
 
-  writer.stringFormat = options.stringFormat;
+  writer.hexKeywordStrings = options.hexKeywordStrings ?? false;
 
   const compress = options.compressStreams ?? true;
   const threshold = options.compressionThreshold ?? DEFAULT_COMPRESSION_THRESHOLD;
@@ -641,7 +641,7 @@ export function writeIncremental(
   // Initialize ByteWriter with original bytes
   const writer = new ByteWriter(options.originalBytes);
 
-  writer.stringFormat = options.stringFormat;
+  writer.hexKeywordStrings = options.hexKeywordStrings ?? false;
 
   // Ensure there's a newline before appended content
   const lastByte = options.originalBytes[options.originalBytes.length - 1];
