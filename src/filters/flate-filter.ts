@@ -1,3 +1,4 @@
+import { concatBytes } from "#src/helpers/buffer";
 import type { PdfDict } from "#src/objects/pdf-dict";
 import pako from "pako";
 
@@ -70,34 +71,61 @@ export class FlateFilter implements Filter {
 
     // Slow path: recover partial output from malformed streams.
     //
-    // This handles two cases:
     // 1. Sync-flush terminated streams (pako.inflate returns undefined):
-    //    Some PDF generators (e.g. PDFium) produce zlib streams ending
-    //    with a sync-flush marker (00 00 FF FF) instead of a proper
-    //    final block. Push without finalization to extract output.
-    // 2. Streams with corrupt headers or checksums (pako.inflate throws):
-    //    Try to recover whatever was decompressed before the error.
-    try {
-      const inf = new pako.Inflate();
-      inf.push(data, false);
+    //    PDFium and others end the stream with 00 00 FF FF and no final block.
+    // 2. Truncated data or a bad Adler-32 (pako.inflate throws).
+    // 3. A corrupt zlib header: retry as raw deflate, as PDFBox does.
+    const recovered = this.inflatePartial(data, false);
 
-      // Access pako's internal zlib stream state. The `strm` property
-      // exists at runtime but is not exposed in pako's type definitions.
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      const strm = (inf as any).strm;
-      const totalOut = strm.total_out;
+    if (recovered.length > 0) {
+      return recovered;
+    }
 
-      if (totalOut > 0 && strm.output) {
-        // Copy the decompressed bytes out of pako's internal buffer
-        return new Uint8Array(strm.output.slice(0, totalOut));
+    if (data.length > 2) {
+      const raw = this.inflatePartial(data.subarray(2), true);
+
+      if (raw.length > 0) {
+        return raw;
       }
-    } catch {
-      // Recovery also failed — truly unrecoverable
     }
 
     // No data could be recovered. Return empty rather than throwing to
     // stay lenient with malformed PDFs — callers (font parsers, content
     // stream extractors) already handle empty data gracefully.
     return new Uint8Array(0);
+  }
+
+  /**
+   * Inflate without finalization and return everything produced before the
+   * data ran out or an error stopped the decoder.
+   */
+  private inflatePartial(data: Uint8Array, raw: boolean): Uint8Array {
+    const inf = new pako.Inflate({ raw });
+    const chunks: Uint8Array[] = [];
+
+    // pako drops its own chunk list when the stream ends in an error
+    inf.onData = chunk => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+      chunks.push(chunk as Uint8Array);
+    };
+
+    try {
+      inf.push(data, false);
+    } catch {
+      // Keep whatever was produced
+    }
+
+    // The buffer being filled when decoding stopped is not passed to onData.
+    // `strm` exists at runtime but is not in pako's type definitions.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    const strm = (inf as any).strm;
+
+    const pending = strm.total_out - chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+
+    if (pending > 0) {
+      chunks.push(strm.output.subarray(strm.next_out - pending, strm.next_out));
+    }
+
+    return concatBytes(chunks);
   }
 }

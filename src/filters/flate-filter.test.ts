@@ -159,6 +159,48 @@ describe("FlateFilter", () => {
       expect(new TextDecoder().decode(result)).toBe("Hello, World!");
     });
 
+    // pako emits output in 64 KiB chunks; recovery must return all of them
+    const large = new Uint8Array(300_000).map((_, i) => (i * 31 + (i >> 8)) & 0xff);
+
+    it("recovers a sync-flush stream larger than one output chunk", () => {
+      const deflater = new pako.Deflate();
+      deflater.push(large, 2); // Z_SYNC_FLUSH: no final block, no checksum
+
+      const chunks = (deflater as unknown as { chunks: Uint8Array[] }).chunks;
+      const compressed = new Uint8Array(chunks.flatMap(chunk => [...chunk]));
+
+      expect(filter.decode(compressed)).toEqual(large);
+    });
+
+    it("recovers everything when the Adler-32 checksum is missing", () => {
+      const compressed = pako.deflate(large);
+
+      expect(filter.decode(compressed.subarray(0, compressed.length - 4))).toEqual(large);
+    });
+
+    it("recovers everything when the Adler-32 checksum is wrong", () => {
+      const compressed = pako.deflate(large);
+      compressed[compressed.length - 1] ^= 0xff;
+
+      expect(filter.decode(compressed)).toEqual(large);
+    });
+
+    it("recovers the leading part of a truncated stream", () => {
+      const compressed = pako.deflate(large);
+      const result = filter.decode(compressed.subarray(0, Math.floor(compressed.length * 0.8)));
+
+      expect(result.length).toBeGreaterThan(200_000);
+      expect(result).toEqual(large.subarray(0, result.length));
+    });
+
+    it("decodes raw deflate data behind a corrupt zlib header", () => {
+      const compressed = pako.deflate(large);
+      compressed[0] = 0x00;
+      compressed[1] = 0x00;
+
+      expect(filter.decode(compressed)).toEqual(large);
+    });
+
     it("returns empty for truly corrupt data (lenient)", () => {
       // Random garbage that cannot be decompressed at all.
       // Returns empty rather than throwing — callers handle empty data gracefully.
