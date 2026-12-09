@@ -1,3 +1,4 @@
+import { LIBRARY_NAME } from "#src/helpers/constants";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfName } from "#src/objects/pdf-name";
 import { PdfNumber } from "#src/objects/pdf-number";
@@ -1496,8 +1497,8 @@ describe("PDF", () => {
 
         expect(pdf.getTitle()).toBe("Untitled");
         expect(pdf.getAuthor()).toBe("Unknown");
-        expect(pdf.getCreator()).toBe("@libpdf/core");
-        expect(pdf.getProducer()).toBe("@libpdf/core");
+        expect(pdf.getCreator()).toBe(LIBRARY_NAME);
+        expect(pdf.getProducer()).toBe(LIBRARY_NAME);
         expect(pdf.getCreationDate()).toBeInstanceOf(Date);
         expect(pdf.getModificationDate()).toBeInstanceOf(Date);
       });
@@ -1652,8 +1653,8 @@ describe("PDF", () => {
         expect(metadata.author).toBe("Test Author");
         expect(metadata.subject).toBe("Test Subject");
         expect(metadata.keywords).toEqual(["test", "keywords"]);
-        expect(metadata.producer).toBe("@libpdf/core");
-        expect(metadata.creator).toBe("@libpdf/core");
+        expect(metadata.producer).toBe(LIBRARY_NAME);
+        expect(metadata.creator).toBe(LIBRARY_NAME);
         expect(metadata.creationDate?.toISOString()).toBe(date.toISOString());
         expect(metadata.modificationDate?.toISOString()).toBe(date.toISOString());
         expect(metadata.trapped).toBe("True");

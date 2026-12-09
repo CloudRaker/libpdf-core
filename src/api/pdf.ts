@@ -30,6 +30,7 @@ import {
 } from "#src/drawing/resources/index";
 import { serializeOperators } from "#src/drawing/serialize";
 import type { EmbeddedFont, EmbedFontOptions } from "#src/fonts/embedded-font";
+import { LIBRARY_NAME } from "#src/helpers/constants";
 import { formatPdfDate, parsePdfDate } from "#src/helpers/format";
 import { min } from "#src/helpers/math";
 import { resolvePageSize } from "#src/helpers/page-size";
@@ -654,8 +655,8 @@ export class PDF {
     pdf.setMetadata({
       title: "Untitled",
       author: "Unknown",
-      creator: "@libpdf/core",
-      producer: "@libpdf/core",
+      creator: LIBRARY_NAME,
+      producer: LIBRARY_NAME,
       creationDate: new Date(),
       modificationDate: new Date(),
     });
@@ -1027,8 +1028,8 @@ export class PDF {
       new PdfDict([
         ["Title", PdfString.fromString("Untitled")],
         ["Author", PdfString.fromString("Unknown")],
-        ["Creator", PdfString.fromString("@libpdf/core")],
-        ["Producer", PdfString.fromString("@libpdf/core")],
+        ["Creator", PdfString.fromString(LIBRARY_NAME)],
+        ["Producer", PdfString.fromString(LIBRARY_NAME)],
         ["CreationDate", PdfString.fromString(formatPdfDate(new Date()))],
         ["ModDate", PdfString.fromString(formatPdfDate(new Date()))],
       ]),

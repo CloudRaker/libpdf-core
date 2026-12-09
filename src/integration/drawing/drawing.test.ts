@@ -8,6 +8,7 @@
 import { PDF } from "#src/api/pdf";
 import { Standard14Font } from "#src/fonts/standard-14-font";
 import { black, blue, cmyk, grayscale, green, red, rgb, white } from "#src/helpers/colors";
+import { LIBRARY_NAME } from "#src/helpers/constants";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfRef } from "#src/objects/pdf-ref";
 import { isPdfHeader, loadFixture, saveTestOutput } from "#src/test-utils";
@@ -1482,7 +1483,7 @@ describe("Drawing API Integration", () => {
         color: grayscale(0.7),
       });
 
-      page.drawText("Generated with @libpdf/core Drawing API", {
+      page.drawText(`Generated with ${LIBRARY_NAME} Drawing API`, {
         x: 50,
         y: 30,
         size: 10,
@@ -2546,7 +2547,7 @@ describe("Drawing API Integration", () => {
         color: grayscale(0.5),
       });
 
-      page.drawText("Generated with @libpdf/core Drawing API", {
+      page.drawText(`Generated with ${LIBRARY_NAME} Drawing API`, {
         x: 50,
         y: 45,
         size: 10,
