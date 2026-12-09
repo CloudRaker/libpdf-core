@@ -6,6 +6,7 @@ import { PdfNumber } from "#src/objects/pdf-number";
 import { PdfString } from "#src/objects/pdf-string";
 import { P12Signer } from "#src/signatures/signers";
 import { extractCmsCertificates } from "#src/signatures/utils";
+import { PinnedKeyVerifier } from "#src/signatures/verifiers";
 import { loadFixture } from "#src/test-utils";
 import * as asn1js from "asn1js";
 import * as pkijs from "pkijs";
@@ -68,7 +69,7 @@ function indexOf(haystack: Uint8Array, needle: string): number {
   return Buffer.from(haystack).indexOf(needle, 0, "latin1");
 }
 
-describe("PDF.verifySignature", () => {
+describe("PinnedKeyVerifier", () => {
   let rsaSigner: P12Signer;
   let ecSigner: P12Signer;
   let rsaSigned: Uint8Array;
@@ -80,9 +81,7 @@ describe("PDF.verifySignature", () => {
   });
 
   it("verifies a CAdES signature from an RSA key under its certificate", async () => {
-    const verified = await PDF.verifySignature(rsaSigned, {
-      trustedCertificates: [rsaSigner.certificate],
-    });
+    const verified = await new PinnedKeyVerifier([rsaSigner.certificate]).verify(rsaSigned);
 
     expect(verified).not.toBeNull();
     expect(verified!.signerSpki).toEqual(spkiOf(rsaSigner.certificate));
@@ -93,9 +92,7 @@ describe("PDF.verifySignature", () => {
   it("verifies a signature from an EC P-256 key", async () => {
     const bytes = await signFixture(ecSigner);
 
-    const verified = await PDF.verifySignature(bytes, {
-      trustedCertificates: [ecSigner.certificate],
-    });
+    const verified = await new PinnedKeyVerifier([ecSigner.certificate]).verify(bytes);
 
     expect(verified?.signerSpki).toEqual(spkiOf(ecSigner.certificate));
   });
@@ -103,29 +100,26 @@ describe("PDF.verifySignature", () => {
   it("verifies an adbe.pkcs7.detached signature", async () => {
     const bytes = await signFixture(rsaSigner, { subFilter: "adbe.pkcs7.detached" });
 
-    const verified = await PDF.verifySignature(bytes, {
-      trustedCertificates: [rsaSigner.certificate],
-    });
+    const verified = await new PinnedKeyVerifier([rsaSigner.certificate]).verify(bytes);
 
     expect(verified?.signerSpki).toEqual(spkiOf(rsaSigner.certificate));
   });
 
   it("returns null when the signer's key is not trusted", async () => {
-    const verified = await PDF.verifySignature(rsaSigned, {
-      trustedCertificates: [ecSigner.certificate],
-    });
+    const verified = await new PinnedKeyVerifier([ecSigner.certificate]).verify(rsaSigned);
 
     expect(verified).toBeNull();
   });
 
   it("returns null with no trusted certificates", async () => {
-    expect(await PDF.verifySignature(rsaSigned, { trustedCertificates: [] })).toBeNull();
+    expect(await new PinnedKeyVerifier([]).verify(rsaSigned)).toBeNull();
   });
 
   it("accepts the signer among several trusted certificates", async () => {
-    const verified = await PDF.verifySignature(rsaSigned, {
-      trustedCertificates: [ecSigner.certificate, rsaSigner.certificate],
-    });
+    const verified = await new PinnedKeyVerifier([
+      ecSigner.certificate,
+      rsaSigner.certificate,
+    ]).verify(rsaSigned);
 
     expect(verified?.signerSpki).toEqual(spkiOf(rsaSigner.certificate));
   });
@@ -137,9 +131,7 @@ describe("PDF.verifySignature", () => {
     expect(at).toBeGreaterThan(0);
     tampered[at + 1] = "a".charCodeAt(0);
 
-    const verified = await PDF.verifySignature(tampered, {
-      trustedCertificates: [rsaSigner.certificate],
-    });
+    const verified = await new PinnedKeyVerifier([rsaSigner.certificate]).verify(tampered);
 
     expect(verified).toBeNull();
   });
@@ -153,9 +145,7 @@ describe("PDF.verifySignature", () => {
 
     expect(updated.length).toBeGreaterThan(rsaSigned.length);
 
-    const verified = await PDF.verifySignature(updated, {
-      trustedCertificates: [rsaSigner.certificate],
-    });
+    const verified = await new PinnedKeyVerifier([rsaSigner.certificate]).verify(updated);
 
     expect(verified).not.toBeNull();
     expect(verified!.revision).toEqual(rsaSigned);
@@ -173,9 +163,7 @@ describe("PDF.verifySignature", () => {
 
     expect((await PDF.load(updated)).getForm()!.getSignatureFields()[0].name).toBe("Renamed");
 
-    const verified = await PDF.verifySignature(updated, {
-      trustedCertificates: [rsaSigner.certificate],
-    });
+    const verified = await new PinnedKeyVerifier([rsaSigner.certificate]).verify(updated);
 
     expect(verified?.fieldName).toBe("Signature_1");
   });
@@ -184,16 +172,14 @@ describe("PDF.verifySignature", () => {
     const pdf = await PDF.load(rsaSigned);
     const { bytes: twice } = await pdf.sign({ signer: ecSigner, fieldName: "Second" });
 
-    const first = await PDF.verifySignature(twice, {
-      trustedCertificates: [rsaSigner.certificate, ecSigner.certificate],
-    });
+    const first = await new PinnedKeyVerifier([rsaSigner.certificate, ecSigner.certificate]).verify(
+      twice,
+    );
 
     expect(first?.fieldName).toBe("Signature_1");
     expect(first?.revision).toEqual(rsaSigned);
 
-    const second = await PDF.verifySignature(twice, {
-      trustedCertificates: [ecSigner.certificate],
-    });
+    const second = await new PinnedKeyVerifier([ecSigner.certificate]).verify(twice);
 
     expect(second?.fieldName).toBe("Second");
     expect(second?.revision).toEqual(twice);
@@ -213,9 +199,7 @@ describe("PDF.verifySignature", () => {
       );
     });
 
-    expect(
-      await PDF.verifySignature(updated, { trustedCertificates: [rsaSigner.certificate] }),
-    ).toBeNull();
+    expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(updated)).toBeNull();
   });
 
   it("returns null when an update makes the ByteRange run past the file", async () => {
@@ -232,9 +216,7 @@ describe("PDF.verifySignature", () => {
       );
     });
 
-    expect(
-      await PDF.verifySignature(updated, { trustedCertificates: [rsaSigner.certificate] }),
-    ).toBeNull();
+    expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(updated)).toBeNull();
   });
 
   it("skips signatures with an unsupported sub-filter", async () => {
@@ -242,9 +224,7 @@ describe("PDF.verifySignature", () => {
       dict.set("SubFilter", PdfName.of("adbe.x509.rsa_sha1"));
     });
 
-    expect(
-      await PDF.verifySignature(updated, { trustedCertificates: [rsaSigner.certificate] }),
-    ).toBeNull();
+    expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(updated)).toBeNull();
   });
 
   it("verifies zero-padded /Contents", async () => {
@@ -254,9 +234,7 @@ describe("PDF.verifySignature", () => {
     expect(contents).toMatch(/^<[0-9a-fA-F]+?(00)+>$/);
     expect(contents.endsWith("0000000000>")).toBe(true);
 
-    const verified = await PDF.verifySignature(rsaSigned, {
-      trustedCertificates: [rsaSigner.certificate],
-    });
+    const verified = await new PinnedKeyVerifier([rsaSigner.certificate]).verify(rsaSigned);
 
     expect(verified).not.toBeNull();
   });
@@ -270,9 +248,7 @@ describe("PDF.verifySignature", () => {
     );
     const [signerCertificate] = extractCmsCertificates(new Uint8Array(cms));
 
-    const verified = await PDF.verifySignature(bytes, {
-      trustedCertificates: [signerCertificate],
-    });
+    const verified = await new PinnedKeyVerifier([signerCertificate]).verify(bytes);
 
     expect(verified).not.toBeNull();
     expect(verified!.revision.length).toBe(gapEnd + tail);
@@ -286,31 +262,25 @@ describe("PDF.verifySignature", () => {
     const cms = Buffer.from(new TextDecoder().decode(bytes.subarray(at, end)), "hex");
     const [certificate] = extractCmsCertificates(new Uint8Array(cms));
 
-    expect(await PDF.verifySignature(bytes, { trustedCertificates: [certificate] })).toBeNull();
+    expect(await new PinnedKeyVerifier([certificate]).verify(bytes)).toBeNull();
   });
 
   it("returns null for bytes that are not a PDF", async () => {
     const garbage = new TextEncoder().encode("not a pdf at all");
 
-    expect(
-      await PDF.verifySignature(garbage, { trustedCertificates: [rsaSigner.certificate] }),
-    ).toBeNull();
+    expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(garbage)).toBeNull();
   });
 
   it("returns null for an unsigned PDF", async () => {
     const bytes = await loadFixture("basic", "rot0.pdf");
 
-    expect(
-      await PDF.verifySignature(bytes, { trustedCertificates: [rsaSigner.certificate] }),
-    ).toBeNull();
+    expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(bytes)).toBeNull();
   });
 
   it("returns null for a truncated signed file", async () => {
     const truncated = rsaSigned.slice(0, rsaSigned.length - 200);
 
-    expect(
-      await PDF.verifySignature(truncated, { trustedCertificates: [rsaSigner.certificate] }),
-    ).toBeNull();
+    expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(truncated)).toBeNull();
   });
 
   it("returns null when /Contents is not a hex string", async () => {
@@ -319,21 +289,19 @@ describe("PDF.verifySignature", () => {
 
     tampered[gapStart + 1] = "z".charCodeAt(0);
 
-    expect(
-      await PDF.verifySignature(tampered, { trustedCertificates: [rsaSigner.certificate] }),
-    ).toBeNull();
+    expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(tampered)).toBeNull();
   });
 
-  it("throws when a trusted certificate cannot be parsed", async () => {
-    await expect(
-      PDF.verifySignature(rsaSigned, { trustedCertificates: [new Uint8Array([1, 2, 3])] }),
-    ).rejects.toThrow(/Trusted certificate 0/);
+  it("throws when a trusted certificate cannot be parsed", () => {
+    expect(() => new PinnedKeyVerifier([new Uint8Array([1, 2, 3])])).toThrow(
+      /Trusted certificate 0/,
+    );
   });
 
   it("does not modify the input bytes", async () => {
     const copy = rsaSigned.slice();
 
-    await PDF.verifySignature(rsaSigned, { trustedCertificates: [rsaSigner.certificate] });
+    await new PinnedKeyVerifier([rsaSigner.certificate]).verify(rsaSigned);
 
     expect(rsaSigned).toEqual(copy);
   });

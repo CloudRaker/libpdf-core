@@ -54,6 +54,41 @@ export type PAdESLevel = "B-B" | "B-T" | "B-LT" | "B-LTA";
  * }
  * ```
  */
+/**
+ * A signature that verified.
+ */
+export interface VerifiedSignature {
+  /** DER SubjectPublicKeyInfo of the certificate that signed. */
+  signerSpki: Uint8Array;
+
+  /** Fully qualified name of the signature field, as of the signed revision. */
+  fieldName: string;
+
+  /**
+   * The bytes the signature covers: the document as of the signed revision.
+   *
+   * Read the document state from these bytes, not from the full file:
+   * incremental updates appended after signing are not part of them.
+   */
+  revision: Uint8Array;
+}
+
+/**
+ * Checks the signatures of a PDF file against a trust policy.
+ *
+ * Verification works on bytes rather than a loaded document because a
+ * signature covers the exact file bytes.
+ */
+export interface Verifier {
+  /**
+   * Find the first signature that verifies.
+   *
+   * @param bytes - The complete PDF file
+   * @returns The verified signature, or null when none verifies
+   */
+  verify(bytes: Uint8Array): Promise<VerifiedSignature | null>;
+}
+
 export interface Signer {
   /** DER-encoded X.509 signing certificate */
   readonly certificate: Uint8Array;

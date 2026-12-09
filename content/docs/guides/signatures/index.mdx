@@ -303,13 +303,15 @@ existing signature.
 ### Renew the Archival Timestamp
 
 A document timestamp can be validated only while every certificate in its
-chain is valid. `getArchivalTimestampExpiry()` returns the earliest `notAfter`
+chain is valid. `LtvInspector.archivalTimestampExpiry()` returns the earliest `notAfter`
 in the chain of the newest document timestamp, read from the timestamp token
 and the DSS. It returns `null` when the document has no document timestamp.
 Add a new timestamp before that date, with a margin of your choice:
 
 ```ts
-const expiry = pdf.getArchivalTimestampExpiry();
+import { LtvInspector } from "@cloudraker/libpdf";
+
+const expiry = new LtvInspector(pdf).archivalTimestampExpiry();
 const margin = 365 * 24 * 60 * 60 * 1000;
 
 if (expiry && expiry.getTime() - margin < Date.now()) {
@@ -396,12 +398,13 @@ signDocument().catch(console.error);
 
 ## Verify a Signature
 
-`PDF.verifySignature` checks a signed file against certificates you trust. It returns the first signature whose key matches one of them, with the bytes that signature covers:
+A verifier checks a signed file against a trust policy, the way a signer produces one. `PinnedKeyVerifier` trusts a fixed set of certificates: it returns the first signature whose key matches one of them, with the bytes that signature covers.
 
 ```ts
-const verified = await PDF.verifySignature(bytes, {
-  trustedCertificates: [certificateDer],
-});
+import { PinnedKeyVerifier } from "@cloudraker/libpdf";
+
+const verifier = new PinnedKeyVerifier([certificateDer]);
+const verified = await verifier.verify(bytes);
 
 if (verified) {
   console.log(verified.fieldName);
@@ -433,7 +436,7 @@ Trust is the pinned public key. Chains, revocation and timestamps are not checke
 
 ## Limitations
 
-- **Pinned-key verification only** - `PDF.verifySignature` does not build chains or check revocation or timestamps
+- **Pinned-key verification only** - `PinnedKeyVerifier` does not build chains or check revocation or timestamps
 - **LTV requires network** - B-LT and B-LTA need access to OCSP/CRL servers
 - **Visible signatures not supported** - All signatures are invisible (no visual appearance on pages)
 

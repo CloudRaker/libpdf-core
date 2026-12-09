@@ -11,7 +11,7 @@
  * PDF Reference: Section 12.8 "Digital Signatures"
  */
 
-import type { PDF } from "#src/api/pdf";
+import { PDF } from "#src/api/pdf";
 import { toArrayBuffer } from "#src/helpers/buffer";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfNumber } from "#src/objects/pdf-number";
@@ -20,91 +20,10 @@ import * as pkijs from "pkijs";
 import { getCrypto } from "./crypto/crypto-engine";
 import { OID_SIGNED_DATA } from "./oids";
 
-/**
- * Options for {@link verifySignature}.
- */
-export interface VerifySignatureOptions {
-  /**
-   * DER-encoded X.509 certificates whose public keys are trusted.
-   *
-   * A signature verifies when its signer certificate carries the same
-   * SubjectPublicKeyInfo as one of these. The certificates may be self-signed;
-   * their validity dates are not checked.
-   */
-  trustedCertificates: Uint8Array[];
-}
-
-/**
- * A signature that verified under a trusted certificate.
- */
-export interface VerifiedSignature {
-  /** DER SubjectPublicKeyInfo of the certificate that signed. */
-  signerSpki: Uint8Array;
-
-  /** Fully qualified name of the signature field, as of the signed revision. */
-  fieldName: string;
-
-  /**
-   * The bytes the signature covers: the document as of the signed revision.
-   *
-   * Read the document state from these bytes, not from the full file:
-   * incremental updates appended after signing are not part of them.
-   */
-  revision: Uint8Array;
-}
-
 const SUPPORTED_SUB_FILTERS = new Set(["adbe.pkcs7.detached", "ETSI.CAdES.detached"]);
 
 const LESS_THAN = 0x3c;
 const GREATER_THAN = 0x3e;
-
-/**
- * Find the first signature that verifies under the trusted certificates.
- *
- * Never throws on malformed documents: anything that cannot be read or does
- * not verify is skipped.
- *
- * @param bytes - The complete PDF file
- * @param options - The trusted certificates
- * @param load - Loads a document from bytes (injected to avoid an import cycle with `PDF`)
- * @returns The first verified signature, or null when none verifies
- * @throws {Error} If a trusted certificate cannot be parsed
- */
-export async function verifySignature(
-  bytes: Uint8Array,
-  options: VerifySignatureOptions,
-  load: (bytes: Uint8Array) => Promise<PDF>,
-): Promise<VerifiedSignature | null> {
-  const trusted = parseTrustedCertificates(options.trustedCertificates);
-
-  if (trusted.length === 0) {
-    return null;
-  }
-
-  for (const { byteRange } of await readSignedFields(bytes, load)) {
-    // Sequential: stop at the first signature that verifies.
-    // oxlint-disable-next-line no-await-in-loop
-    const verified = await verifyByteRange(bytes, byteRange, trusted);
-
-    if (!verified) {
-      continue;
-    }
-
-    // The name comes from the signed revision so an appended update cannot rename it.
-    // oxlint-disable-next-line no-await-in-loop
-    const fieldName = (await readSignedFields(verified.revision, load)).find(field =>
-      sameRange(field.byteRange, byteRange),
-    )?.name;
-
-    if (fieldName === undefined) {
-      continue;
-    }
-
-    return { ...verified, fieldName };
-  }
-
-  return null;
-}
 
 /**
  * Verify one ByteRange of `bytes`: the range must start at 0 and end inside
@@ -251,17 +170,16 @@ function spkiOf(certificate: pkijs.Certificate): Uint8Array {
   return new Uint8Array(certificate.subjectPublicKeyInfo.toSchema().toBER(false));
 }
 
-interface SignedField {
+/** @internal */
+export interface SignedField {
   name: string;
   byteRange: number[];
 }
 
-async function readSignedFields(
-  bytes: Uint8Array,
-  load: (bytes: Uint8Array) => Promise<PDF>,
-): Promise<SignedField[]> {
+/** @internal */
+export async function readSignedFields(bytes: Uint8Array): Promise<SignedField[]> {
   try {
-    const pdf = await load(bytes);
+    const pdf = await PDF.load(bytes);
     const fields: SignedField[] = [];
 
     for (const field of pdf.getForm()?.getSignatureFields() ?? []) {
@@ -343,7 +261,8 @@ function hexDigit(c: number): number {
   return -1;
 }
 
-function sameRange(a: readonly number[], b: readonly number[]): boolean {
+/** @internal */
+export function sameRange(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((n, i) => n === b[i]);
 }
 

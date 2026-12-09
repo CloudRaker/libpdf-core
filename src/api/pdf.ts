@@ -56,7 +56,6 @@ import { generateEncryption, reconstructEncryptDict } from "#src/security/encryp
 import { PermissionDeniedError } from "#src/security/errors";
 import { DEFAULT_PERMISSIONS, type Permissions } from "#src/security/permissions";
 import type { StandardSecurityHandler } from "#src/security/standard-handler.ts";
-import { getArchivalTimestampExpiry } from "#src/signatures/ltv/archival-expiry";
 import type {
   ArchivalDataOptions,
   ArchivalDataResult,
@@ -67,11 +66,6 @@ import type {
   ValidationDataOptions,
   ValidationDataResult,
 } from "#src/signatures/types";
-import {
-  type VerifiedSignature,
-  verifySignature,
-  type VerifySignatureOptions,
-} from "#src/signatures/verify";
 import type { FindTextOptions, PageText, TextMatch } from "#src/text/types";
 import { writeComplete, writeIncremental } from "#src/writer/pdf-writer";
 import { randomBytes } from "@noble/ciphers/utils.js";
@@ -2857,41 +2851,6 @@ export class PDF {
    * const bytes = await pdf.save();
    * ```
    */
-  /**
-   * Verify the signatures of a PDF against pinned certificates.
-   *
-   * Checks each signature field with an `adbe.pkcs7.detached` or
-   * `ETSI.CAdES.detached` signature and returns the first whose CMS signature
-   * verifies over its `/ByteRange` with a key from `trustedCertificates`.
-   * Trust is the pinned public key only: no chain building, revocation or
-   * timestamp checks. The ByteRange must start at byte 0 and end inside the file.
-   *
-   * Works on bytes rather than a loaded document because the signature covers
-   * the exact file bytes. Malformed input yields null, never an exception.
-   *
-   * @param bytes - The complete PDF file
-   * @param options - The DER certificates whose keys are trusted
-   * @returns The signer's SPKI, the field name and the signed revision, or
-   *          null when no signature verifies under the trusted certificates
-   * @throws {Error} If a trusted certificate cannot be parsed
-   *
-   * @example
-   * ```typescript
-   * const verified = await PDF.verifySignature(bytes, { trustedCertificates: [certDer] });
-   *
-   * if (verified) {
-   *   // Read state from the signed revision: updates appended later are not in it.
-   *   const signed = await PDF.load(verified.revision);
-   * }
-   * ```
-   */
-  static verifySignature(
-    bytes: Uint8Array,
-    options: VerifySignatureOptions,
-  ): Promise<VerifiedSignature | null> {
-    return verifySignature(bytes, options, revision => PDF.load(revision));
-  }
-
   async sign(options: SignOptions): Promise<SignResult> {
     const signature = new PDFSignature(this);
 
@@ -3023,34 +2982,6 @@ export class PDF {
     const signature = new PDFSignature(this);
 
     return signature.addArchivalData(options);
-  }
-
-  /**
-   * Get the date the newest archival document timestamp stops being verifiable.
-   *
-   * Returns the earliest `notAfter` in the certificate chain of the newest
-   * document timestamp (the last `/Type /DocTimeStamp` in `/AcroForm /Fields`).
-   * The chain is the certificates in the timestamp token plus their issuers
-   * found in the token and in the `/DSS /Certs`, up to a self-signed root.
-   * A PAdES B-LTA document needs a new {@link addTimestamp} before this date;
-   * subtract your own safety margin.
-   *
-   * Read-only: the document is not modified.
-   *
-   * @returns The earliest expiry in the chain, or null when the document has
-   *          no document timestamp or its token cannot be read
-   *
-   * @example
-   * ```typescript
-   * const expiry = pdf.getArchivalTimestampExpiry();
-   *
-   * if (expiry && expiry.getTime() - Date.now() < margin) {
-   *   await pdf.addArchivalData({ timestampAuthority: tsa });
-   * }
-   * ```
-   */
-  getArchivalTimestampExpiry(): Date | null {
-    return getArchivalTimestampExpiry(this.getCatalog(), ref => this.ctx.resolve(ref));
   }
 
   // ─────────────────────────────────────────────────────────────────────────────

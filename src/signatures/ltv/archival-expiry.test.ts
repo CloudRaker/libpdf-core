@@ -6,6 +6,7 @@
 
 import { PDF } from "#src/api/pdf";
 import { DSSBuilder } from "#src/signatures/ltv/dss-builder";
+import { LtvInspector } from "#src/signatures/ltv/inspector";
 import { CryptoKeySigner } from "#src/signatures/signers/crypto-key";
 import type { RevocationProvider, TimestampAuthority } from "#src/signatures/types";
 import { loadFixture } from "#src/test-utils";
@@ -154,11 +155,11 @@ async function loadBasic(): Promise<PDF> {
   return PDF.load(await loadFixture("basic", "rot0.pdf"));
 }
 
-describe("getArchivalTimestampExpiry", () => {
+describe("LtvInspector.archivalTimestampExpiry", () => {
   it("returns null without a document timestamp", async () => {
     const pdf = await loadBasic();
 
-    expect(pdf.getArchivalTimestampExpiry()).toBeNull();
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toBeNull();
   });
 
   it("returns null when only regular signatures exist", async () => {
@@ -169,7 +170,7 @@ describe("getArchivalTimestampExpiry", () => {
       signer: new CryptoKeySigner(signerCert.keys.privateKey, signerCert.der, "EC", "ECDSA"),
     });
 
-    expect(pdf.getArchivalTimestampExpiry()).toBeNull();
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toBeNull();
   });
 
   it("returns null when the timestamp token cannot be read", async () => {
@@ -178,7 +179,7 @@ describe("getArchivalTimestampExpiry", () => {
 
     await pdf.addTimestamp({ timestampAuthority: garbage });
 
-    expect(pdf.getArchivalTimestampExpiry()).toBeNull();
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toBeNull();
   });
 
   it("returns the earliest notAfter of a B-LTA chain", async () => {
@@ -198,7 +199,9 @@ describe("getArchivalTimestampExpiry", () => {
     });
 
     // The signer's own certificate expires first but is not in the timestamp chain.
-    expect(pdf.getArchivalTimestampExpiry()).toEqual(new Date("2033-06-01T00:00:00Z"));
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toEqual(
+      new Date("2033-06-01T00:00:00Z"),
+    );
   });
 
   it("walks issuers from the DSS and ignores unrelated DSS certificates", async () => {
@@ -213,11 +216,15 @@ describe("getArchivalTimestampExpiry", () => {
     await pdf.addTimestamp({ timestampAuthority: mockTsa(chain.tsa, [chain.tsa]) });
 
     // Only the TSA certificate is in the token: the CA is unknown yet.
-    expect(pdf.getArchivalTimestampExpiry()).toEqual(new Date("2036-01-01T00:00:00Z"));
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toEqual(
+      new Date("2036-01-01T00:00:00Z"),
+    );
 
     pdf = await withDssCerts(pdf, [chain.ca.der, chain.root.der, unrelated.der]);
 
-    expect(pdf.getArchivalTimestampExpiry()).toEqual(new Date("2033-06-01T00:00:00Z"));
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toEqual(
+      new Date("2033-06-01T00:00:00Z"),
+    );
   });
 
   it("keeps both certificates of a cross-signed root", async () => {
@@ -240,7 +247,9 @@ describe("getArchivalTimestampExpiry", () => {
 
     pdf = await withDssCerts(pdf, [chain.root.der, crossSigned.der, oldRoot.der]);
 
-    expect(pdf.getArchivalTimestampExpiry()).toEqual(new Date("2030-03-01T00:00:00Z"));
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toEqual(
+      new Date("2030-03-01T00:00:00Z"),
+    );
   });
 
   it("uses the chain of the newest document timestamp", async () => {
@@ -262,7 +271,9 @@ describe("getArchivalTimestampExpiry", () => {
       revocationProvider: noRevocation,
     });
 
-    expect(pdf.getArchivalTimestampExpiry()).toEqual(new Date("2029-01-01T00:00:00Z"));
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toEqual(
+      new Date("2029-01-01T00:00:00Z"),
+    );
 
     await pdf.addTimestamp({
       timestampAuthority: mockTsa(second.tsa, [second.tsa, second.ca, second.root]),
@@ -271,7 +282,9 @@ describe("getArchivalTimestampExpiry", () => {
     });
 
     // The DSS still holds the first chain; only the newest token's chain counts.
-    expect(pdf.getArchivalTimestampExpiry()).toEqual(new Date("2037-02-01T00:00:00Z"));
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toEqual(
+      new Date("2037-02-01T00:00:00Z"),
+    );
   });
 
   it("skips unreadable DSS certificates", async () => {
@@ -286,7 +299,9 @@ describe("getArchivalTimestampExpiry", () => {
 
     pdf = await withDssCerts(pdf, [new Uint8Array([0xde, 0xad]), chain.ca.der, chain.root.der]);
 
-    expect(pdf.getArchivalTimestampExpiry()).toEqual(new Date("2032-01-01T00:00:00Z"));
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toEqual(
+      new Date("2032-01-01T00:00:00Z"),
+    );
   });
 
   it("does not modify the document", async () => {
@@ -305,7 +320,9 @@ describe("getArchivalTimestampExpiry", () => {
 
     const pdf = await PDF.load(bytes);
 
-    expect(pdf.getArchivalTimestampExpiry()).toEqual(new Date("2033-06-01T00:00:00Z"));
+    expect(new LtvInspector(pdf).archivalTimestampExpiry()).toEqual(
+      new Date("2033-06-01T00:00:00Z"),
+    );
     expect(await pdf.save({ incremental: true })).toEqual(bytes);
   });
 });
