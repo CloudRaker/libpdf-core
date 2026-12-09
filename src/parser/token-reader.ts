@@ -26,6 +26,7 @@ import {
   TAB,
   WHITESPACE,
 } from "#src/helpers/chars";
+import { formatPdfNumber } from "#src/helpers/format";
 import type { Scanner } from "#src/io/scanner";
 
 import type {
@@ -276,6 +277,17 @@ export class TokenReader {
     }
 
     const isInteger = !hasDecimal && Number.isInteger(value);
+
+    // Keep the characters of a number that has one sign at most, when they
+    // differ from the written form of the value. A lenient form (`--5`) is
+    // not kept.
+    if (digitsStart - start <= 1) {
+      const raw = this.extractText(start, end);
+
+      if (raw !== formatPdfNumber(value)) {
+        return { type: "number", value, isInteger, position, raw };
+      }
+    }
 
     return { type: "number", value, isInteger, position };
   }

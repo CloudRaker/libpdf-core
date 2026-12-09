@@ -15,6 +15,11 @@ export interface NumberToken {
   value: number;
   isInteger: boolean;
   position: number;
+  /**
+   * The characters of the number in the file, when a writer would write the
+   * value in another way (for example `612.0`, `+5`, `.5` or `007`).
+   */
+  raw?: string;
 }
 
 export interface NameToken {

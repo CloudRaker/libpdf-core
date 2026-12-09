@@ -320,6 +320,39 @@ describe("PDF", () => {
       expect(saved.subarray(0, originalLength)).toEqual(bytes);
     });
 
+    it("writes a parsed number again without loss", async () => {
+      const pad = (n: number) => String(n).padStart(10, "0");
+      let file = "%PDF-1.4\n";
+      const catalog = file.length;
+
+      file +=
+        "1 0 obj\n<< /Type /Catalog /Pages 2 0 R /A [612.0 +5 .5 007 3 1.50 0.1234567 0.000001] >>\nendobj\n";
+
+      const pages = file.length;
+
+      file += "2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n";
+
+      const xref = file.length;
+
+      file += `xref\n0 3\n0000000000 65535 f \n${pad(catalog)} 00000 n \n${pad(pages)} 00000 n \n`;
+      file += `trailer\n<< /Size 3 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+
+      const bytes = new TextEncoder().encode(file);
+      const pdf = await PDF.load(bytes);
+      const dict = pdf.getCatalog();
+
+      // The values are the numbers, and the object is written again.
+      expect(dict?.getArray("A")?.at(0)).toMatchObject({ value: 612 });
+      dict?.set("B", PdfNumber.of(612));
+
+      const saved = await pdf.save({ incremental: true });
+      const added = new TextDecoder().decode(saved.subarray(bytes.length));
+
+      // The default form rounds a real to 5 decimals: 0.1234567 became 0.12346.
+      expect(added).toContain("[612.0 +5 .5 007 3 1.50 0.1234567 0.000001]");
+      expect(added).toContain("/B 612");
+    });
+
     it("incremental save includes /Prev pointer", async () => {
       const bytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(bytes);

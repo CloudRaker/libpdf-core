@@ -174,13 +174,13 @@ export class ObjectParser {
     // buf1 = first number (already read), buf2 = potential second number
     if (!firstToken.isInteger) {
       this.shift();
-      return { object: PdfNumber.of(firstNum), hasStream: false };
+      return { object: new PdfNumber(firstNum, firstToken.raw), hasStream: false };
     }
 
     // First number is integer, check if buf2 is also integer
     if (this.buf2 === null || this.buf2.type !== "number" || !this.buf2.isInteger) {
       this.shift();
-      return { object: PdfNumber.of(firstNum), hasStream: false };
+      return { object: new PdfNumber(firstNum, firstToken.raw), hasStream: false };
     }
 
     const secondNum = this.buf2.value;
@@ -198,7 +198,7 @@ export class ObjectParser {
     // Not a reference - just the first number
     // But we've already shifted past it! We need to return it
     // and leave buf1 (second number) for next parse.
-    return { object: PdfNumber.of(firstNum), hasStream: false };
+    return { object: new PdfNumber(firstNum, firstToken.raw), hasStream: false };
   }
 
   private parseReference(objNum: number, genNum: number): ParseResult {
