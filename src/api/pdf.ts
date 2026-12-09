@@ -1017,37 +1017,91 @@ export class PDF {
    * Creates a new Info dictionary if one doesn't exist.
    */
   private getInfoDict(): PdfDict {
+    const existing = this.findInfoDict();
+
+    if (existing) {
+      return existing;
+    }
+
+    return this.createInfoDict(
+      new PdfDict([
+        ["Title", PdfString.fromString("Untitled")],
+        ["Author", PdfString.fromString("Unknown")],
+        ["Creator", PdfString.fromString("@libpdf/core")],
+        ["Producer", PdfString.fromString("@libpdf/core")],
+        ["CreationDate", PdfString.fromString(formatPdfDate(new Date()))],
+        ["ModDate", PdfString.fromString(formatPdfDate(new Date()))],
+      ]),
+    );
+  }
+
+  /** The existing Info dictionary, without creating one. */
+  private findInfoDict(): PdfDict | undefined {
     if (this._infoDict) {
       return this._infoDict;
     }
 
     const infoRef = this.ctx.info.trailer.getRef("Info");
 
-    if (infoRef) {
-      const existing = this.ctx.registry.getObject(infoRef);
-
-      if (existing instanceof PdfDict) {
-        this._infoDict = existing;
-
-        return this._infoDict;
-      }
+    if (!infoRef) {
+      return undefined;
     }
 
-    // Create new Info dictionary
-    const infoDict = new PdfDict([
-      ["Title", PdfString.fromString("Untitled")],
-      ["Author", PdfString.fromString("Unknown")],
-      ["Creator", PdfString.fromString("@libpdf/core")],
-      ["Producer", PdfString.fromString("@libpdf/core")],
-      ["CreationDate", PdfString.fromString(formatPdfDate(new Date()))],
-      ["ModDate", PdfString.fromString(formatPdfDate(new Date()))],
-    ]);
+    const existing = this.ctx.registry.getObject(infoRef);
 
-    const newRef = this.ctx.registry.register(infoDict);
-    this.ctx.info.trailer.set("Info", newRef);
+    if (existing instanceof PdfDict) {
+      this._infoDict = existing;
+
+      return existing;
+    }
+
+    return undefined;
+  }
+
+  private createInfoDict(infoDict: PdfDict): PdfDict {
+    this.ctx.info.trailer.set("Info", this.ctx.registry.register(infoDict));
     this._infoDict = infoDict;
 
-    return this._infoDict;
+    return infoDict;
+  }
+
+  /**
+   * Get a string entry of the Info dictionary by key.
+   *
+   * Works for any key, including custom ones. Never modifies the document:
+   * when there is no Info dictionary, no dictionary is created.
+   *
+   * @param key - The Info dictionary key, without the leading slash
+   * @returns The value, or undefined if missing or not a string
+   *
+   * @example
+   * ```typescript
+   * const invoiceNumber = pdf.getInfoEntry("InvoiceNumber");
+   * ```
+   */
+  getInfoEntry(key: string): string | undefined {
+    return this.findInfoDict()?.getString(key)?.asString();
+  }
+
+  /**
+   * Set a string entry of the Info dictionary.
+   *
+   * Works for any key, including standard ones such as `Title` (equivalent to
+   * the dedicated setter). When the document has no Info dictionary, one is
+   * created holding only this entry.
+   *
+   * @param key - The Info dictionary key, without the leading slash
+   * @param value - The value, stored as a PDF text string
+   *
+   * @example
+   * ```typescript
+   * pdf.setInfoEntry("InvoiceNumber", "2024-0042");
+   * ```
+   */
+  setInfoEntry(key: string, value: string): void {
+    const info = this.findInfoDict() ?? this.createInfoDict(new PdfDict());
+
+    info.set(key, PdfString.fromString(value));
   }
 
   /**
