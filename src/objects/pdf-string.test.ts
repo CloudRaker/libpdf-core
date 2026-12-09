@@ -14,13 +14,26 @@ describe("PdfString", () => {
       return new TextDecoder().decode(writer.toBytes());
     };
 
-    for (const text of ["1 0 obj", "endstream", "a trailer b", "startxref", "%%EOF", "objective"]) {
+    const keywordStrings = [
+      "1 0 obj",
+      "12 0\nobj",
+      "endobj",
+      "endstream",
+      "a trailer b",
+      "xref",
+      "startxref",
+      "%%EOF",
+    ];
+
+    for (const text of keywordStrings) {
       expect(write(text, true)).toMatch(/^<[0-9A-F]+>$/);
       expect(write(text, false)).toMatch(/^\(/);
     }
 
-    expect(write("ob j", true)).toBe("(ob j)");
-    expect(write("Approved", true)).toBe("(Approved)");
+    // "obj" and "stream" inside ordinary words are not what a scanner matches
+    for (const text of ["objective", "an object", "0obj", "ob j", "upstream", "Approved"]) {
+      expect(write(text, true)).toBe(`(${text})`);
+    }
   });
 
   it("has type 'string'", () => {
