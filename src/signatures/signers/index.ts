@@ -7,3 +7,4 @@ export { KmsSignerError, SignerError } from "../types";
 export { CryptoKeySigner } from "./crypto-key";
 export { GoogleKmsSigner } from "./google-kms";
 export { P12Signer, type P12SignerOptions } from "./p12";
+export { PemSigner } from "./pem";

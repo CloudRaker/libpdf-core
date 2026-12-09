@@ -5,66 +5,16 @@
  * by generating keys via WebCrypto and creating matching self-signed certificates.
  */
 
-import { Integer, Utf8String } from "asn1js";
 import * as pkijs from "pkijs";
 import { describe, expect, it } from "vitest";
 
 import { PDF } from "../../api/pdf";
-import { loadFixture, saveTestOutput } from "../../test-utils";
+import { createSelfSignedCertificate, loadFixture, saveTestOutput } from "../../test-utils";
 import { CryptoKeySigner } from "./crypto-key";
 
 const cryptoEngine = pkijs.getCrypto(true);
 
 describe("CryptoKeySigner", () => {
-  /**
-   * Create a self-signed certificate for the given key pair.
-   * This ensures the certificate's public key matches our private key.
-   */
-  async function createSelfSignedCertificate(
-    keyPair: CryptoKeyPair,
-    algorithm: "RSA" | "ECDSA",
-  ): Promise<Uint8Array> {
-    const certificate = new pkijs.Certificate();
-
-    // Set version to v3 (value 2)
-    certificate.version = 2;
-
-    // Generate random serial number
-    const serialNumber = new Uint8Array(8);
-    crypto.getRandomValues(serialNumber);
-    certificate.serialNumber = new Integer({ valueHex: serialNumber });
-
-    // Set issuer and subject (self-signed, so they're the same)
-    certificate.issuer.typesAndValues.push(
-      new pkijs.AttributeTypeAndValue({
-        type: "2.5.4.3", // CN (Common Name)
-        value: new Utf8String({ value: "Test Signer" }),
-      }),
-    );
-    certificate.subject.typesAndValues.push(
-      new pkijs.AttributeTypeAndValue({
-        type: "2.5.4.3",
-        value: new Utf8String({ value: "Test Signer" }),
-      }),
-    );
-
-    // Set validity period (1 year)
-    certificate.notBefore.value = new Date();
-    certificate.notAfter.value = new Date();
-    certificate.notAfter.value.setFullYear(certificate.notAfter.value.getFullYear() + 1);
-
-    // Import the public key into the certificate
-    await certificate.subjectPublicKeyInfo.importKey(keyPair.publicKey);
-
-    // Sign the certificate with the private key (pkijs handles the algorithm internally)
-    await certificate.sign(keyPair.privateKey, "SHA-256");
-
-    // Export to DER
-    const certDer = certificate.toSchema().toBER(false);
-
-    return new Uint8Array(certDer);
-  }
-
   /**
    * Helper to create a CryptoKeySigner with a matching key pair and certificate.
    */
@@ -94,7 +44,7 @@ describe("CryptoKeySigner", () => {
     }
 
     // Create a self-signed certificate that matches the key pair
-    const certificate = await createSelfSignedCertificate(keyPair, algorithm);
+    const certificate = await createSelfSignedCertificate(keyPair);
 
     return new CryptoKeySigner(
       keyPair.privateKey,
