@@ -1,8 +1,41 @@
+import { ByteWriter } from "#src/io/byte-writer";
 import { describe, expect, it } from "vitest";
 
 import { PdfString } from "./pdf-string";
 
 describe("PdfString", () => {
+  it("writes a keyword string in hexadecimal form when the writer asks", () => {
+    const write = (text: string, hexKeywordStrings: boolean) => {
+      const writer = new ByteWriter();
+
+      writer.hexKeywordStrings = hexKeywordStrings;
+      PdfString.fromString(text).toBytes(writer);
+
+      return new TextDecoder().decode(writer.toBytes());
+    };
+
+    const keywordStrings = [
+      "1 0 obj",
+      "12 0\nobj",
+      "endobj",
+      "endstream",
+      "a trailer b",
+      "xref",
+      "startxref",
+      "%%EOF",
+    ];
+
+    for (const text of keywordStrings) {
+      expect(write(text, true)).toMatch(/^<[0-9A-F]+>$/);
+      expect(write(text, false)).toMatch(/^\(/);
+    }
+
+    // "obj" and "stream" inside ordinary words are not what a scanner matches
+    for (const text of ["objective", "an object", "0obj", "ob j", "upstream", "Approved"]) {
+      expect(write(text, true)).toBe(`(${text})`);
+    }
+  });
+
   it("has type 'string'", () => {
     expect(PdfString.fromString("test").type).toBe("string");
   });

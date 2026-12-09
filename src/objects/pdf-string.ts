@@ -1,10 +1,46 @@
-import { bytesToHex, hexToBytes } from "#src/helpers/buffer";
-import { CHAR_PARENTHESIS_CLOSE, CHAR_PARENTHESIS_OPEN } from "#src/helpers/chars";
+import { bytesToHex, findBytes, hexToBytes } from "#src/helpers/buffer";
+import {
+  CHAR_PARENTHESIS_CLOSE,
+  CHAR_PARENTHESIS_OPEN,
+  isDigit,
+  isWhitespace,
+} from "#src/helpers/chars";
 import { canEncodePdfDoc, decodeTextString, encodeTextString } from "#src/helpers/encoding";
 import { escapeLiteralString } from "#src/helpers/strings";
 import type { ByteWriter } from "#src/io/byte-writer.ts";
 
 import type { PdfPrimitive } from "./pdf-primitive";
+
+const ascii = (text: string) => new TextEncoder().encode(text);
+
+// What a reader searches for when it rebuilds a damaged file from a scan of
+// its bytes. "xref" also matches "startxref". "stream" and "obj" alone are
+// left out: they are common in ordinary text ("upstream", "object").
+const REPAIR_SCAN_KEYWORDS = ["endobj", "endstream", "trailer", "xref", "%%EOF"].map(ascii);
+const OBJ = ascii("obj");
+
+/** True for "12 0 obj": scanners need a digit and whitespace before "obj". */
+function holdsObjectHeader(bytes: Uint8Array): boolean {
+  for (let at = findBytes(bytes, OBJ); at !== -1; at = findBytes(bytes, OBJ, at + 1)) {
+    let before = at - 1;
+
+    while (before >= 0 && isWhitespace(bytes[before])) {
+      before--;
+    }
+
+    if (before < at - 1 && before >= 0 && isDigit(bytes[before])) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function holdsKeyword(bytes: Uint8Array): boolean {
+  return (
+    REPAIR_SCAN_KEYWORDS.some(word => findBytes(bytes, word) !== -1) || holdsObjectHeader(bytes)
+  );
+}
 
 /**
  * PDF string object.
@@ -65,7 +101,7 @@ export class PdfString implements PdfPrimitive {
   }
 
   toBytes(writer: ByteWriter): void {
-    if (this.format === "hex") {
+    if (this.format === "hex" || (writer.hexKeywordStrings && holdsKeyword(this.bytes))) {
       writer.writeAscii(`<${bytesToHex(this.bytes)}>`);
     } else {
       // Literal format

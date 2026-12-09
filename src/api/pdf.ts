@@ -93,6 +93,20 @@ import { PDFSignature } from "./pdf-signature";
  */
 export interface LoadOptions extends ParseOptions {
   // Inherits credentials, lenient from ParseOptions
+
+  /**
+   * In each save of the document, write a string whose bytes hold `obj`,
+   * `endstream`, `trailer`, `startxref` or `%%EOF` in hexadecimal form.
+   *
+   * A reader that rebuilds a damaged file searches its bytes for these
+   * keywords, and a string that holds one can then read as a false object.
+   * The byte value of the string does not change, but its written form
+   * does, also for an old string that a save writes again.
+   *
+   * It applies also to a save that `sign()`, `addTimestamp()` or another
+   * method starts. Default: false.
+   */
+  hexKeywordStrings?: boolean;
 }
 
 /**
@@ -280,6 +294,9 @@ export class PDF {
   /** Central context for document operations */
   private ctx: PDFContext;
 
+  /** From `LoadOptions.hexKeywordStrings`. */
+  private readonly hexKeywordStrings: boolean;
+
   private originalBytes: Uint8Array;
   private originalXRefOffset: number;
 
@@ -351,9 +368,11 @@ export class PDF {
       recoveredViaBruteForce: boolean;
       isLinearized: boolean;
       usesXRefStreams: boolean;
+      hexKeywordStrings?: boolean;
     },
   ) {
     this.ctx = ctx;
+    this.hexKeywordStrings = options.hexKeywordStrings ?? false;
     this.originalBytes = originalBytes;
     this.originalXRefOffset = originalXRefOffset;
     this._isNewlyCreated = options.isNewlyCreated;
@@ -469,6 +488,7 @@ export class PDF {
       recoveredViaBruteForce: parsed.recoveredViaBruteForce,
       isLinearized,
       usesXRefStreams,
+      hexKeywordStrings: options?.hexKeywordStrings,
     });
   }
 
@@ -3321,6 +3341,7 @@ export class PDF {
         securityHandler,
         compressStreams: options.compressStreams,
         compressionThreshold: options.compressionThreshold,
+        hexKeywordStrings: this.hexKeywordStrings,
       });
 
       // Reset pending security state after successful save
@@ -3340,6 +3361,7 @@ export class PDF {
       securityHandler,
       compressStreams: options.compressStreams,
       compressionThreshold: options.compressionThreshold,
+      hexKeywordStrings: this.hexKeywordStrings,
       // Pre-size output buffer to avoid repeated doubling for large PDFs.
       sizeHint: this.originalBytes.length > 0 ? this.originalBytes.length : undefined,
     });

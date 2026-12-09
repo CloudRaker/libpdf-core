@@ -8,7 +8,7 @@
  * PDF Reference: Section 12.8.1 "Signature Dictionary"
  */
 
-import { bytesToHex } from "#src/helpers/buffer.ts";
+import { bytesToHex, findBytes } from "#src/helpers/buffer.ts";
 import { PdfRaw } from "#src/objects/pdf-raw";
 
 import { PlaceholderError } from "./types";
@@ -114,23 +114,6 @@ export function createContentsPlaceholder(size: number = DEFAULT_PLACEHOLDER_SIZ
  */
 export function createContentsPlaceholderObject(size: number = DEFAULT_PLACEHOLDER_SIZE): PdfRaw {
   return PdfRaw.fromString(createContentsPlaceholder(size));
-}
-
-/**
- * Find a byte sequence in a buffer (forward search).
- */
-function findBytes(buffer: Uint8Array, pattern: Uint8Array, startFrom = 0): number {
-  outer: for (let i = startFrom; i <= buffer.length - pattern.length; i++) {
-    for (let j = 0; j < pattern.length; j++) {
-      if (buffer[i + j] !== pattern[j]) {
-        continue outer;
-      }
-    }
-
-    return i;
-  }
-
-  return -1;
 }
 
 /**

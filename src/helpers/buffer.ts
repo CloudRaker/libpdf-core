@@ -100,3 +100,22 @@ export function hexToBytes(hex: string): Uint8Array {
 
   return bytes;
 }
+
+/**
+ * Find a byte sequence in a buffer (forward search).
+ *
+ * @returns Index of the first match at or after `startFrom`, or -1
+ */
+export function findBytes(buffer: Uint8Array, pattern: Uint8Array, startFrom = 0): number {
+  outer: for (let i = startFrom; i <= buffer.length - pattern.length; i++) {
+    for (let j = 0; j < pattern.length; j++) {
+      if (buffer[i + j] !== pattern[j]) {
+        continue outer;
+      }
+    }
+
+    return i;
+  }
+
+  return -1;
+}

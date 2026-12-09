@@ -783,6 +783,26 @@ describe("writeIncremental", () => {
     };
   }
 
+  it("writes a keyword string in hexadecimal form when hexKeywordStrings is set", async () => {
+    const { bytes, xrefOffset, registry, catalogRef } = await createMinimalPdf();
+    const catalog = registry.getObject(catalogRef) as PdfDict;
+
+    catalog.set("A", PdfString.fromString("endobj"));
+    catalog.set("B", PdfString.fromString("plain"));
+
+    const result = writeIncremental(registry, {
+      originalBytes: bytes,
+      originalXRefOffset: xrefOffset,
+      root: catalogRef,
+      compressStreams: false,
+      hexKeywordStrings: true,
+    });
+    const added = new TextDecoder().decode(result.bytes.subarray(bytes.length));
+
+    expect(added).toContain("/A <656E646F626A>");
+    expect(added).toContain("/B (plain)");
+  });
+
   it("preserves original bytes exactly", async () => {
     const { bytes, xrefOffset, registry, catalogRef } = await createMinimalPdf();
     const originalLength = bytes.length;

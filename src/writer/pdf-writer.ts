@@ -83,6 +83,13 @@ export interface WriteOptions {
    * reducing the need for reallocations during writing.
    */
   sizeHint?: number;
+
+  /**
+   * Write a string whose bytes hold `obj`, `endstream`, `trailer`,
+   * `startxref` or `%%EOF` in hexadecimal form. The byte value does not
+   * change. Default: false.
+   */
+  hexKeywordStrings?: boolean;
 }
 
 /**
@@ -433,6 +440,8 @@ export function writeComplete(registry: ObjectRegistry, options: WriteOptions): 
     initialSize: options.sizeHint,
   });
 
+  writer.hexKeywordStrings = options.hexKeywordStrings ?? false;
+
   const compress = options.compressStreams ?? true;
   const threshold = options.compressionThreshold ?? DEFAULT_COMPRESSION_THRESHOLD;
 
@@ -631,6 +640,8 @@ export function writeIncremental(
 
   // Initialize ByteWriter with original bytes
   const writer = new ByteWriter(options.originalBytes);
+
+  writer.hexKeywordStrings = options.hexKeywordStrings ?? false;
 
   // Ensure there's a newline before appended content
   const lastByte = options.originalBytes[options.originalBytes.length - 1];
