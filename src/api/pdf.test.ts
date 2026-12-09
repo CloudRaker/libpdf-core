@@ -1,3 +1,4 @@
+import { LIBRARY_NAME } from "#src/helpers/constants";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfName } from "#src/objects/pdf-name";
 import { PdfNumber } from "#src/objects/pdf-number";
@@ -1544,8 +1545,8 @@ describe("PDF", () => {
 
         expect(pdf.getTitle()).toBe("Untitled");
         expect(pdf.getAuthor()).toBe("Unknown");
-        expect(pdf.getCreator()).toBe("@libpdf/core");
-        expect(pdf.getProducer()).toBe("@libpdf/core");
+        expect(pdf.getCreator()).toBe(LIBRARY_NAME);
+        expect(pdf.getProducer()).toBe(LIBRARY_NAME);
         expect(pdf.getCreationDate()).toBeInstanceOf(Date);
         expect(pdf.getModificationDate()).toBeInstanceOf(Date);
       });
@@ -1700,8 +1701,8 @@ describe("PDF", () => {
         expect(metadata.author).toBe("Test Author");
         expect(metadata.subject).toBe("Test Subject");
         expect(metadata.keywords).toEqual(["test", "keywords"]);
-        expect(metadata.producer).toBe("@libpdf/core");
-        expect(metadata.creator).toBe("@libpdf/core");
+        expect(metadata.producer).toBe(LIBRARY_NAME);
+        expect(metadata.creator).toBe(LIBRARY_NAME);
         expect(metadata.creationDate?.toISOString()).toBe(date.toISOString());
         expect(metadata.modificationDate?.toISOString()).toBe(date.toISOString());
         expect(metadata.trapped).toBe("True");
@@ -1831,6 +1832,153 @@ describe("PDF", () => {
 
         expect(pdf.getTitle()).toBe("Modified Title");
         expect(pdf.getAuthor()).toBe("New Author");
+      });
+    });
+
+    describe("custom Info entries", () => {
+      const infoDictOf = (pdf: PDF): PdfDict | undefined => {
+        const ref = pdf.context.info.trailer.getRef("Info");
+        const info = ref ? pdf.context.registry.getObject(ref) : undefined;
+
+        return info instanceof PdfDict ? info : undefined;
+      };
+
+      it("custom key survives save/load cycle", async () => {
+        const pdf = PDF.create();
+
+        pdf.addPage();
+        pdf.setInfoEntry("CustomKey", "custom value");
+
+        expect(pdf.getInfoEntry("CustomKey")).toBe("custom value");
+
+        const loaded = await PDF.load(await pdf.save());
+
+        expect(loaded.getInfoEntry("CustomKey")).toBe("custom value");
+      });
+
+      it("custom key survives incremental save", async () => {
+        const bytes = await loadFixture("basic", "document.pdf");
+        const pdf = await PDF.load(bytes);
+
+        pdf.setInfoEntry("CustomKey", "incremental value");
+
+        const saved = await pdf.save({ incremental: true });
+
+        expect(saved.subarray(0, bytes.length)).toEqual(bytes);
+
+        const loaded = await PDF.load(saved);
+
+        expect(loaded.getInfoEntry("CustomKey")).toBe("incremental value");
+      });
+
+      it("keeps existing entries when adding a custom key", async () => {
+        const bytes = await loadFixture("basic", "document.pdf");
+        const pdf = await PDF.load(bytes);
+        const producer = pdf.getProducer();
+
+        pdf.setInfoEntry("CustomKey", "value");
+
+        const loaded = await PDF.load(await pdf.save({ incremental: true }));
+
+        expect(loaded.getProducer()).toBe(producer);
+      });
+
+      it("returns undefined without creating Info when the document has none", async () => {
+        const bytes = await loadFixture("basic", "rot0.pdf");
+        const pdf = await PDF.load(bytes);
+
+        expect(pdf.getInfoEntry("CustomKey")).toBeUndefined();
+        expect(pdf.context.info.trailer.has("Info")).toBe(false);
+        expect(pdf.hasChanges()).toBe(false);
+
+        const saved = await pdf.save({ incremental: true });
+
+        expect(saved).toEqual(bytes);
+      });
+
+      it("metadata getters do not create Info", async () => {
+        const bytes = await loadFixture("basic", "rot0.pdf");
+        const pdf = await PDF.load(bytes);
+
+        pdf.getMetadata();
+
+        expect(pdf.context.info.trailer.has("Info")).toBe(false);
+        expect(await pdf.save({ incremental: true })).toEqual(bytes);
+      });
+
+      it("creates Info holding only the entry set", async () => {
+        const bytes = await loadFixture("basic", "rot0.pdf");
+        const pdf = await PDF.load(bytes);
+
+        pdf.setInfoEntry("CustomKey", "only me");
+
+        expect(Array.from(infoDictOf(pdf)?.keys() ?? [], k => k.value)).toEqual(["CustomKey"]);
+
+        const loaded = await PDF.load(await pdf.save({ incremental: true }));
+
+        expect(loaded.getInfoEntry("CustomKey")).toBe("only me");
+        expect(loaded.getTitle()).toBeUndefined();
+        expect(loaded.getAuthor()).toBeUndefined();
+        expect(Array.from(infoDictOf(loaded)?.keys() ?? [], k => k.value)).toEqual(["CustomKey"]);
+      });
+
+      it("Unicode value survives save/load cycle", async () => {
+        const pdf = PDF.create();
+        const value = "日本語 Ünïcödé 🎉 مرحبا";
+
+        pdf.addPage();
+        pdf.setInfoEntry("CustomKey", value);
+
+        const loaded = await PDF.load(await pdf.save());
+
+        expect(loaded.getInfoEntry("CustomKey")).toBe(value);
+      });
+
+      it("overwrites an existing key", async () => {
+        const pdf = PDF.create();
+
+        pdf.addPage();
+        pdf.setInfoEntry("CustomKey", "first");
+        pdf.setInfoEntry("CustomKey", "second");
+
+        expect(pdf.getInfoEntry("CustomKey")).toBe("second");
+
+        const loaded = await PDF.load(await pdf.save());
+
+        loaded.setInfoEntry("CustomKey", "third");
+
+        const reloaded = await PDF.load(await loaded.save({ incremental: true }));
+
+        expect(reloaded.getInfoEntry("CustomKey")).toBe("third");
+      });
+
+      it("reads and writes standard keys", () => {
+        const pdf = PDF.create();
+
+        expect(pdf.getInfoEntry("Title")).toBe("Untitled");
+
+        pdf.setInfoEntry("Title", "Via entry");
+
+        expect(pdf.getTitle()).toBe("Via entry");
+      });
+
+      it("returns undefined for a non-string value", () => {
+        const pdf = PDF.create();
+
+        pdf.setTrapped("True");
+
+        expect(pdf.getInfoEntry("Trapped")).toBeUndefined();
+      });
+
+      it("setTitle after setInfoEntry keeps Info free of defaults", async () => {
+        const bytes = await loadFixture("basic", "rot0.pdf");
+        const pdf = await PDF.load(bytes);
+
+        pdf.setInfoEntry("CustomKey", "value");
+        pdf.setTitle("Title");
+
+        expect(pdf.getAuthor()).toBeUndefined();
+        expect(pdf.getInfoEntry("CustomKey")).toBe("value");
       });
     });
 
