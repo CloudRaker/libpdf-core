@@ -408,7 +408,7 @@ export class PDF {
     const parsed = parser.parse();
 
     // Create registry from xref
-    const registry = new ObjectRegistry(parsed.xref);
+    const registry = new ObjectRegistry(parsed.xref, parsed.trailer);
 
     // Detect linearization by checking first object
     let isLinearized = false;
@@ -509,7 +509,7 @@ export class PDF {
     const parsed = parser.parse();
 
     // Create new registry from xref
-    const registry = new ObjectRegistry(parsed.xref);
+    const registry = new ObjectRegistry(parsed.xref, parsed.trailer);
     registry.setResolver(ref => parsed.getObject(ref));
 
     // Detect linearization by checking first object

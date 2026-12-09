@@ -9,6 +9,29 @@ import { ObjectRegistry } from "./object-registry";
 
 describe("ObjectRegistry", () => {
   describe("construction", () => {
+    const xrefUpTo2 = new Map<number, XRefEntry>([
+      [1, { type: "uncompressed", offset: 100, generation: 0 }],
+      [2, { type: "uncompressed", offset: 200, generation: 0 }],
+    ]);
+    const trailerWithSize = (size: number) => PdfDict.of({ Size: PdfNumber.of(size) });
+
+    it("starts at the trailer /Size when it is above the highest xref entry", () => {
+      const registry = new ObjectRegistry(xrefUpTo2, trailerWithSize(20));
+
+      expect(registry.nextObjectNumber).toBe(20);
+      expect(registry.register(PdfDict.of({})).objectNumber).toBe(20);
+    });
+
+    it("ignores a /Size at or below the highest xref entry", () => {
+      expect(new ObjectRegistry(xrefUpTo2, trailerWithSize(2)).nextObjectNumber).toBe(3);
+    });
+
+    it("ignores a missing or non-integer /Size", () => {
+      expect(new ObjectRegistry(xrefUpTo2, PdfDict.of({})).nextObjectNumber).toBe(3);
+      expect(new ObjectRegistry(xrefUpTo2, trailerWithSize(20.5)).nextObjectNumber).toBe(3);
+      expect(new ObjectRegistry(xrefUpTo2, trailerWithSize(Number.NaN)).nextObjectNumber).toBe(3);
+    });
+
     it("starts with nextObjectNumber = 1 when no xref", () => {
       const registry = new ObjectRegistry();
 
