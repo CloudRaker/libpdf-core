@@ -377,6 +377,26 @@ async function signDocument() {
 signDocument().catch(console.error);
 ```
 
+## Verify a Signature
+
+`PDF.verifySignature` checks a signed file against certificates you trust. It returns the first signature whose key matches one of them, with the bytes that signature covers:
+
+```ts
+const verified = await PDF.verifySignature(bytes, {
+  trustedCertificates: [certificateDer],
+});
+
+if (verified) {
+  console.log(verified.fieldName);
+
+  // Read the signed state, not the full file: an incremental update
+  // appended after signing is outside the revision.
+  const signed = await PDF.load(verified.revision);
+}
+```
+
+Trust is the pinned public key. Chains, revocation and timestamps are not checked.
+
 ## Troubleshooting
 
 | Issue                        | Cause                   | Solution                    |
@@ -396,7 +416,7 @@ signDocument().catch(console.error);
 
 ## Limitations
 
-- **Verification not implemented** - LibPDF can sign but not verify signatures
+- **Pinned-key verification only** - `PDF.verifySignature` does not build chains or check revocation or timestamps
 - **LTV requires network** - B-LT and B-LTA need access to OCSP/CRL servers
 - **Visible signatures not supported** - All signatures are invisible (no visual appearance on pages)
 

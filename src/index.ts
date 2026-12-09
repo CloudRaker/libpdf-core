@@ -124,6 +124,8 @@ export type {
   TimestampResult,
   ValidationDataOptions,
   ValidationDataResult,
+  VerifiedSignature,
+  VerifySignatureOptions,
 } from "./signatures";
 export {
   CertificateChainError,

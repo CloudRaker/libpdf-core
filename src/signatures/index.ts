@@ -77,6 +77,8 @@ export {
   SignerError,
   TimestampError,
 } from "./types";
+// Verification
+export type { VerifiedSignature, VerifySignatureOptions } from "./verify";
 // Utilities (for advanced use cases)
 export {
   extractCmsCertificates,

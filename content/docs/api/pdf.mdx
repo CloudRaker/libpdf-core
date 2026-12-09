@@ -81,6 +81,36 @@ const bytes = await merged.save();
 
 ---
 
+### PDF.verifySignature(bytes, options)
+
+Find the first signature that verifies under pinned certificates.
+
+Checks `adbe.pkcs7.detached` and `ETSI.CAdES.detached` signatures. The signer certificate's public key must match one of the trusted certificates. No chain building, revocation or timestamp checks. Malformed input returns `null`.
+
+| Param                         | Type           | Default  | Description                          |
+| ----------------------------- | -------------- | -------- | ------------------------------------ |
+| `bytes`                       | `Uint8Array`   | required | The complete PDF file                |
+| `options.trustedCertificates` | `Uint8Array[]` | required | DER certificates whose keys to trust |
+
+**Returns**: `Promise<VerifiedSignature | null>`
+
+| Field        | Type         | Description                                     |
+| ------------ | ------------ | ----------------------------------------------- |
+| `signerSpki` | `Uint8Array` | DER SubjectPublicKeyInfo of the signer          |
+| `fieldName`  | `string`     | Signature field name, as of the signed revision |
+| `revision`   | `Uint8Array` | The bytes the signature covers                  |
+
+```typescript
+const verified = await PDF.verifySignature(bytes, { trustedCertificates: [certDer] });
+
+if (verified) {
+  // Updates appended after signing are not in the revision
+  const signed = await PDF.load(verified.revision);
+}
+```
+
+---
+
 ## Instance Properties
 
 ### version

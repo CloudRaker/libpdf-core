@@ -144,14 +144,14 @@ LibPDF runs everywhere:
 
 Some features are not yet implemented:
 
-| Feature                     | Status           | Notes                                  |
-| --------------------------- | ---------------- | -------------------------------------- |
-| Signature verification      | Not implemented  | Signing works; verification is planned |
-| TrueType Collections (.ttc) | Not supported    | Extract individual fonts first         |
-| JBIG2 image decoding        | Passthrough only | Images preserved but not decoded       |
-| JPEG2000 (JPX) decoding     | Passthrough only | Images preserved but not decoded       |
-| Certificate encryption      | Not supported    | Password encryption works              |
-| JavaScript actions          | Ignored          | Form calculations not executed         |
+| Feature                     | Status           | Notes                                                           |
+| --------------------------- | ---------------- | --------------------------------------------------------------- |
+| Signature verification      | Partial          | Pinned-key trust only; no chain, revocation or timestamp checks |
+| TrueType Collections (.ttc) | Not supported    | Extract individual fonts first                                  |
+| JBIG2 image decoding        | Passthrough only | Images preserved but not decoded                                |
+| JPEG2000 (JPX) decoding     | Passthrough only | Images preserved but not decoded                                |
+| Certificate encryption      | Not supported    | Password encryption works                                       |
+| JavaScript actions          | Ignored          | Form calculations not executed                                  |
 
 These limitations are documented to set expectations. Most don't affect typical use cases like form filling, signing, or document manipulation.
 

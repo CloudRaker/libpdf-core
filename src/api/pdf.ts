@@ -66,6 +66,11 @@ import type {
   ValidationDataOptions,
   ValidationDataResult,
 } from "#src/signatures/types";
+import {
+  type VerifiedSignature,
+  verifySignature,
+  type VerifySignatureOptions,
+} from "#src/signatures/verify";
 import type { FindTextOptions, PageText, TextMatch } from "#src/text/types";
 import { writeComplete, writeIncremental } from "#src/writer/pdf-writer";
 import { randomBytes } from "@noble/ciphers/utils.js";
@@ -2851,6 +2856,41 @@ export class PDF {
    * const bytes = await pdf.save();
    * ```
    */
+  /**
+   * Verify the signatures of a PDF against pinned certificates.
+   *
+   * Checks each signature field with an `adbe.pkcs7.detached` or
+   * `ETSI.CAdES.detached` signature and returns the first whose CMS signature
+   * verifies over its `/ByteRange` with a key from `trustedCertificates`.
+   * Trust is the pinned public key only: no chain building, revocation or
+   * timestamp checks. The ByteRange must start at byte 0 and end inside the file.
+   *
+   * Works on bytes rather than a loaded document because the signature covers
+   * the exact file bytes. Malformed input yields null, never an exception.
+   *
+   * @param bytes - The complete PDF file
+   * @param options - The DER certificates whose keys are trusted
+   * @returns The signer's SPKI, the field name and the signed revision, or
+   *          null when no signature verifies under the trusted certificates
+   * @throws {Error} If a trusted certificate cannot be parsed
+   *
+   * @example
+   * ```typescript
+   * const verified = await PDF.verifySignature(bytes, { trustedCertificates: [certDer] });
+   *
+   * if (verified) {
+   *   // Read state from the signed revision: updates appended later are not in it.
+   *   const signed = await PDF.load(verified.revision);
+   * }
+   * ```
+   */
+  static verifySignature(
+    bytes: Uint8Array,
+    options: VerifySignatureOptions,
+  ): Promise<VerifiedSignature | null> {
+    return verifySignature(bytes, options, revision => PDF.load(revision));
+  }
+
   async sign(options: SignOptions): Promise<SignResult> {
     const signature = new PDFSignature(this);
 
