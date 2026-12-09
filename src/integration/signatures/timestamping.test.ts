@@ -1,7 +1,7 @@
 /**
  * Integration tests for `pdf.addTimestamp()` — archival document timestamps.
  *
- * These tests use FreeTSA (a public RFC 3161 timestamp authority) to exercise
+ * These tests use a public RFC 3161 timestamp authority (TEST_TSA_URL) to exercise
  * the PAdES B-LTA flow where document timestamps are appended after one or
  * more signatures.
  */

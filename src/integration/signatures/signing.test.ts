@@ -174,7 +174,6 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
   });
 
   describe("B-T signing (with timestamp)", () => {
-    // FreeTSA is a free public timestamp authority
     const tsa = new HttpTimestampAuthority(TEST_TSA_URL);
 
     it("signs with timestamp (B-T level)", async () => {
@@ -218,7 +217,6 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
   });
 
   describe("B-LT signing (long-term validation)", () => {
-    // FreeTSA is a free public timestamp authority
     const tsa = new HttpTimestampAuthority(TEST_TSA_URL);
 
     it("signs with timestamp and LTV data (B-LT level)", async () => {

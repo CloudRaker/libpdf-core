@@ -6,7 +6,7 @@ import { P12Signer } from "#src/signatures/signers";
 import { loadFixture } from "#src/test-utils";
 
 /** Public RFC 3161 timestamp authority used by integration tests. */
-export const TEST_TSA_URL = "https://freetsa.org/tsr";
+export const TEST_TSA_URL = "https://rfc3161.ai.moda/any";
 
 /**
  * Per-test timeout for suites that hit the live TSA and fetch OCSP/CRL data.
