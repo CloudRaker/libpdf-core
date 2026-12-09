@@ -345,6 +345,8 @@ export class PDFSignature {
       }
     }
 
+    const isExistingField = fieldDict !== undefined;
+
     if (!fieldDict) {
       // PDFForm handles registry registration, /Fields, and /SigFlags 3.
       fieldDict = form
@@ -354,6 +356,12 @@ export class PDFSignature {
 
     // Set signature value
     fieldDict.set("V", valueRef);
+
+    // An existing field that is its own widget keeps its entries: its
+    // /Rect, /F and /P are the choice of the tool that made it.
+    if (isExistingField && fieldDict.getName("Subtype")?.value === "Widget") {
+      return;
+    }
 
     // Convert to merged field+widget model (common for invisible signatures).
     // If the field carried widget kids (e.g. pre-allocated by an external

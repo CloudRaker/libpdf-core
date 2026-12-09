@@ -7,6 +7,9 @@
 
 import { PDF } from "#src/api/pdf";
 import { hexToBytes } from "#src/helpers/buffer";
+import { PdfArray } from "#src/objects/pdf-array";
+import { PdfName } from "#src/objects/pdf-name";
+import { PdfNumber } from "#src/objects/pdf-number";
 import { getSignedAttributeOids } from "#src/signatures/formats/test-helpers";
 import { OID_SIGNING_TIME } from "#src/signatures/oids";
 import { P12Signer } from "#src/signatures/signers";
@@ -119,6 +122,37 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
       expect(pdfStr).toContain("/Reason (a \\(b\\) \\\\ c)");
       expect(pdfStr).toContain("/Location (\\(x\\))");
       expect(pdfStr).toContain("/ContactInfo (\\(y\\))");
+    });
+
+    it("keeps the entries of an existing field that is its own widget", async () => {
+      const pdfBytes = await loadFixture("basic", "rot0.pdf");
+      const pdf = await PDF.load(pdfBytes);
+
+      // A visible, empty signature field, as another tool prepares it.
+      const dict = pdf.getOrCreateForm().createSignatureField("Prepared").getDict();
+
+      dict.set("Type", PdfName.of("Annot"));
+      dict.set("Subtype", PdfName.of("Widget"));
+      dict.set("F", PdfNumber.of(4));
+      dict.set(
+        "Rect",
+        new PdfArray([PdfNumber.of(10), PdfNumber.of(20), PdfNumber.of(110), PdfNumber.of(60)]),
+      );
+
+      const prepared = await PDF.load(await pdf.save());
+      const signer = await loadTestSigner();
+      const { bytes } = await prepared.sign({ signer, fieldName: "Prepared" });
+
+      const field = (await PDF.load(bytes))
+        .getForm()
+        ?.getFields()
+        .find(f => f.name === "Prepared")
+        ?.getDict();
+
+      expect(field?.has("V")).toBe(true);
+      expect(field?.getNumber("F")?.value).toBe(4);
+      expect(field?.getArray("Rect")?.at(2)).toEqual(PdfNumber.of(110));
+      expect(field?.has("P")).toBe(false);
     });
 
     it("forwards signingTime into the CMS for adbe.pkcs7.detached", async () => {

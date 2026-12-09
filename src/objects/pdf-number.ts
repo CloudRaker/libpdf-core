@@ -13,7 +13,17 @@ export class PdfNumber implements PdfPrimitive {
     return "number";
   }
 
-  constructor(readonly value: number) {}
+  /**
+   * @param value The value of the number.
+   * @param raw The characters of the number in a parsed file. When given,
+   *   the number is written with these characters, so an object that is
+   *   written again keeps the numbers that did not change (`612.0` stays
+   *   `612.0`).
+   */
+  constructor(
+    readonly value: number,
+    private readonly raw?: string,
+  ) {}
 
   /**
    * Returns true if this number is an integer (no fractional part).
@@ -27,6 +37,6 @@ export class PdfNumber implements PdfPrimitive {
   }
 
   toBytes(writer: ByteWriter): void {
-    writer.writeAscii(formatPdfNumber(this.value));
+    writer.writeAscii(this.raw ?? formatPdfNumber(this.value));
   }
 }
