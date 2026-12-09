@@ -22,6 +22,10 @@ import {
  * revocation or timestamp checks. The ByteRange must start at byte 0 and end
  * inside the file. Malformed documents yield null, never an exception.
  *
+ * Signature checks use the runtime's WebCrypto, so its limits apply: Cloudflare
+ * Workers, for example, cannot import RSA keys whose public exponent is not 3
+ * or 65537, and such signatures do not verify there.
+ *
  * @example
  * ```typescript
  * const verifier = new PinnedKeyVerifier([certDer]);

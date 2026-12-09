@@ -415,7 +415,7 @@ if (verified) {
 }
 ```
 
-Trust is the pinned public key. Chains, revocation and timestamps are not checked.
+Trust is the pinned public key. Chains, revocation and timestamps are not checked. Signature checks use the runtime's WebCrypto: on Cloudflare Workers, RSA keys with a public exponent other than 3 or 65537 cannot be imported, so their signatures do not verify there.
 
 ## Troubleshooting
 

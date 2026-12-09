@@ -7,7 +7,7 @@ import { PdfString } from "#src/objects/pdf-string";
 import { P12Signer } from "#src/signatures/signers";
 import { extractCmsCertificates } from "#src/signatures/utils";
 import { PinnedKeyVerifier } from "#src/signatures/verifiers";
-import { loadFixture } from "#src/test-utils";
+import { loadFixture, onWorkerd } from "#src/test-utils";
 import * as asn1js from "asn1js";
 import * as pkijs from "pkijs";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -249,6 +249,13 @@ describe("PinnedKeyVerifier", () => {
     const [signerCertificate] = extractCmsCertificates(new Uint8Array(cms));
 
     const verified = await new PinnedKeyVerifier([signerCertificate]).verify(bytes);
+
+    // This signer's RSA key uses the public exponent 65541, which workerd's WebCrypto refuses to import.
+    if (onWorkerd) {
+      expect(verified).toBeNull();
+
+      return;
+    }
 
     expect(verified).not.toBeNull();
     expect(verified!.revision.length).toBe(gapEnd + tail);
