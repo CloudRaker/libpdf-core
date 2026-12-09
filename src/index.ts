@@ -62,6 +62,7 @@ export type {
   TextField,
 } from "./document/forms/fields";
 export type { FlattenOptions } from "./document/forms/form-flattener";
+export type { FormRepairResult } from "./document/forms/form-repair";
 export {
   // Color presets
   black,

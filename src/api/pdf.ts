@@ -10,6 +10,7 @@ import type { FlattenAnnotationsOptions } from "#src/annotations/types";
 import type { AddAttachmentOptions, AttachmentInfo } from "#src/attachments/types";
 import { hasChanges } from "#src/document/change-collector";
 import type { FlattenOptions } from "#src/document/forms/form-flattener";
+import { type FormRepairResult, repairAcroForm } from "#src/document/forms/form-repair";
 import { isLinearizationDict } from "#src/document/linearization";
 import { ObjectCopier } from "#src/document/object-copier";
 import { ObjectRegistry } from "#src/document/object-registry";
@@ -2813,6 +2814,47 @@ export class PDF {
     }
 
     return this._form;
+  }
+
+  /**
+   * Repair a form whose field tree misses widgets the pages render.
+   *
+   * Some generators list widgets only in a page's /Annots, or keep a stale
+   * off-page widget in /AcroForm /Fields. Viewers fill such forms, but a
+   * spec-faithful reader sees only what /Fields reaches, so `getFields()`,
+   * `fill()` and `flatten()` miss most of the form. This method:
+   *
+   * - sets the missing /P page reference on every widget a page renders
+   * - removes /Fields entries that are widgets no page renders and have no /Kids
+   * - adds to /Fields the top-level field of every rendered widget it does not reach
+   *
+   * The repair never runs on its own: loading, reading, filling, flattening and
+   * saving leave a broken form as loaded. A document without an AcroForm is left
+   * alone. Calling it again finds nothing to do. A form already returned by
+   * `getForm()` is refreshed; fields it already held keep their instance.
+   *
+   * @returns Counts of what was changed (all zero for a conformant form)
+   *
+   * @example
+   * ```typescript
+   * const pdf = await PDF.load(bytes);
+   * const { attached, stamped, pruned } = pdf.repairForm();
+   *
+   * pdf.getForm()?.getFields(); // includes widgets reachable only from /Annots
+   * ```
+   */
+  repairForm(): FormRepairResult {
+    const result = repairAcroForm(
+      this.ctx.catalog.getDict(),
+      this.ctx.registry,
+      this.ctx.pages.getPages(),
+    );
+
+    if (this._form && (result.attached > 0 || result.pruned > 0)) {
+      this._form.reloadFields();
+    }
+
+    return result;
   }
 
   // ─────────────────────────────────────────────────────────────────────────────

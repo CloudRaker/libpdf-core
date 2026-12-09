@@ -1288,10 +1288,11 @@ export class PDFForm {
    * Reload fields from the underlying AcroForm.
    *
    * Call this if the form structure has been modified externally
-   * (e.g., fields added or removed via low-level API).
+   * (e.g., fields added or removed via low-level API). Fields whose dictionary
+   * and name are unchanged keep their instance.
    */
   reloadFields(): void {
-    const fields = this._acroForm.getFields();
+    const fields = this._acroForm.reloadFields(this.allFields);
 
     this.allFields = fields;
     this.fieldsByName = new Map(fields.map(f => [f.name, f]));

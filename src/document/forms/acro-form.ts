@@ -22,9 +22,10 @@ import {
   CheckboxField,
   createFormField,
   DropdownField,
+  type FormField,
   ListBoxField,
   RadioField,
-  type TerminalField,
+  TerminalField,
   TextField,
 } from "./fields";
 import { type FlattenOptions, FormFlattener } from "./form-flattener";
@@ -153,6 +154,41 @@ export class AcroForm implements AcroFormLike {
 
     const visited = new Set<string>();
     const fields = this.collectFields(fieldsArray, visited, "");
+
+    this.fieldsCache = fields;
+
+    return fields;
+  }
+
+  /**
+   * Re-walk /Fields after the field tree changed.
+   *
+   * A field whose dictionary and fully-qualified name are unchanged keeps its
+   * instance, so references callers hold and unsaved per-field state (font,
+   * pending appearance update) survive.
+   *
+   * @param previous Instances to reuse in addition to the cached ones
+   */
+  reloadFields(previous: readonly FormField[] = []): TerminalField[] {
+    const reusable = new Map<PdfDict, FormField>();
+
+    for (const field of [...(this.fieldsCache ?? []), ...previous]) {
+      reusable.set(field.acroField(), field);
+    }
+
+    this.fieldsCache = null;
+
+    const fields = this.getFields().map(field => {
+      const existing = reusable.get(field.acroField());
+
+      if (!(existing instanceof TerminalField) || existing.name !== field.name) {
+        return field;
+      }
+
+      existing.resolveWidgets();
+
+      return existing;
+    });
 
     this.fieldsCache = fields;
 
