@@ -20,6 +20,7 @@ import {
 import { OID_SHA256, OID_SHA384, OID_SHA512 } from "./oids";
 import type { DigestAlgorithm, TimestampAuthority } from "./types";
 import { TimestampError } from "./types";
+import { type FetchFn, receiverlessFetch } from "./utils";
 
 /**
  * Get the OID for a digest algorithm.
@@ -54,7 +55,7 @@ export interface HttpTimestampAuthorityOptions {
   /**
    * Custom fetch implementation for advanced auth/middleware.
    */
-  fetch?: typeof globalThis.fetch;
+  fetch?: FetchFn;
 }
 
 /**
@@ -81,13 +82,13 @@ export class HttpTimestampAuthority implements TimestampAuthority {
   private readonly url: string;
   private readonly headers: Record<string, string>;
   private readonly timeout: number;
-  private readonly fetchFn: typeof globalThis.fetch;
+  private readonly fetchFn: FetchFn;
 
   constructor(url: string, options: HttpTimestampAuthorityOptions = {}) {
     this.url = url;
     this.headers = options.headers ?? {};
     this.timeout = options.timeout ?? 30000;
-    this.fetchFn = options.fetch ?? globalThis.fetch;
+    this.fetchFn = receiverlessFetch(options.fetch);
   }
 
   /**

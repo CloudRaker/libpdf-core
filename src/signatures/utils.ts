@@ -10,6 +10,22 @@ import { OID_SIGNED_DATA, OID_TIMESTAMP_TOKEN } from "./oids";
 import type { DigestAlgorithm } from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Fetch
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** The part of `fetch` the signature module uses. */
+export type FetchFn = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+
+/**
+ * `custom`, or the global `fetch`, wrapped so that it is never called with a receiver.
+ * workerd throws "Illegal invocation" when `fetch` runs with a `this` other than the
+ * global, which is what a stored `this.fetchFn(...)` call does.
+ */
+export function receiverlessFetch(custom?: FetchFn): FetchFn {
+  return custom ? (input, init) => custom(input, init) : (input, init) => fetch(input, init);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Hashing
 // ─────────────────────────────────────────────────────────────────────────────
 
