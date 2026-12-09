@@ -2771,6 +2771,7 @@ export class PDF {
       Type: PdfName.of("Font"),
       Subtype: PdfName.of("Type1"),
       BaseFont: PdfName.of("Helvetica"),
+      Encoding: PdfName.of("WinAnsiEncoding"),
     });
 
     // Create ZapfDingbats font dictionary (for checkboxes/radios)

@@ -160,6 +160,38 @@ describe("ExistingFont", () => {
       const codes = font.encodeText("ABC");
       expect(codes).toEqual([65, 66, 67]);
     });
+
+    it("should encode Standard 14 text as WinAnsi, including 0x80-0x9F", () => {
+      const font = new ExistingFont("Helv", null, null);
+
+      expect(font.encodeText("é—’€Œ")).toEqual([0xe9, 0x97, 0x92, 0x80, 0x8c]);
+    });
+
+    it("should encode Symbol with its built-in encoding", () => {
+      const font = new ExistingFont("Symb", null, null);
+
+      expect(font.encodeText("α")).toEqual([0x61]);
+    });
+
+    it("should substitute .notdef for characters outside the encoding", () => {
+      const font = new ExistingFont("Helv", null, null);
+
+      expect(font.encodeText("a世")).toEqual([0x61, 0x00]);
+    });
+  });
+
+  describe("canEncode", () => {
+    it("should accept WinAnsi punctuation outside Latin-1 for Standard 14 fonts", () => {
+      const font = new ExistingFont("Helv", null, null);
+
+      expect(font.canEncode("—’“€")).toBe(true);
+    });
+
+    it("should reject characters WinAnsi lacks", () => {
+      const font = new ExistingFont("Helv", null, null);
+
+      expect(font.canEncode("Ā")).toBe(false);
+    });
   });
 
   describe("getTextWidth", () => {

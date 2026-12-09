@@ -5,6 +5,7 @@
 import type { Operator } from "#src/content/operators";
 import { ContentStreamParser } from "#src/content/parsing/content-stream-parser";
 import { isParsedOperation, type ContentToken } from "#src/content/parsing/types";
+import { isWinAnsiStandard14 } from "#src/fonts/standard-14";
 import {
   closePath,
   curveTo,
@@ -726,11 +727,7 @@ export function encodeTextForFont(text: string, font: FormFont): PdfString {
     return PdfString.fromBytes(bytes);
   }
 
-  if (isExistingFont(font) && font.isCIDFont) {
-    return PdfString.fromBytes(font.encodeTextToBytes(text));
-  }
-
-  return PdfString.fromString(text);
+  return PdfString.fromBytes(font.encodeTextToBytes(text));
 }
 
 /**
@@ -777,14 +774,22 @@ export function buildFontResources(font: FormFont, fontName: string): PdfDict {
 
   if (isEmbeddedFont(font)) {
     fonts.set(cleanName, font.ref);
-  } else if (isExistingFont(font) && font.ref) {
+  } else if (font.ref) {
     fonts.set(cleanName, font.ref);
+  } else if (font.dict) {
+    fonts.set(cleanName, font.dict);
   } else {
+    const standardFont = mapToStandardFont(cleanName);
     const fontDict = new PdfDict();
 
     fontDict.set("Type", PdfName.of("Font"));
     fontDict.set("Subtype", PdfName.of("Type1"));
-    fontDict.set("BaseFont", PdfName.of(mapToStandardFont(cleanName) ?? cleanName));
+    fontDict.set("BaseFont", PdfName.of(standardFont ?? cleanName));
+
+    // Without it a Type1 font falls back to StandardEncoding, but the text was encoded as WinAnsi
+    if (standardFont && isWinAnsiStandard14(standardFont)) {
+      fontDict.set("Encoding", PdfName.of("WinAnsiEncoding"));
+    }
 
     fonts.set(cleanName, fontDict);
   }

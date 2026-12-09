@@ -877,7 +877,7 @@ describe("Form Integration: Edge Cases", () => {
 
     expect(streamContent).toContain("/HeBo");
     expect(streamContent).not.toContain("/Helv");
-    expect(streamContent).toContain("(Jane Doe) Tj");
+    expect(streamContent).toContain("<4A616E6520446F65> Tj");
   });
 
   it("skips unusable field fonts and reuses a later registered font", async () => {
@@ -908,7 +908,7 @@ describe("Form Integration: Edge Cases", () => {
     expect(streamContent).toContain("/Fo2");
     expect(streamContent).not.toContain("/Helv");
     expect(streamContent).not.toContain("\n/ 12.00000 Tf");
-    expect(streamContent).toContain("Visible text");
+    expect(streamContent).toContain("<56697369626C652074657874> Tj");
   });
 
   it("reuses existing fonts for choice field appearances", async () => {
@@ -946,7 +946,7 @@ describe("Form Integration: Edge Cases", () => {
 
     expect(streamContent).toContain("/MyriadPro-Regular");
     expect(streamContent).not.toContain("/Helv");
-    expect(streamContent).toContain("(Amet) Tj");
+    expect(streamContent).toContain("<416D6574> Tj");
   });
 
   it("reuses valid Type0 fonts for button captions", async () => {
@@ -1360,8 +1360,8 @@ describe("Form Integration: CID Font PDFs", () => {
     // The FINTRAC PDF's CID font has stripped glyph outlines (no renderable
     // data). The appearance generator should fall back to Helvetica.
     expect(streamContent).toContain("/Helv");
-    // Text should be encoded as a regular PDF string (not hex for CID)
-    expect(streamContent).toContain("John Doe");
+    // Single-byte WinAnsi codes, not 2-byte CIDs
+    expect(streamContent).toContain("<4A6F686E20446F65> Tj");
   });
 
   it("flattens FINTRAC form correctly", async () => {
