@@ -2,9 +2,34 @@ import { ByteWriter } from "#src/io/byte-writer";
 import { PdfRef } from "#src/objects/pdf-ref";
 import { describe, expect, it } from "vitest";
 
-import { writeXRefStream, writeXRefTable, type XRefWriteEntry } from "./xref-writer";
+import {
+  FREE_LIST_HEAD,
+  writeXRefStream,
+  writeXRefTable,
+  type XRefWriteEntry,
+} from "./xref-writer";
 
 describe("writeXRefTable", () => {
+  it("starts each table with the subsection of object 0", () => {
+    const entries: XRefWriteEntry[] = [
+      { objectNumber: 7, generation: 0, type: "inuse", offset: 100 },
+    ];
+    const write = (list: XRefWriteEntry[]) => {
+      const writer = new ByteWriter();
+
+      writeXRefTable(writer, { entries: list, size: 8, xrefOffset: 200, root: PdfRef.of(1, 0) });
+
+      return new TextDecoder().decode(writer.toBytes());
+    };
+
+    expect(write(entries)).toMatch(/^xref\n0 1\n0000000000 65535 f\r\n7 1\n0000000100 00000 n\r\n/);
+
+    // Object 0 is in the entries: no second subsection for it.
+    const withZero: XRefWriteEntry[] = [FREE_LIST_HEAD, ...entries];
+
+    expect(write(withZero).match(/65535 f/g)).toHaveLength(1);
+  });
+
   it("produces valid xref table syntax", () => {
     const entries: XRefWriteEntry[] = [
       { objectNumber: 0, generation: 65535, type: "free", offset: 0 },
