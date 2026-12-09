@@ -23,7 +23,12 @@ import { PdfStream } from "#src/objects/pdf-stream";
 import { PdfString } from "#src/objects/pdf-string";
 import type { StandardSecurityHandler } from "#src/security/standard-handler";
 
-import { writeXRefStream, writeXRefTable, type XRefWriteEntry } from "./xref-writer";
+import {
+  FREE_LIST_HEAD,
+  writeXRefStream,
+  writeXRefTable,
+  type XRefWriteEntry,
+} from "./xref-writer";
 
 /**
  * Options for PDF writing.
@@ -522,10 +527,7 @@ export function writeComplete(registry: ObjectRegistry, options: WriteOptions): 
   const xrefOffset = writer.position;
 
   // Build xref entries
-  const entries: XRefWriteEntry[] = [
-    // Object 0 is always the free list head
-    { objectNumber: 0, generation: 65535, type: "free", offset: 0 },
-  ];
+  const entries: XRefWriteEntry[] = [FREE_LIST_HEAD];
 
   for (const [objNum, info] of offsets) {
     entries.push({

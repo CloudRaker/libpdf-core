@@ -37,6 +37,22 @@ export interface XRefWriteEntry {
 }
 
 /**
+ * The cross-reference entry of object 0 (ISO 32000-1, 7.5.4).
+ *
+ * Object 0 is never a real object: it is the head of the linked list of free
+ * objects. A free entry stores the number of the next free object where an
+ * in-use entry stores an offset, and 0 ends the list. Generation 65535 is the
+ * highest generation, so the number 0 is never used again. This library
+ * reuses no free object numbers, so the list that it writes is empty.
+ */
+export const FREE_LIST_HEAD: Readonly<XRefWriteEntry> = {
+  objectNumber: 0,
+  generation: 65535,
+  type: "free",
+  offset: 0,
+};
+
+/**
  * Options for writing xref sections.
  */
 export interface XRefWriteOptions {
@@ -127,6 +143,18 @@ export function writeXRefTable(writer: ByteWriter, options: XRefWriteOptions): v
 
   // Group into subsections
   const subsections = groupIntoSubsections(options.entries);
+
+  // An incremental update lists only the objects that it changes, so its
+  // first subsection can start above 0. Write the entry of object 0 first
+  // anyway, as a subsection of one entry ("0 1"). ISO 32000-1 permits both
+  // forms. Readers that validate the first subsection expect object 0 there:
+  // pypdf rebuilds the cross-reference data of a file from a scan of its
+  // bytes when a table starts at another object and an older table has an
+  // in-use entry at offset 0 (as some macOS Quartz files have).
+  if (subsections[0]?.start !== 0) {
+    writer.writeAscii("0 1\n");
+    writer.writeAscii(formatXRefTableEntry(FREE_LIST_HEAD));
+  }
 
   for (const subsection of subsections) {
     // Subsection header: start count
