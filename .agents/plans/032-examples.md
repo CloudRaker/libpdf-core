@@ -1,6 +1,6 @@
-# Examples Spec for @libpdf/core
+# Examples Spec for @cloudraker/libpdf
 
-This document specifies the examples to be created for `@libpdf/core`. Each example should be a self-contained, runnable script demonstrating a common PDF workflow.
+This document specifies the examples to be created for `@cloudraker/libpdf`. Each example should be a self-contained, runnable script demonstrating a common PDF workflow.
 
 ## Directory Structure
 
@@ -335,4 +335,4 @@ Parse and inspect a page's content stream operators for debugging or analysis pu
 
 6. **TypeScript**: All examples should be in TypeScript with proper type annotations.
 
-7. **No external dependencies**: Examples should only depend on `@libpdf/core` and standard APIs (fs, fetch).
+7. **No external dependencies**: Examples should only depend on `@cloudraker/libpdf` and standard APIs (fs, fetch).

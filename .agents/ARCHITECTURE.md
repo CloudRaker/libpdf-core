@@ -1,6 +1,6 @@
 # Architecture
 
-This document outlines the core architecture of @libpdf/core.
+This document outlines the core architecture of @cloudraker/libpdf.
 
 ## Layer Overview
 

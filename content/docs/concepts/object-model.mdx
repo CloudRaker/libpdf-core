@@ -31,7 +31,7 @@ PDF defines eight primitive types plus references:
 Dictionaries are key-value maps, the most common structure in PDFs. Every page, font, and image is a dictionary.
 
 ```typescript
-import { PdfArray, PdfDict, PdfName, PdfNumber, PdfString } from "@libpdf/core";
+import { PdfArray, PdfDict, PdfName, PdfNumber, PdfString } from "@cloudraker/libpdf";
 
 // Create a dictionary
 const dict = PdfDict.of({
@@ -71,7 +71,7 @@ for (const [name, value] of dict) {
 Arrays are ordered collections of objects.
 
 ```typescript
-import { PdfArray, PdfNumber } from "@libpdf/core";
+import { PdfArray, PdfNumber } from "@cloudraker/libpdf";
 
 // Create an array
 const arr = PdfArray.of(PdfNumber.of(0), PdfNumber.of(0), PdfNumber.of(612), PdfNumber.of(792));
@@ -98,7 +98,7 @@ for (let i = 0; i < arr.length; i++) {
 References point to indirect objects by number:
 
 ```typescript
-import { PdfRef } from "@libpdf/core";
+import { PdfRef } from "@cloudraker/libpdf";
 
 // Create a reference
 const ref = PdfRef.of(5, 0); // Object 5, generation 0
@@ -120,7 +120,7 @@ const obj = pdf.context.resolve(ref);
 Names are atomic symbols used as dictionary keys and type identifiers:
 
 ```typescript
-import { PdfName } from "@libpdf/core";
+import { PdfName } from "@cloudraker/libpdf";
 
 // Create a name
 const name = PdfName.of("Type");
@@ -139,7 +139,7 @@ name.value; // "Type"
 Strings hold text data. PDF has two encodings:
 
 ```typescript
-import { PdfString } from "@libpdf/core";
+import { PdfString } from "@cloudraker/libpdf";
 
 // From a JavaScript string (auto-encodes)
 const str = PdfString.fromString("Hello, World!");
@@ -160,7 +160,7 @@ str.bytes; // Uint8Array
 Numbers can be integers or reals:
 
 ```typescript
-import { PdfNumber } from "@libpdf/core";
+import { PdfNumber } from "@cloudraker/libpdf";
 
 const int = PdfNumber.of(42);
 const real = PdfNumber.of(3.14159);
@@ -174,7 +174,7 @@ real.value; // 3.14159
 Streams combine a dictionary with binary data (used for page content, images, fonts):
 
 ```typescript
-import { PdfStream, PdfName, PdfNumber } from "@libpdf/core";
+import { PdfStream, PdfName, PdfNumber } from "@cloudraker/libpdf";
 
 // Create a stream
 const stream = PdfStream.fromDict(
@@ -258,7 +258,7 @@ Check object types at runtime:
 import {
   PdfDict, PdfArray, PdfStream, PdfString,
   PdfName, PdfNumber, PdfRef
-} from "@libpdf/core";
+} from "@cloudraker/libpdf";
 
 const obj = dict.get("SomeKey");
 

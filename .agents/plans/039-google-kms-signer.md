@@ -113,7 +113,7 @@ Both GCP packages are optional peer dependencies - users only install what they 
 ### Basic Usage
 
 ```typescript
-import { PDF, GoogleKmsSigner } from "@libpdf/core";
+import { PDF, GoogleKmsSigner } from "@cloudraker/libpdf";
 
 // Create signer with key reference and certificate
 const signer = await GoogleKmsSigner.create({

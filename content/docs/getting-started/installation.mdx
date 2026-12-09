@@ -8,10 +8,10 @@ description: Install LibPDF for Node.js, Bun, or browsers.
 ## Package Managers
 
 <Tabs items={["npm", "pnpm", "yarn", "bun"]}>
-  <Tab value="npm">```bash npm install @libpdf/core ```</Tab>
-  <Tab value="pnpm">```bash pnpm add @libpdf/core ```</Tab>
-  <Tab value="yarn">```bash yarn add @libpdf/core ```</Tab>
-  <Tab value="bun">```bash bun add @libpdf/core ```</Tab>
+  <Tab value="npm">```bash npm install @cloudraker/libpdf ```</Tab>
+  <Tab value="pnpm">```bash pnpm add @cloudraker/libpdf ```</Tab>
+  <Tab value="yarn">```bash yarn add @cloudraker/libpdf ```</Tab>
+  <Tab value="bun">```bash bun add @cloudraker/libpdf ```</Tab>
 </Tabs>
 
 ## Requirements
@@ -34,7 +34,7 @@ No Node.js polyfills are required. The library uses `Uint8Array` for binary data
 
 ```ts
 // Works the same in browsers
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const response = await fetch("/document.pdf");
 const bytes = new Uint8Array(await response.arrayBuffer());
@@ -60,7 +60,7 @@ If you're using TypeScript, ensure your `tsconfig.json` has the following settin
 Create a simple script to verify everything is working:
 
 ```ts
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = PDF.create();
 pdf.addPage();

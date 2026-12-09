@@ -43,17 +43,17 @@ export function getInstalledVersion(name: string, root = process.cwd()): string 
 
 /**
  * Format a one-line summary of all benchmarked library versions,
- * e.g. "@libpdf/core 0.1.0 (this repo), pdf-lib 1.17.1, @cantoo/pdf-lib 2.9.1".
+ * e.g. "@cloudraker/libpdf 0.1.0 (this repo), pdf-lib 1.17.1, @cantoo/pdf-lib 2.9.1".
  */
 export function getLibraryVersions(root = process.cwd()): string {
-  let ownLabel = "@libpdf/core";
+  let ownLabel = "@cloudraker/libpdf";
 
   try {
     const pkg = readPackageMetadata(join(root, "package.json"));
 
-    ownLabel = `${pkg.name ?? "@libpdf/core"} ${pkg.version ?? "unknown"} (this repo)`;
+    ownLabel = `${pkg.name ?? "@cloudraker/libpdf"} ${pkg.version ?? "unknown"} (this repo)`;
   } catch {
-    ownLabel = "@libpdf/core unknown (this repo)";
+    ownLabel = "@cloudraker/libpdf unknown (this repo)";
   }
 
   const competitors = COMPARISON_LIBRARIES.map(

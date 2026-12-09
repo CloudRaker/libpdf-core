@@ -1354,7 +1354,7 @@ export class PDF {
    *
    * @example
    * ```typescript
-   * pdf.setProducer("@libpdf/core");
+   * pdf.setProducer("@cloudraker/libpdf");
    * ```
    */
   setProducer(producer: string): void {
@@ -2835,7 +2835,7 @@ export class PDF {
    *
    * @example
    * ```typescript
-   * import { P12Signer } from "@libpdf/core";
+   * import { P12Signer } from "@cloudraker/libpdf";
    *
    * // Basic signing
    * const signer = await P12Signer.create(p12Bytes, "password");
@@ -2889,7 +2889,7 @@ export class PDF {
    *
    * @example
    * ```typescript
-   * import { HttpTimestampAuthority } from "@libpdf/core";
+   * import { HttpTimestampAuthority } from "@cloudraker/libpdf";
    *
    * // Sign first (B-T or B-LT), then seal with an archival timestamp.
    * const tsa = new HttpTimestampAuthority("https://freetsa.org/tsr");
@@ -2971,7 +2971,7 @@ export class PDF {
    *
    * @example
    * ```typescript
-   * import { HttpTimestampAuthority } from "@libpdf/core";
+   * import { HttpTimestampAuthority } from "@cloudraker/libpdf";
    *
    * // After every recipient has signed (B-T), seal the document.
    * const tsa = new HttpTimestampAuthority("https://freetsa.org/tsr");

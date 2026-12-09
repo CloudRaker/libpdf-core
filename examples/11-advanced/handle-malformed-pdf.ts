@@ -1,7 +1,7 @@
 /**
  * Example: Handle Malformed PDFs
  *
- * This example demonstrates @libpdf/core's lenient parsing capabilities
+ * This example demonstrates @cloudraker/libpdf's lenient parsing capabilities
  * for handling malformed or damaged PDF files.
  *
  * Run: npx tsx examples/11-advanced/handle-malformed-pdf.ts
@@ -15,7 +15,7 @@ async function main() {
 
   console.log("=== Lenient Parsing Philosophy ===\n");
 
-  console.log("@libpdf/core is designed to be 'super lenient' with malformed PDFs:");
+  console.log("@cloudraker/libpdf is designed to be 'super lenient' with malformed PDFs:");
   console.log("- Prioritizes opening files over strict spec compliance");
   console.log("- Falls back to brute-force parsing when standard parsing fails");
   console.log("- Collects warnings instead of throwing errors when possible");

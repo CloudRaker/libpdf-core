@@ -8,7 +8,7 @@ description: The main document class for loading, creating, modifying, and savin
 The `PDF` class is the primary entry point for working with PDF documents. It provides methods for loading existing PDFs, creating new ones, and saving modifications.
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 console.log(`${pdf.getPageCount()} pages`);
@@ -417,7 +417,7 @@ pdf.setCreator("Report Generator v2.0");
 Get or set the producer application.
 
 ```typescript
-pdf.setProducer("@libpdf/core");
+pdf.setProducer("@cloudraker/libpdf");
 ```
 
 ---
@@ -868,7 +868,7 @@ Sign the document with a digital signature.
 | `"B-LTA"` | Long-term archival   |
 
 ```typescript
-import { P12Signer } from "@libpdf/core";
+import { P12Signer } from "@cloudraker/libpdf";
 
 const signer = await P12Signer.create(p12Bytes, "password");
 

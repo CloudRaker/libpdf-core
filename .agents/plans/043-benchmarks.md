@@ -2,7 +2,7 @@
 
 ## Problem Statement
 
-Users evaluating @libpdf/core need confidence that the library performs reasonably well. Currently there are no benchmarks, making it impossible to:
+Users evaluating @cloudraker/libpdf need confidence that the library performs reasonably well. Currently there are no benchmarks, making it impossible to:
 
 1. Demonstrate performance characteristics to potential users
 2. Compare against alternatives like pdf-lib

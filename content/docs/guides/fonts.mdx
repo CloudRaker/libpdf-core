@@ -12,7 +12,7 @@ This guide covers font embedding, standard PDF fonts, and text measurement.
 PDF defines 14 fonts that every PDF reader must support. These fonts don't need embedding — they're built into the reader.
 
 ```typescript
-import { StandardFonts } from "@libpdf/core";
+import { StandardFonts } from "@cloudraker/libpdf";
 
 page.drawText("Hello", {
   x: 50,
@@ -84,7 +84,7 @@ To calculate text dimensions before drawing, use measurement methods on font obj
 Use `Standard14Font.of()` to create a font instance for measurement:
 
 ```typescript
-import { Standard14Font, StandardFonts } from "@libpdf/core";
+import { Standard14Font, StandardFonts } from "@cloudraker/libpdf";
 
 const font = Standard14Font.of(StandardFonts.HelveticaBold);
 
@@ -118,7 +118,7 @@ const height = font.heightAtSize(12);
 For quick measurements without creating a font object:
 
 ```typescript
-import { measureText, StandardFonts } from "@libpdf/core";
+import { measureText, StandardFonts } from "@cloudraker/libpdf";
 
 // With a standard font name
 const width = measureText("Hello", StandardFonts.HelveticaBold, 12);
@@ -146,7 +146,7 @@ page.drawText("This paragraph will be centered within the max width.", {
 For single-line text or custom positioning, calculate the position manually:
 
 ```typescript
-import { Standard14Font, StandardFonts } from "@libpdf/core";
+import { Standard14Font, StandardFonts } from "@cloudraker/libpdf";
 
 const text = "Centered Title";
 const fontSize = 24;
@@ -186,7 +186,7 @@ page.drawText(text, {
 ### Text with Background
 
 ```typescript
-import { Standard14Font, StandardFonts, rgb } from "@libpdf/core";
+import { Standard14Font, StandardFonts, rgb } from "@cloudraker/libpdf";
 
 const text = "Highlighted";
 const fontSize = 14;

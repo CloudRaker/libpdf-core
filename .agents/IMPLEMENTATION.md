@@ -1,6 +1,6 @@
 # Implementation Details
 
-Detailed implementation documentation for @libpdf/core components.
+Detailed implementation documentation for @cloudraker/libpdf components.
 
 ## Document Layer (`src/document/`)
 

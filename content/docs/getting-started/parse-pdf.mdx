@@ -12,7 +12,7 @@ This guide shows you how to load existing PDFs and extract information from them
 Pass a `Uint8Array` containing the PDF bytes to `PDF.load()`:
 
 ```ts
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 ```
@@ -21,7 +21,7 @@ const pdf = await PDF.load(bytes);
 
 ```ts
 import { readFile } from "fs/promises";
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const bytes = await readFile("document.pdf");
 const pdf = await PDF.load(bytes);
@@ -30,7 +30,7 @@ const pdf = await PDF.load(bytes);
 ### From a URL (Browser)
 
 ```ts
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const response = await fetch("/document.pdf");
 const bytes = new Uint8Array(await response.arrayBuffer());
@@ -65,7 +65,7 @@ console.log(pdf.getAuthor()); // "John Doe"
 console.log(pdf.getSubject()); // "Financial Results"
 console.log(pdf.getKeywords()); // ["finance", "quarterly"]
 console.log(pdf.getCreator()); // "Microsoft Word"
-console.log(pdf.getProducer()); // "@libpdf/core"
+console.log(pdf.getProducer()); // "@cloudraker/libpdf"
 ```
 
 ### Page Dimensions
@@ -175,7 +175,7 @@ if (pdf.isEncrypted) {
 ## Error Handling
 
 ```ts
-import { PDF, SecurityError } from "@libpdf/core";
+import { PDF, SecurityError } from "@cloudraker/libpdf";
 
 try {
   const pdf = await PDF.load(bytes);

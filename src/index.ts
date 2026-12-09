@@ -1,5 +1,5 @@
 /**
- * @libpdf/core
+ * @cloudraker/libpdf
  *
  * A modern PDF library for TypeScript — parsing and generation.
  */

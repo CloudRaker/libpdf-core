@@ -10,7 +10,7 @@ This guide shows you how to create new PDF documents from scratch.
 ## Create an Empty Document
 
 ```ts
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = PDF.create();
 ```
@@ -26,7 +26,7 @@ const page = pdf.addPage();
 ### Specific Size
 
 ```ts
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = PDF.create();
 
@@ -73,7 +73,7 @@ page.drawText("Hello, World!", {
 ### Text Options
 
 ```ts
-import { rgb } from "@libpdf/core";
+import { rgb } from "@cloudraker/libpdf";
 
 page.drawText("Styled Text", {
   x: 50,
@@ -107,7 +107,7 @@ page.drawText("Custom Font", {
 ### Rectangle
 
 ```ts
-import { rgb } from "@libpdf/core";
+import { rgb } from "@cloudraker/libpdf";
 
 page.drawRectangle({
   x: 50,
@@ -230,7 +230,7 @@ URL.revokeObjectURL(url);
 
 ```ts
 import { readFile, writeFile } from "fs/promises";
-import { PDF, rgb } from "@libpdf/core";
+import { PDF, rgb } from "@cloudraker/libpdf";
 
 // Create document
 const pdf = PDF.create();

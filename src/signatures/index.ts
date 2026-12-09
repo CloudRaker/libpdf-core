@@ -8,7 +8,7 @@
  *
  * @example
  * ```typescript
- * import { P12Signer } from "@libpdf/core";
+ * import { P12Signer } from "@cloudraker/libpdf";
  *
  * const signer = await P12Signer.create(p12Bytes, "password");
  * const signedBytes = await pdf.sign({

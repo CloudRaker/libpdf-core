@@ -231,7 +231,7 @@ await pdf.save();
 
 ```ts
 import { writeFile } from "fs/promises";
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 // Create a protected document
 const pdf = PDF.create();
@@ -300,7 +300,7 @@ PDF permissions are **advisory**, not enforced by the file format:
 ## Error Handling
 
 ```ts
-import { PDF, PermissionDeniedError } from "@libpdf/core";
+import { PDF, PermissionDeniedError } from "@cloudraker/libpdf";
 
 // Load and check authentication status
 const pdf = await PDF.load(bytes, { credentials: "password" });

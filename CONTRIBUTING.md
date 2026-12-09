@@ -7,7 +7,7 @@ Thanks for your interest in contributing to LibPDF! This document covers how to 
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/LibPDF-js/core.git
+   git clone https://github.com/CloudRaker/libpdf-core.git
    cd core
    ```
 

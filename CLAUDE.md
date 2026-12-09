@@ -13,7 +13,7 @@ This project uses AI agent-assisted development. This means:
 
 ## Project Overview
 
-**@libpdf/core** is a modern PDF library for TypeScript focused on both parsing and generation. It aims to combine the robust parsing of Mozilla's pdf.js with the clean generation API of pdf-lib, while supporting features like incremental updates that pdf-lib lacks.
+**@cloudraker/libpdf** is a modern PDF library for TypeScript focused on both parsing and generation. It aims to combine the robust parsing of Mozilla's pdf.js with the clean generation API of pdf-lib, while supporting features like incremental updates that pdf-lib lacks.
 
 **Priority**: Parsing and modification first, generation second.
 

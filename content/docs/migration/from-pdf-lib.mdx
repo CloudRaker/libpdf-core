@@ -34,7 +34,7 @@ import { PDFDocument } from "pdf-lib";
 const pdfDoc = await PDFDocument.load(bytes);
 
 // LibPDF
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 const pdf = await PDF.load(bytes);
 ```
 
@@ -46,7 +46,7 @@ import { PDFDocument } from "pdf-lib";
 const pdfDoc = await PDFDocument.create();
 
 // LibPDF
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 const pdf = PDF.create(); // Note: synchronous
 ```
 
@@ -90,7 +90,7 @@ page.drawText("Hello", {
 });
 
 // LibPDF
-import { rgb } from "@libpdf/core";
+import { rgb } from "@cloudraker/libpdf";
 page.drawText("Hello", {
   x: 50,
   y: 700,
@@ -302,7 +302,7 @@ const placeholders = page.findText(/\{\{.*?\}\}/g);
 // Not available in pdf-lib
 
 // LibPDF
-import { P12Signer } from "@libpdf/core";
+import { P12Signer } from "@cloudraker/libpdf";
 
 const signer = await P12Signer.create(p12Bytes, "password");
 const result = await pdf.sign({
@@ -410,7 +410,7 @@ Both libraries use similar color helpers:
 
 ```typescript
 // Both libraries
-import { rgb, grayscale, cmyk } from "pdf-lib"; // or @libpdf/core
+import { rgb, grayscale, cmyk } from "pdf-lib"; // or @cloudraker/libpdf
 
 const red = rgb(1, 0, 0);
 const gray = grayscale(0.5);
@@ -420,7 +420,7 @@ const cyan = cmyk(1, 0, 0, 0);
 ## Migration Checklist
 
 1. **Update imports**
-   - Change `pdf-lib` to `@libpdf/core`
+   - Change `pdf-lib` to `@cloudraker/libpdf`
    - `PDFDocument` becomes `PDF`
 
 2. **Remove unnecessary async/await**
@@ -472,10 +472,10 @@ async function createInvoice(data: InvoiceData) {
 }
 ```
 
-### After (@libpdf/core)
+### After (@cloudraker/libpdf)
 
 ```typescript
-import { PDF, rgb } from "@libpdf/core";
+import { PDF, rgb } from "@cloudraker/libpdf";
 
 async function createInvoice(data: InvoiceData) {
   const pdf = PDF.create();

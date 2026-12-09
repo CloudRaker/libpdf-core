@@ -33,12 +33,12 @@ Users need an easy way to read and set document metadata (title, author, subject
 ### Desired Usage
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
-// Creating a new PDF - Producer and Creator auto-set to "@libpdf/core"
+// Creating a new PDF - Producer and Creator auto-set to "@cloudraker/libpdf"
 const pdf = PDF.create();
-pdf.getProducer(); // "@libpdf/core"
-pdf.getCreator(); // "@libpdf/core"
+pdf.getProducer(); // "@cloudraker/libpdf"
+pdf.getCreator(); // "@cloudraker/libpdf"
 
 // Set other metadata
 pdf.setTitle("Quarterly Report Q4 2024");
@@ -46,7 +46,7 @@ pdf.setAuthor("Jane Smith");
 pdf.setSubject("Financial summary for Q4");
 pdf.setKeywords(["finance", "quarterly", "2024", "Q4"]);
 pdf.setCreator("Report Generator v2.0");
-pdf.setProducer("@libpdf/core");
+pdf.setProducer("@cloudraker/libpdf");
 pdf.setCreationDate(new Date());
 pdf.setLanguage("en-US");
 
@@ -194,6 +194,6 @@ interface DocumentMetadata {
 
 1. **Auto-set ModDate on save?** — No, let user control it
 
-2. **Auto-set Producer/Creator on PDF.create()?** — Yes, set both to `"@libpdf/core"` when creating a new PDF from scratch. Users can override if desired. Loaded PDFs keep their existing values.
+2. **Auto-set Producer/Creator on PDF.create()?** — Yes, set both to `"@cloudraker/libpdf"` when creating a new PDF from scratch. Users can override if desired. Loaded PDFs keep their existing values.
 
 3. **getKeywords() when not set** — Return `undefined` for consistency with other getters

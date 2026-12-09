@@ -349,7 +349,7 @@ Research compiled from pdf-lib, pdf.js, PDFBox, PDFKit, jsPDF, MuPDF, Poppler, p
 
 ---
 
-## Feature Priorities for @libpdf/core
+## Feature Priorities for @cloudraker/libpdf
 
 ### Already Implemented
 

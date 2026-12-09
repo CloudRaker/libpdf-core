@@ -1,13 +1,14 @@
 # LibPDF
 
-[![npm](https://img.shields.io/npm/v/@libpdf/core)](https://www.npmjs.com/package/@libpdf/core)
-[![npm downloads](https://img.shields.io/npm/dm/@libpdf/core)](https://www.npmjs.com/package/@libpdf/core)
-[![CI](https://github.com/LibPDF-js/core/actions/workflows/ci.yml/badge.svg)](https://github.com/LibPDF-js/core/actions/workflows/ci.yml)
-[![GitHub stars](https://img.shields.io/github/stars/libpdf-js/core?style=flat)](https://github.com/LibPDF-js/core)
+[![npm](https://img.shields.io/npm/v/@cloudraker/libpdf)](https://www.npmjs.com/package/@cloudraker/libpdf)
+[![npm downloads](https://img.shields.io/npm/dm/@cloudraker/libpdf)](https://www.npmjs.com/package/@cloudraker/libpdf)
+[![CI](https://github.com/CloudRaker/libpdf-core/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/CloudRaker/libpdf-core/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
 A modern PDF library for TypeScript. Parse, modify, and generate PDFs with a clean, intuitive API.
+
+> **This is a fork.** `@cloudraker/libpdf` is the fork of [LibPDF](https://github.com/LibPDF-js/core) (`@libpdf/core` on npm) that [CloudRaker](https://cloudraker.com) maintains. It follows upstream and adds fixes and options that CloudRaker needs before upstream has them. LibPDF is the work of Lucas Smith and [Documenso](https://documenso.com), and the text below is theirs: "we" means the upstream authors. The documentation at [libpdf.dev](https://libpdf.dev) applies to this fork with the package name `@cloudraker/libpdf` in place of `@libpdf/core`. Report a problem with this fork [here](https://github.com/CloudRaker/libpdf-core/issues).
 
 > **Beta Software**: LibPDF is under active development and APIs may change between minor versions, but we use it in production at [Documenso](https://documenso.com) and consider it ready for real-world use.
 
@@ -45,9 +46,9 @@ We kept adding workarounds. A patch here for a malformed xref table. A hack ther
 ## Installation
 
 ```bash
-npm install @libpdf/core
+npm install @cloudraker/libpdf
 # or
-bun add @libpdf/core
+bun add @cloudraker/libpdf
 ```
 
 ## Quick Start
@@ -55,7 +56,7 @@ bun add @libpdf/core
 ### Parse an existing PDF
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 const pages = pdf.getPages();
@@ -87,7 +88,7 @@ const filled = await pdf.save();
 ### Sign a document
 
 ```typescript
-import { PDF, P12Signer } from "@libpdf/core";
+import { PDF, P12Signer } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 const signer = await P12Signer.create(p12Bytes, "password");
@@ -107,7 +108,7 @@ const merged = await PDF.merge([pdf1Bytes, pdf2Bytes, pdf3Bytes]);
 ### Draw on a page
 
 ```typescript
-import { PDF, rgb } from "@libpdf/core";
+import { PDF, rgb } from "@cloudraker/libpdf";
 
 const pdf = PDF.create();
 const page = pdf.addPage({ size: "letter" });
@@ -184,7 +185,7 @@ We welcome contributions! See our [contributing guide](CONTRIBUTING.md) for deta
 
 ```bash
 # Clone the repo
-git clone https://github.com/LibPDF-js/core.git libpdf
+git clone https://github.com/CloudRaker/libpdf-core.git libpdf
 cd libpdf
 
 # Install dependencies

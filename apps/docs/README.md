@@ -1,6 +1,6 @@
-# @libpdf/core Documentation
+# @cloudraker/libpdf Documentation
 
-This is the documentation site for @libpdf/core, built with [Fumadocs](https://fumadocs.dev) and [Next.js](https://nextjs.org).
+This is the documentation site for @cloudraker/libpdf, built with [Fumadocs](https://fumadocs.dev) and [Next.js](https://nextjs.org).
 
 ## Structure
 

@@ -26,7 +26,7 @@ The JavaScript ecosystem's PDF landscape is fragmented:
 ## Quick Example
 
 ```ts
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 console.log(`${pdf.getPageCount()} pages`);
@@ -51,7 +51,7 @@ const text = page.extractText();
 ## Installation
 
 ```bash
-npm install @libpdf/core
+npm install @cloudraker/libpdf
 ```
 
 Works with Node.js 18+, Bun, and browsers. No polyfills required.

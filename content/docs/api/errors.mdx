@@ -14,7 +14,7 @@ import {
   SignatureError,
   SignerError,
   TimestampError,
-} from "@libpdf/core";
+} from "@cloudraker/libpdf";
 
 try {
   await pdf.sign({ signer });
@@ -134,7 +134,7 @@ Thrown during encryption and authentication operations.
 Base class for all security-related errors.
 
 ```typescript
-import { SecurityError } from "@libpdf/core";
+import { SecurityError } from "@cloudraker/libpdf";
 
 try {
   pdf.removeProtection();
@@ -203,7 +203,7 @@ Encryption method or credential type is not supported.
 | `UNSUPPORTED_CREDENTIALS` | Certificate credentials not yet supported |
 
 ```typescript
-import { SecurityError } from "@libpdf/core";
+import { SecurityError } from "@cloudraker/libpdf";
 
 try {
   const pdf = await PDF.load(bytes);
@@ -274,7 +274,7 @@ Base class for all signature-related errors.
 | `code`   | `string` | Error code  |
 
 ```typescript
-import { SignatureError } from "@libpdf/core";
+import { SignatureError } from "@cloudraker/libpdf";
 
 try {
   await pdf.sign({ signer });
@@ -303,7 +303,7 @@ Problem with the signer (P12Signer or CryptoKeySigner).
 - Key doesn't match certificate
 
 ```typescript
-import { P12Signer, SignerError } from "@libpdf/core";
+import { P12Signer, SignerError } from "@cloudraker/libpdf";
 
 try {
   const signer = await P12Signer.create(p12Bytes, "wrong-password");
@@ -332,7 +332,7 @@ Timestamp server operation failed.
 - Network timeout
 
 ```typescript
-import { TimestampError } from "@libpdf/core";
+import { TimestampError } from "@cloudraker/libpdf";
 
 try {
   await pdf.sign({
@@ -366,7 +366,7 @@ Failed to fetch revocation data (OCSP or CRL).
 - Certificate revoked
 
 ```typescript
-import { RevocationError } from "@libpdf/core";
+import { RevocationError } from "@cloudraker/libpdf";
 
 try {
   await pdf.sign({ signer, level: "B-LT" });
@@ -397,7 +397,7 @@ Problem with the certificate chain.
 - AIA (Authority Information Access) fetch failed
 
 ```typescript
-import { CertificateChainError } from "@libpdf/core";
+import { CertificateChainError } from "@cloudraker/libpdf";
 
 try {
   await pdf.sign({ signer, level: "B-LT" });
@@ -426,7 +426,7 @@ Signature placeholder is too small for the signature data.
 This error typically indicates an internal issue. Contact support if you encounter it.
 
 ```typescript
-import { PlaceholderError } from "@libpdf/core";
+import { PlaceholderError } from "@cloudraker/libpdf";
 
 try {
   await pdf.sign({ signer });
@@ -444,7 +444,7 @@ try {
 ### Graceful Degradation
 
 ```typescript
-import { TimestampError, RevocationError } from "@libpdf/core";
+import { TimestampError, RevocationError } from "@cloudraker/libpdf";
 
 async function signWithFallback(pdf: PDF, signer: Signer) {
   // Try B-LTA (best)
@@ -470,7 +470,7 @@ async function signWithFallback(pdf: PDF, signer: Signer) {
 ### Type Guards
 
 ```typescript
-import { SecurityError, SignatureError } from "@libpdf/core";
+import { SecurityError, SignatureError } from "@cloudraker/libpdf";
 
 function isSecurityError(error: unknown): error is SecurityError {
   return error instanceof SecurityError;
@@ -496,7 +496,7 @@ try {
 ### Retry Pattern
 
 ```typescript
-import { SecurityError } from "@libpdf/core";
+import { SecurityError } from "@cloudraker/libpdf";
 
 async function loadWithRetry(bytes: Uint8Array, password?: string) {
   try {
@@ -521,7 +521,7 @@ async function loadWithRetry(bytes: Uint8Array, password?: string) {
 
 ## Error Hierarchy
 
-**Bold** = exported from `@libpdf/core`, _italic_ = internal (use `error.name` to identify)
+**Bold** = exported from `@cloudraker/libpdf`, _italic_ = internal (use `error.name` to identify)
 
 ```
 Error

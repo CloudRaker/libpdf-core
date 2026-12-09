@@ -71,7 +71,7 @@ async function main() {
 
   // Access through the PDF API
   pdf.setTitle("Low-Level Example");
-  pdf.setAuthor("@libpdf/core");
+  pdf.setAuthor("@cloudraker/libpdf");
 
   // Add custom metadata through low-level access
   const trailer = pdf.context.info.trailer;

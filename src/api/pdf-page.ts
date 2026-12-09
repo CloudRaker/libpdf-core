@@ -1471,7 +1471,7 @@ export class PDFPage {
    *
    * @example
    * ```typescript
-   * import { PDF, ops } from "@libpdf/core";
+   * import { PDF, ops } from "@cloudraker/libpdf";
    *
    * const pdf = await PDF.create();
    * const page = pdf.addPage();

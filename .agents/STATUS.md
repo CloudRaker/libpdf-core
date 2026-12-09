@@ -1,6 +1,6 @@
 # Implementation Status
 
-Current implementation status of @libpdf/core features.
+Current implementation status of @cloudraker/libpdf features.
 
 ## Complete
 

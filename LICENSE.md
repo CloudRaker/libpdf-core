@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2026 Lucas Smith
+Copyright (c) 2026 CloudRaker (changes of the fork @cloudraker/libpdf)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

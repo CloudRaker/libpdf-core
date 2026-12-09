@@ -1,5 +1,5 @@
 /**
- * Test utilities for @libpdf/core
+ * Test utilities for @cloudraker/libpdf
  */
 
 import { Integer, Utf8String } from "asn1js";

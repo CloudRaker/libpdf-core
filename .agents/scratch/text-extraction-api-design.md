@@ -2,7 +2,7 @@
 /* oxlint-disable */
 
 /**
- * Text Extraction API Design for @libpdf/core
+ * Text Extraction API Design for @cloudraker/libpdf
  *
  * Goal: Extract text with bounding boxes, support searching for patterns like `{{ field }}`
  */

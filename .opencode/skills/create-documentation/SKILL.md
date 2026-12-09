@@ -96,7 +96,7 @@ Brief description of what this module does and when to use it.
 ## Quick Start
 
 \`\`\`typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 // Minimal working example
 \`\`\`
 
