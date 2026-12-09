@@ -15,7 +15,7 @@ describe("P12Signer without a password", () => {
   // openssl pkcs12 -export -passout pass:
   it("opens a file encrypted with an empty password and signs", async () => {
     const p12Bytes = await loadFixture("certificates", "test-signer-ec-p256-empty-password.p12");
-    const signer = await P12Signer.create(p12Bytes, "");
+    const signer = await P12Signer.create(p12Bytes);
 
     expect(signer.keyType).toBe("EC");
 
@@ -24,5 +24,18 @@ describe("P12Signer without a password", () => {
     const { bytes } = await pdf.sign({ signer });
 
     expect(bytes.length).toBeGreaterThan(pdfBytes.length);
+  });
+
+  it("treats an explicit empty string the same as no password", async () => {
+    const p12Bytes = await loadFixture("certificates", "test-signer-ec-p256-empty-password.p12");
+    const signer = await P12Signer.create(p12Bytes, "");
+
+    expect(signer.keyType).toBe("EC");
+  });
+
+  it("still rejects a wrong password", async () => {
+    const p12Bytes = await loadFixture("certificates", "test-signer-ec-p256-empty-password.p12");
+
+    await expect(P12Signer.create(p12Bytes, "wrong")).rejects.toThrow();
   });
 });

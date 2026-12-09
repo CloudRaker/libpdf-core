@@ -88,7 +88,8 @@ export class P12Signer implements Signer {
    * Create a P12Signer from PKCS#12 file bytes.
    *
    * @param p12Bytes - The .p12/.pfx file contents
-   * @param password - Password to decrypt the file
+   * @param password - Password to decrypt the file. Leave it out for a file
+   *   exported with an empty password.
    * @param options - Optional configuration
    * @returns A new P12Signer instance
    * @throws {SignerError} if the file is invalid or password is wrong
@@ -106,7 +107,7 @@ export class P12Signer implements Signer {
    */
   static async create(
     p12Bytes: Uint8Array,
-    password: string,
+    password = "",
     options: P12SignerOptions = {},
   ): Promise<P12Signer> {
     try {
