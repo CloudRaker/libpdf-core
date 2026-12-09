@@ -143,6 +143,24 @@ const signer = new CryptoKeySigner(
 await pdf.sign({ signer });
 ```
 
+### From PEM Files
+
+`PemSigner.create` takes an unencrypted PKCS#8 private key (`BEGIN PRIVATE KEY`) and an X.509 certificate, both PEM. It reads the algorithm from the certificate: EC keys on P-256, P-384 or P-521 sign with ECDSA, RSA keys with RSASSA-PKCS1-v1_5 and SHA-256. Certificates after the first become the chain.
+
+```ts
+import { readFile } from "node:fs/promises";
+import { PDF, PemSigner } from "@libpdf/core";
+
+const signer = await PemSigner.create(
+  await readFile("key.pem", "utf8"),
+  await readFile("fullchain.pem", "utf8"),
+);
+
+await pdf.sign({ signer });
+```
+
+It throws a `SignerError` when a PEM is malformed or has the wrong label, or when the key does not match the certificate. Convert a PKCS#1 key (`BEGIN RSA PRIVATE KEY`) or SEC1 key (`BEGIN EC PRIVATE KEY`) with `openssl pkcs8 -topk8 -nocrypt -in key.pem`.
+
 ### Generate Keys in Browser
 
 ```ts

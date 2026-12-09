@@ -296,4 +296,40 @@ AQID`;
       expect(result).toEqual(largeDer);
     });
   });
+  describe("parsePem on malformed input", () => {
+    const der = new Uint8Array([1, 2, 3, 4]);
+
+    it("throws when the BEGIN and END labels differ", () => {
+      const pem = derToPem(der, "CERTIFICATE").replace("END CERTIFICATE", "END PRIVATE KEY");
+
+      expect(() => parsePem(pem)).toThrow(/label mismatch/);
+    });
+
+    it("ignores a BEGIN marker with no END marker", () => {
+      expect(parsePem("-----BEGIN CERTIFICATE-----\nAQIDBA==\n")).toEqual([]);
+    });
+
+    it("skips markers whose label has invalid characters", () => {
+      const pem = `-----BEGIN lower-----\n${derToPem(der, "CERTIFICATE")}`;
+
+      expect(parsePem(pem)).toEqual([{ label: "CERTIFICATE", der }]);
+    });
+
+    it("does not end a block at an END marker with an invalid label", () => {
+      // The block runs to the valid END, so its body holds the invalid marker
+      // text, which is not base64.
+      const pem = "-----BEGIN X-----\nAQID\n-----END x-----\nBA==\n-----END X-----\n";
+
+      expect(() => parsePem(pem)).toThrow();
+    });
+
+    it("stays fast on many BEGIN markers with no END", () => {
+      // The former BEGIN...END regex took quadratic time on this input
+      const hostile = `${"-----BEGIN  -----".repeat(100_000)}a`;
+      const started = performance.now();
+
+      expect(parsePem(hostile)).toEqual([]);
+      expect(performance.now() - started).toBeLessThan(1000);
+    });
+  });
 });

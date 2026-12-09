@@ -133,6 +133,7 @@ export {
   HttpTimestampAuthority,
   KmsSignerError,
   P12Signer,
+  PemSigner,
   PlaceholderError,
   RevocationError,
   SignatureError,

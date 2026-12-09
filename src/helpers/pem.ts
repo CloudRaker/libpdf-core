@@ -39,37 +39,75 @@ export interface PemBlock {
  */
 export function parsePem(pem: string): PemBlock[] {
   const blocks: PemBlock[] = [];
+  let at = 0;
 
-  // Match all BEGIN...END blocks with their content
-  // The regex captures: (1) label from BEGIN, (2) base64 content, (3) label from END
-  const blockRegex = /-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END ([A-Z0-9 ]+)-----/g;
+  // Scanned with indexOf, not one regex over the whole input: a lazy
+  // BEGIN...END pattern takes quadratic time on input with many BEGIN
+  // markers and no END.
+  let begin: PemMarker | null;
 
-  let match: RegExpExecArray | null;
-
-  while ((match = blockRegex.exec(pem)) !== null) {
-    const beginLabel = match[1];
-    const content = match[2];
-    const endLabel = match[3];
-
-    // Validate that BEGIN and END labels match
-    if (beginLabel !== endLabel) {
-      throw new Error(`PEM label mismatch: BEGIN ${beginLabel} but END ${endLabel}`);
-    }
-
-    // Remove all whitespace from base64 content
-    const b64 = content.replace(/\s/g, "");
-
-    // Skip empty blocks
-    if (b64.length === 0) {
-      blocks.push({ label: beginLabel, der: new Uint8Array(0) });
+  while ((begin = readMarker(pem, PEM_BEGIN, at)) !== null) {
+    if (!PEM_LABEL.test(begin.label)) {
+      at = begin.start + 1;
       continue;
     }
 
-    const der = base64.decode(b64);
-    blocks.push({ label: beginLabel, der });
+    let end = readMarker(pem, PEM_END, begin.end);
+
+    while (end && !PEM_LABEL.test(end.label)) {
+      end = readMarker(pem, PEM_END, end.start + 1);
+    }
+
+    if (!end) {
+      break;
+    }
+
+    if (begin.label !== end.label) {
+      throw new Error(`PEM label mismatch: BEGIN ${begin.label} but END ${end.label}`);
+    }
+
+    const b64 = pem.slice(begin.end, end.start).replace(/\s/g, "");
+
+    blocks.push({
+      label: begin.label,
+      der: b64.length === 0 ? new Uint8Array(0) : base64.decode(b64),
+    });
+    at = end.end;
   }
 
   return blocks;
+}
+
+const PEM_BEGIN = "-----BEGIN ";
+const PEM_END = "-----END ";
+const PEM_DASHES = "-----";
+const PEM_LABEL = /^[A-Z0-9 ]+$/;
+
+interface PemMarker {
+  start: number;
+  end: number;
+  label: string;
+}
+
+/** Find `prefix`, a label and the closing dashes, at or after `from`. */
+function readMarker(pem: string, prefix: string, from: number): PemMarker | null {
+  const start = pem.indexOf(prefix, from);
+
+  if (start === -1) {
+    return null;
+  }
+
+  const labelEnd = pem.indexOf(PEM_DASHES, start + prefix.length);
+
+  if (labelEnd === -1) {
+    return null;
+  }
+
+  return {
+    start,
+    end: labelEnd + PEM_DASHES.length,
+    label: pem.slice(start + prefix.length, labelEnd),
+  };
 }
 
 /**

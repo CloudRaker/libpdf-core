@@ -2,8 +2,10 @@
  * Test utilities for @libpdf/core
  */
 
+import { Integer, Utf8String } from "asn1js";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import * as pkijs from "pkijs";
 
 /**
  * Base path for test fixtures.
@@ -271,4 +273,32 @@ export async function saveTestOutput(filename: string, data: Uint8Array): Promis
   await writeFile(fullPath, data);
 
   return fullPath;
+}
+
+/**
+ * Create a DER self-signed certificate for a key pair, valid for one year.
+ */
+export async function createSelfSignedCertificate(keyPair: CryptoKeyPair): Promise<Uint8Array> {
+  const certificate = new pkijs.Certificate();
+
+  certificate.version = 2; // v3
+  certificate.serialNumber = new Integer({ valueHex: crypto.getRandomValues(new Uint8Array(8)) });
+
+  for (const name of [certificate.issuer, certificate.subject]) {
+    name.typesAndValues.push(
+      new pkijs.AttributeTypeAndValue({
+        type: "2.5.4.3", // CN
+        value: new Utf8String({ value: "Test Signer" }),
+      }),
+    );
+  }
+
+  certificate.notBefore.value = new Date();
+  certificate.notAfter.value = new Date();
+  certificate.notAfter.value.setFullYear(certificate.notAfter.value.getFullYear() + 1);
+
+  await certificate.subjectPublicKeyInfo.importKey(keyPair.publicKey);
+  await certificate.sign(keyPair.privateKey, "SHA-256");
+
+  return new Uint8Array(certificate.toSchema().toBER(false));
 }
