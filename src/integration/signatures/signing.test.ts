@@ -1,8 +1,9 @@
 /**
  * Integration tests for PDF digital signatures.
  *
- * These tests use real certificates and verify the complete signing flow,
- * from loading a PDF to producing a signed document.
+ * These tests verify the complete signing flow, from loading a PDF to
+ * producing a signed document. Timestamps and revocation data come from a
+ * local test PKI (src/test-pki.ts); public-service runs are in *.e2e.ts.
  */
 
 import { PDF } from "#src/api/pdf";
@@ -14,13 +15,20 @@ import { PdfString } from "#src/objects/pdf-string";
 import { getSignedAttributeOids } from "#src/signatures/formats/test-helpers";
 import { OID_SIGNING_TIME } from "#src/signatures/oids";
 import { P12Signer } from "#src/signatures/signers";
-import { HttpTimestampAuthority } from "#src/signatures/timestamp";
+import { readOcspStatus, serialHex } from "#src/test-pki";
 import { loadFixture, saveTestOutput } from "#src/test-utils";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
-import { loadTestSigner, NETWORK_TEST_TIMEOUT, P12_FILES, TEST_TSA_URL } from "./test-helpers";
+import {
+  createIntegrationPki,
+  type IntegrationPki,
+  loadTestSigner,
+  P12_FILES,
+  readDss,
+  readSignatureTimestamp,
+} from "./test-helpers";
 
-describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
+describe("signing integration", () => {
   describe("B-B signing (basic)", () => {
     it("signs a simple PDF document", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
@@ -192,8 +200,11 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
   });
 
   describe("B-T signing (with timestamp)", () => {
-    // FreeTSA is a free public timestamp authority
-    const tsa = new HttpTimestampAuthority(TEST_TSA_URL);
+    let pki: IntegrationPki;
+
+    beforeAll(async () => {
+      pki = await createIntegrationPki();
+    });
 
     it("signs with timestamp (B-T level)", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
@@ -203,7 +214,7 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
       const { bytes, warnings } = await pdf.sign({
         signer,
         level: "B-T",
-        timestampAuthority: tsa,
+        timestampAuthority: pki.timestampAuthority,
         reason: "B-T test with timestamp",
       });
 
@@ -213,6 +224,13 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
       const pdfStr = new TextDecoder().decode(bytes);
       expect(pdfStr).toContain("/Type /Sig");
       expect(pdfStr).toContain("/SubFilter /ETSI.CAdES.detached");
+
+      // The token timestamps the signature value.
+      const { tstInfo, signatureValueHash } = await readSignatureTimestamp(bytes);
+
+      expect(tstInfo.messageImprint.hashedMessage.valueBlock.valueHexView).toEqual(
+        signatureValueHash,
+      );
 
       await saveTestOutput("signatures/signed-b-t.pdf", bytes);
     });
@@ -225,69 +243,89 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
       const { bytes, warnings } = await pdf.sign({
         signer,
         level: "B-T",
-        timestampAuthority: tsa,
+        timestampAuthority: pki.timestampAuthority,
         reason: "ECDSA B-T test",
       });
 
       expect(warnings).toHaveLength(0);
+
+      const { tstInfo, signatureValueHash } = await readSignatureTimestamp(bytes);
+
+      expect(tstInfo.messageImprint.hashedMessage.valueBlock.valueHexView).toEqual(
+        signatureValueHash,
+      );
 
       await saveTestOutput("signatures/signed-ecdsa-b-t.pdf", bytes);
     });
   });
 
   describe("B-LT signing (long-term validation)", () => {
-    // FreeTSA is a free public timestamp authority
-    const tsa = new HttpTimestampAuthority(TEST_TSA_URL);
+    let pki: IntegrationPki;
+
+    beforeAll(async () => {
+      pki = await createIntegrationPki();
+    });
 
     it("signs with timestamp and LTV data (B-LT level)", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);
-      const signer = await loadTestSigner();
 
       const { bytes, warnings } = await pdf.sign({
-        signer,
+        signer: pki.signer,
         level: "B-LT",
-        timestampAuthority: tsa,
+        timestampAuthority: pki.timestampAuthority,
+        revocationProvider: pki.revocationProvider,
         reason: "B-LT test with LTV",
       });
 
-      // May have warnings about chain/revocation if network issues
-      // We just check the structure is correct
+      expect(warnings).toHaveLength(0);
       expect(bytes.length).toBeGreaterThan(pdfBytes.length);
 
       const pdfStr = new TextDecoder().decode(bytes);
       expect(pdfStr).toContain("/Type /Sig");
       expect(pdfStr).toContain("/SubFilter /ETSI.CAdES.detached");
-
-      // Should have DSS dictionary for LTV
       expect(pdfStr).toContain("/Type /DSS");
-      expect(pdfStr).toContain("/VRI");
+
+      const dss = await readDss(bytes);
+
+      // One VRI entry for the signature, one for its timestamp token.
+      expect(dss?.vriKeys).toHaveLength(2);
+
+      // OCSP answers for each certificate that has an issuer: the signer and
+      // the TSA (by the CA) and the CA (by the root). The root gets a CRL.
+      const ocspStatuses = dss?.ocsps.map(readOcspStatus) ?? [];
+
+      expect(ocspStatuses).toEqual(
+        expect.arrayContaining([
+          { serialNumber: serialHex(pki.signerCert.cert.serialNumber), status: "good" },
+          { serialNumber: serialHex(pki.tsa.cert.serialNumber), status: "good" },
+          { serialNumber: serialHex(pki.ca.cert.serialNumber), status: "good" },
+        ]),
+      );
+      expect(dss?.crls).toHaveLength(1);
 
       await saveTestOutput("signatures/signed-b-lt.pdf", bytes);
-
-      // Log warnings for debugging
-      if (warnings.length > 0) {
-        console.log("B-LT signing warnings:", warnings);
-      }
     });
 
-    it("includes TSA certificates in DSS", async () => {
+    it("includes the signer and TSA chains in DSS", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);
-      const signer = await loadTestSigner();
 
-      const { bytes, warnings } = await pdf.sign({
-        signer,
+      const { bytes } = await pdf.sign({
+        signer: pki.signer,
         level: "B-LT",
-        timestampAuthority: tsa,
+        timestampAuthority: pki.timestampAuthority,
+        revocationProvider: pki.revocationProvider,
         reason: "B-LT TSA certs test",
       });
 
-      const pdfStr = new TextDecoder().decode(bytes);
+      const dss = await readDss(bytes);
 
-      // Should have DSS with Certs array
-      expect(pdfStr).toContain("/DSS");
-      expect(pdfStr).toContain("/Certs");
+      // Deduplicated: the CA and root are shared by both chains.
+      expect(dss?.certs).toHaveLength(4);
+      expect(dss?.certs).toEqual(
+        expect.arrayContaining([pki.signerCert.der, pki.tsa.der, pki.ca.der, pki.root.der]),
+      );
 
       await saveTestOutput("signatures/signed-b-lt-tsa-certs.pdf", bytes);
     });

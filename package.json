@@ -60,6 +60,7 @@
     "release": "./scripts/release.sh",
     "test": "bun --env-file=.env.local vitest",
     "test:coverage": "bun --env-file=.env.local vitest run --project node --coverage",
+    "test:e2e": "bun --env-file=.env.local vitest run --config vitest.e2e.config.ts",
     "test:run": "bun --env-file=.env.local vitest run",
     "typecheck": "tsc --noEmit"
   },

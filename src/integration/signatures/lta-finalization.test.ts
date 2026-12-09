@@ -2,27 +2,40 @@
  * Integration tests for `pdf.addValidationData()` and `pdf.addArchivalData()`
  * — the end-of-flow PAdES B-LTA finalization operations used after a
  * multi-signer advanced electronic signature (AdES) workflow.
+ *
+ * Signatures, timestamps and revocation data come from a local test PKI.
  */
 
 import { PDF } from "#src/api/pdf";
 import { PdfRef } from "#src/objects/pdf-ref";
 import { PdfStream } from "#src/objects/pdf-stream";
 import { computeSha1Hex } from "#src/signatures/ltv/vri";
-import { HttpTimestampAuthority } from "#src/signatures/timestamp";
+import type { TimestampAuthority } from "#src/signatures/types";
+import { readOcspStatus, serialHex } from "#src/test-pki";
 import { loadFixture, saveTestOutput } from "#src/test-utils";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
-import { loadTestSigner, NETWORK_TEST_TIMEOUT, TEST_TSA_URL } from "./test-helpers";
+import { createIntegrationPki, type IntegrationPki, readDss } from "./test-helpers";
 
-describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
-  const tsa = new HttpTimestampAuthority(TEST_TSA_URL);
+describe("LTA finalization integration", () => {
+  let pki: IntegrationPki;
+  let tsa: TimestampAuthority;
+  let revocationProvider: IntegrationPki["revocationProvider"];
+
+  beforeAll(async () => {
+    pki = await createIntegrationPki();
+    tsa = pki.timestampAuthority;
+    revocationProvider = pki.revocationProvider;
+  });
 
   describe("addValidationData()", () => {
     it("is a no-op on an unsigned PDF", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);
 
-      const { bytes, warnings, signatureCount } = await pdf.addValidationData();
+      const { bytes, warnings, signatureCount } = await pdf.addValidationData({
+        revocationProvider,
+      });
 
       expect(signatureCount).toBe(0);
       expect(warnings).toHaveLength(0);
@@ -35,7 +48,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
     it("upgrades a B-T signature to B-LT", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);
-      const signer = await loadTestSigner();
+      const { signer } = pki;
 
       // Sign at B-T (no LTV embedded yet).
       await pdf.sign({
@@ -48,7 +61,9 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
       const beforeStr = new TextDecoder().decode(await pdf.save());
       expect(beforeStr).not.toContain("/Type /DSS");
 
-      const { bytes, warnings, signatureCount } = await pdf.addValidationData();
+      const { bytes, warnings, signatureCount } = await pdf.addValidationData({
+        revocationProvider,
+      });
 
       expect(signatureCount).toBe(1);
 
@@ -57,10 +72,16 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
       expect(pdfStr).toContain("/Certs");
       expect(pdfStr).toContain("/VRI");
 
-      // Should be safe even if revocation lookups produce CHAIN_INCOMPLETE
-      // warnings — we only assert that no LTV_GATHER_FAILED occurred.
-      const fatal = warnings.filter(w => w.code === "LTV_GATHER_FAILED");
-      expect(fatal).toHaveLength(0);
+      expect(warnings).toHaveLength(0);
+
+      const dss = await readDss(bytes);
+
+      expect(dss?.ocsps.map(readOcspStatus)).toEqual(
+        expect.arrayContaining([
+          { serialNumber: serialHex(pki.signerCert.cert.serialNumber), status: "good" },
+          { serialNumber: serialHex(pki.tsa.cert.serialNumber), status: "good" },
+        ]),
+      );
 
       await saveTestOutput("signatures/validation-data-upgraded.pdf", bytes);
     });
@@ -68,7 +89,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
     it("gathers LTV for multiple signatures with one DSS write", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);
-      const signer = await loadTestSigner();
+      const { signer } = pki;
 
       // Two B-T signatures.
       await pdf.sign({
@@ -84,7 +105,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
         fieldName: "Signer2",
       });
 
-      const { bytes, signatureCount } = await pdf.addValidationData();
+      const { bytes, signatureCount } = await pdf.addValidationData({ revocationProvider });
 
       expect(signatureCount).toBe(2);
 
@@ -104,13 +125,14 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
     it("merges with pre-existing DSS data without duplicating certs", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);
-      const signer = await loadTestSigner();
+      const { signer } = pki;
 
       // First sign at B-LT (writes DSS for signer 1).
       await pdf.sign({
         signer,
         level: "B-LT",
         timestampAuthority: tsa,
+        revocationProvider,
         fieldName: "Signer1",
       });
 
@@ -122,7 +144,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
         fieldName: "Signer2",
       });
 
-      const { bytes, signatureCount } = await pdf.addValidationData();
+      const { bytes, signatureCount } = await pdf.addValidationData({ revocationProvider });
 
       expect(signatureCount).toBe(2);
 
@@ -175,7 +197,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
     it("performs full B-LTA on a single B-T signature", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);
-      const signer = await loadTestSigner();
+      const { signer } = pki;
 
       await pdf.sign({
         signer,
@@ -185,6 +207,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
 
       const { bytes, warnings, signatureCount } = await pdf.addArchivalData({
         timestampAuthority: tsa,
+        revocationProvider,
       });
 
       expect(signatureCount).toBe(1);
@@ -197,9 +220,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
       expect(pdfStr).toContain("/SubFilter /ETSI.RFC3161");
       expect(pdfStr).toContain("/Type /DSS");
 
-      // No fatal warnings.
-      const fatal = warnings.filter(w => w.code === "LTV_GATHER_FAILED");
-      expect(fatal).toHaveLength(0);
+      expect(warnings).toHaveLength(0);
 
       await saveTestOutput("signatures/archival-single-signer.pdf", bytes);
     });
@@ -207,7 +228,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
     it("performs full B-LTA on a multi-signer document", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);
-      const signer = await loadTestSigner();
+      const { signer } = pki;
 
       // Three B-T signatures — typical multi-recipient AdES flow.
       await pdf.sign({
@@ -231,6 +252,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
 
       const { bytes, warnings, signatureCount } = await pdf.addArchivalData({
         timestampAuthority: tsa,
+        revocationProvider,
       });
 
       // The three pre-existing signatures get LTV gathered.
@@ -247,9 +269,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
       expect(pdfStr).toContain("/Type /DocTimeStamp");
       expect(pdfStr).toContain("/Type /DSS");
 
-      // No fatal warnings.
-      const fatal = warnings.filter(w => w.code === "LTV_GATHER_FAILED");
-      expect(fatal).toHaveLength(0);
+      expect(warnings).toHaveLength(0);
 
       await saveTestOutput("signatures/archival-multi-signer.pdf", bytes);
     });
@@ -257,7 +277,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
     it("uses a pre-allocated field for the archival timestamp", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);
-      const signer = await loadTestSigner();
+      const { signer } = pki;
 
       // Reserve archival timestamp field up front, then sign normally.
       pdf.getOrCreateForm().createSignatureField("ArchivalTS");
@@ -272,6 +292,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
 
       const { bytes } = await pdf.addArchivalData({
         timestampAuthority: tsa,
+        revocationProvider,
         fieldName: "ArchivalTS",
       });
 
@@ -299,6 +320,7 @@ describe("LTA finalization integration", { timeout: NETWORK_TEST_TIMEOUT }, () =
 
       const { bytes, signatureCount } = await pdf.addArchivalData({
         timestampAuthority: tsa,
+        revocationProvider,
       });
 
       // No pre-existing sigs, but the timestamp itself is still embedded.

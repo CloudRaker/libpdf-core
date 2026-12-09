@@ -10,6 +10,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     name: Lint
@@ -58,3 +61,23 @@ jobs:
 
       - name: Test
         run: bun run test:run
+
+  # Against public timestamp, OCSP and CRL services. A separate job so an
+  # outage of those services never fails the Test job; keep it out of the
+  # required checks for the same reason.
+  e2e:
+    name: End-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: End-to-end tests
+        run: bun run test:e2e

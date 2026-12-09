@@ -27,7 +27,8 @@ Thanks for your interest in contributing to LibPDF! This document covers how to 
 
 ```bash
 bun run test              # Run tests in watch mode
-bun run test:run          # Run tests once
+bun run test:run          # Run tests once (no network)
+bun run test:e2e          # Run end-to-end tests against public services
 bun run typecheck         # Type check with tsc
 bun run lint              # Check with oxlint + oxfmt
 bun run lint:fix          # Fix lint issues
@@ -82,6 +83,8 @@ Run specific tests:
 ```bash
 bun run test:run -t "parser"
 ```
+
+`test:run` must not use the network. Signature tests that need a timestamp authority, OCSP or CRL use the local test PKI in `src/test-pki.ts`. Tests that need a real public service go in `*.e2e.ts` files, which only `test:e2e` runs.
 
 ## AI-Assisted Development
 

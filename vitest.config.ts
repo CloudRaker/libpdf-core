@@ -19,7 +19,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],
-      exclude: ["src/**/*.test.ts", "src/test-utils.ts"],
+      exclude: ["src/**/*.test.ts", "src/**/*.e2e.ts", "src/test-utils.ts", "src/test-pki.ts"],
       reporter: ["text", "html"],
     },
     benchmark: {

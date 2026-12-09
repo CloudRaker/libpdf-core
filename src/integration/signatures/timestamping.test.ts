@@ -1,20 +1,27 @@
 /**
  * Integration tests for `pdf.addTimestamp()` — archival document timestamps.
  *
- * These tests use FreeTSA (a public RFC 3161 timestamp authority) to exercise
- * the PAdES B-LTA flow where document timestamps are appended after one or
- * more signatures.
+ * These tests use a local fake RFC 3161 timestamp authority (src/test-pki.ts)
+ * to exercise the PAdES B-LTA flow where document timestamps are appended
+ * after one or more signatures.
  */
 
 import { PDF } from "#src/api/pdf";
-import { HttpTimestampAuthority } from "#src/signatures/timestamp";
+import type { TimestampAuthority } from "#src/signatures/types";
+import { readOcspStatus, serialHex } from "#src/test-pki";
 import { loadFixture, saveTestOutput } from "#src/test-utils";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
-import { loadTestSigner, NETWORK_TEST_TIMEOUT, TEST_TSA_URL } from "./test-helpers";
+import { createIntegrationPki, type IntegrationPki, loadTestSigner, readDss } from "./test-helpers";
 
-describe("timestamping integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
-  const tsa = new HttpTimestampAuthority(TEST_TSA_URL);
+describe("timestamping integration", () => {
+  let pki: IntegrationPki;
+  let tsa: TimestampAuthority;
+
+  beforeAll(async () => {
+    pki = await createIntegrationPki();
+    tsa = pki.timestampAuthority;
+  });
 
   describe("standalone document timestamp", () => {
     it("adds a document timestamp to an unsigned PDF", async () => {
@@ -211,21 +218,28 @@ describe("timestamping integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
       const { bytes, warnings } = await pdf.addTimestamp({
         timestampAuthority: tsa,
         longTermValidation: true,
+        revocationProvider: pki.revocationProvider,
       });
 
-      // Network-flakiness may produce warnings; structure must still be right.
+      expect(warnings).toHaveLength(0);
+
       const pdfStr = new TextDecoder().decode(bytes);
 
       expect(pdfStr).toContain("/Type /DocTimeStamp");
       expect(pdfStr).toContain("/Type /DSS");
-      expect(pdfStr).toContain("/Certs");
 
-      // VRI entry must be present for the timestamp's /Contents value.
-      expect(pdfStr).toContain("/VRI");
+      const dss = await readDss(bytes);
 
-      if (warnings.length > 0) {
-        console.log("timestamp LTV warnings:", warnings);
-      }
+      // VRI entry for the timestamp's /Contents value.
+      expect(dss?.vriKeys).toHaveLength(1);
+      expect(dss?.certs).toEqual(expect.arrayContaining([pki.tsa.der, pki.ca.der, pki.root.der]));
+      expect(dss?.ocsps.map(readOcspStatus)).toEqual(
+        expect.arrayContaining([
+          { serialNumber: serialHex(pki.tsa.cert.serialNumber), status: "good" },
+          { serialNumber: serialHex(pki.ca.cert.serialNumber), status: "good" },
+        ]),
+      );
+      expect(dss?.crls).toHaveLength(1);
 
       await saveTestOutput("signatures/timestamped-ltv.pdf", bytes);
     });
