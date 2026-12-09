@@ -125,8 +125,8 @@ export class LZWFilter implements Filter {
         entry.set(prevEntry);
         entry[prevEntry.length] = prevEntry[0];
       } else {
-        // Invalid code
-        throw new Error(`Invalid LZW code: ${code}`);
+        // Corrupt data: keep what was decoded, as pdf.js and PDFBox do
+        break;
       }
 
       // Output entry
@@ -143,17 +143,11 @@ export class LZWFilter implements Filter {
         dictionary[nextCode] = newEntry;
         nextCode++;
 
-        // Increase code length when needed
-        // EarlyChange=1 (default): increase before code is used
-        // EarlyChange=0: increase after code is used
-        const threshold = earlyChange === 1 ? nextCode : nextCode - 1;
-
-        if (threshold === 512 && codeLength < 10) {
-          codeLength = 10;
-        } else if (threshold === 1024 && codeLength < 11) {
-          codeLength = 11;
-        } else if (threshold === 2048 && codeLength < 12) {
-          codeLength = 12;
+        // The decoder's table is one entry behind the encoder's, so the width
+        // grows one code before the table fills (EarlyChange=1) or exactly
+        // when it fills (EarlyChange=0).
+        if (codeLength < 12 && nextCode + earlyChange >= 1 << codeLength) {
+          codeLength++;
         }
       }
 
