@@ -1,5 +1,5 @@
 {
-  "name": "@libpdf/core",
+  "name": "@cloudraker/libpdf",
   "version": "0.5.4",
   "description": "A modern PDF library for TypeScript - parsing and generation",
   "keywords": [
@@ -15,13 +15,13 @@
   ],
   "homepage": "https://libpdf.dev",
   "bugs": {
-    "url": "https://github.com/LibPDF-js/core/issues"
+    "url": "https://github.com/CloudRaker/libpdf-core/issues"
   },
   "license": "MIT",
   "author": "Lucas Smith",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LibPDF-js/core.git"
+    "url": "git+https://github.com/CloudRaker/libpdf-core.git"
   },
   "files": [
     "dist",
