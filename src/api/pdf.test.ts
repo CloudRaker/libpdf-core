@@ -320,6 +320,29 @@ describe("PDF", () => {
       expect(saved.subarray(0, originalLength)).toEqual(bytes);
     });
 
+    it("writes a keyword string in hexadecimal form only when asked", async () => {
+      const bytes = await loadFixture("basic", "rot0.pdf");
+      const update = async (options?: Parameters<typeof PDF.load>[1]) => {
+        const pdf = await PDF.load(bytes, options);
+
+        pdf.getCatalog()?.set("Note", PdfString.fromString("endobj"));
+        pdf.getCatalog()?.set("Plain", PdfString.fromString("plain"));
+
+        const saved = await pdf.save({ incremental: true, useXRefStream: false });
+
+        return new TextDecoder().decode(saved.subarray(bytes.length));
+      };
+
+      const plain = await update();
+
+      expect(plain).toContain("/Note (endobj)");
+
+      const hex = await update({ hexKeywordStrings: true });
+
+      expect(hex).toContain("/Note <656E646F626A>");
+      expect(hex).toContain("/Plain (plain)");
+    });
+
     it("writes a parsed number again without loss", async () => {
       const pad = (n: number) => String(n).padStart(10, "0");
       let file = "%PDF-1.4\n";

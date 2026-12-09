@@ -14,6 +14,29 @@ import type { PdfPrimitive } from "./pdf-primitive";
  * Stores raw bytes. Use `.asString()` to decode as PDF text string
  * (auto-detects PDFDocEncoding vs UTF-16BE).
  */
+// The keywords that a reader searches for when it rebuilds a damaged file
+// from a scan of its bytes (the brute-force parser of this library, pdf.js,
+// pypdf). "obj" also matches "endobj", and "endstream" covers "stream".
+const REPAIR_SCAN_KEYWORDS = ["obj", "endstream", "trailer", "startxref", "%%EOF"].map(word =>
+  Uint8Array.from(word, c => c.charCodeAt(0)),
+);
+
+function holdsKeyword(bytes: Uint8Array): boolean {
+  return REPAIR_SCAN_KEYWORDS.some(word => {
+    for (
+      let i = bytes.indexOf(word[0]);
+      i >= 0 && i <= bytes.length - word.length;
+      i = bytes.indexOf(word[0], i + 1)
+    ) {
+      if (word.every((b, k) => bytes[i + k] === b)) {
+        return true;
+      }
+    }
+
+    return false;
+  });
+}
+
 export class PdfString implements PdfPrimitive {
   get type(): "string" {
     return "string";
@@ -65,7 +88,7 @@ export class PdfString implements PdfPrimitive {
   }
 
   toBytes(writer: ByteWriter): void {
-    if (this.format === "hex") {
+    if (this.format === "hex" || (writer.hexKeywordStrings && holdsKeyword(this.bytes))) {
       writer.writeAscii(`<${bytesToHex(this.bytes)}>`);
     } else {
       // Literal format

@@ -14,6 +14,9 @@ export interface ByteWriterOptions {
 }
 
 export class ByteWriter {
+  /** When true, a PdfString whose bytes hold a structure keyword is written in hexadecimal form. */
+  hexKeywordStrings = false;
+
   private buffer: Uint8Array;
   private offset = 0;
   private readonly maxSize: number;
