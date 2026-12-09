@@ -16,8 +16,10 @@ import {
   OctetString,
   Sequence,
 } from "asn1js";
+import * as pkijs from "pkijs";
 
-import { OID_SHA256, OID_SHA384, OID_SHA512 } from "./oids";
+import { getCrypto } from "./crypto/crypto-engine";
+import { OID_DATA, OID_SHA256, OID_SHA384, OID_SHA512, OID_TST_INFO } from "./oids";
 import type { DigestAlgorithm, TimestampAuthority } from "./types";
 import { TimestampError } from "./types";
 
@@ -32,6 +34,64 @@ function getDigestAlgorithmOid(algorithm: DigestAlgorithm): string {
       return OID_SHA384;
     case "SHA-512":
       return OID_SHA512;
+  }
+}
+
+/**
+ * Check that a timestamp token answers the request that was sent.
+ *
+ * The token must be a CMS SignedData holding a TSTInfo, its message imprint
+ * must equal `digest` under `algorithm`, and its signature must verify with a
+ * certificate embedded in the token (RFC 3161, section 2.4.2). The certificate
+ * chain is not checked: this catches a wrong or damaged token, it does not
+ * decide whether the TSA is trusted.
+ *
+ * @throws {TimestampError} if the token fails any of these checks
+ */
+export async function assertTimestampToken(
+  token: Uint8Array,
+  digest: Uint8Array,
+  algorithm: DigestAlgorithm,
+): Promise<void> {
+  let imprint: pkijs.MessageImprint;
+  let verified: boolean;
+
+  try {
+    const contentInfo = pkijs.ContentInfo.fromBER(toArrayBuffer(token));
+    const signedData = new pkijs.SignedData({ schema: contentInfo.content });
+    const { eContentType, eContent } = signedData.encapContentInfo;
+
+    if (eContentType !== OID_TST_INFO || !eContent) {
+      throw new Error("no TSTInfo content");
+    }
+
+    const tstInfo = eContent.getValue();
+
+    imprint = pkijs.TSTInfo.fromBER(tstInfo).messageImprint;
+
+    // pkijs checks a TSTInfo payload against the timestamped data itself,
+    // which is not at hand here (only its digest is). Verify the signature
+    // over the TSTInfo as detached content; the imprint is compared below.
+    signedData.encapContentInfo = new pkijs.EncapsulatedContentInfo({ eContentType: OID_DATA });
+    verified = await signedData.verify(
+      { signer: 0, data: tstInfo, checkChain: false },
+      getCrypto(),
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    throw new TimestampError(`Invalid timestamp token: ${message}`);
+  }
+
+  if (!verified) {
+    throw new TimestampError("Invalid timestamp token: its signature does not verify");
+  }
+
+  if (
+    imprint.hashAlgorithm.algorithmId !== getDigestAlgorithmOid(algorithm) ||
+    bytesToHex(new Uint8Array(imprint.hashedMessage.getValue())) !== bytesToHex(digest)
+  ) {
+    throw new TimestampError("Timestamp token does not cover the digest that was sent");
   }
 }
 
