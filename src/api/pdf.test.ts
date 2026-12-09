@@ -345,6 +345,29 @@ describe("PDF", () => {
       expect(strict).toMatch(/xref\n0 1\n0000000000 65535 f\r\n/);
     });
 
+    it("gives a new object a number from the trailer /Size on", async () => {
+      // Two objects, and a trailer /Size of 20: the numbers 3 to 19 have no entry.
+      const pad = (n: number) => String(n).padStart(10, "0");
+      let file = "%PDF-1.4\n";
+      const catalog = file.length;
+
+      file += "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
+
+      const pages = file.length;
+
+      file += "2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n";
+
+      const xref = file.length;
+
+      file += `xref\n0 3\n0000000000 65535 f \n${pad(catalog)} 00000 n \n${pad(pages)} 00000 n \n`;
+      file += `trailer\n<< /Size 20 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+
+      const pdf = await PDF.load(new TextEncoder().encode(file));
+
+      expect(pdf.recoveredViaBruteForce).toBe(false);
+      expect(pdf.context.registry.nextObjectNumber).toBe(20);
+    });
+
     it("incremental save includes /Prev pointer", async () => {
       const bytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(bytes);
