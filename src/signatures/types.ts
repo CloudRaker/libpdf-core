@@ -5,6 +5,8 @@
  * ETSI EN 319 142-1 (PAdES)
  */
 
+import type { PdfString } from "#src/objects/pdf-string";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Core Types
 // ─────────────────────────────────────────────────────────────────────────────
@@ -159,15 +161,20 @@ export interface SignOptions {
   signer: Signer;
 
   // ─── Metadata ────────────────────────────────────────────────────────────
+  //
+  // Each text entry takes a string or a PdfString. The library encodes a
+  // string. It writes a PdfString as it is, with no change to its bytes:
+  // those bytes must be a text string (ISO 32000-2, 7.9.2.2), that is
+  // PDFDocEncoding, UTF-16BE after FE FF, or UTF-8 after EF BB BF.
 
   /** Reason for signing */
-  reason?: string;
+  reason?: string | PdfString;
 
   /** Location where signing occurred */
-  location?: string;
+  location?: string | PdfString;
 
   /** Contact information */
-  contactInfo?: string;
+  contactInfo?: string | PdfString;
 
   /**
    * Signing time to embed in the signature.
