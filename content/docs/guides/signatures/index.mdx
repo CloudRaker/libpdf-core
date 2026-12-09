@@ -309,7 +309,7 @@ and the DSS. It returns `null` when the document has no document timestamp.
 Add a new timestamp before that date, with a margin of your choice:
 
 ```ts
-import { LtvInspector } from "@cloudraker/libpdf";
+import { LtvInspector } from "@libpdf/core";
 
 const expiry = new LtvInspector(pdf).archivalTimestampExpiry();
 const margin = 365 * 24 * 60 * 60 * 1000;
@@ -398,17 +398,15 @@ signDocument().catch(console.error);
 
 ## Verify a Signature
 
-A verifier checks a signed file against a trust policy, the way a signer produces one. `PinnedKeyVerifier` trusts a fixed set of certificates: it returns the first signature whose key matches one of them, with the bytes that signature covers.
+`PinnedKeyVerifier` trusts a fixed set of certificates: it returns the first signature whose key matches one of them, with the bytes that signature covers.
 
 ```ts
-import { PinnedKeyVerifier } from "@cloudraker/libpdf";
+import { PinnedKeyVerifier } from "@libpdf/core";
 
 const verifier = new PinnedKeyVerifier([certificateDer]);
 const verified = await verifier.verify(bytes);
 
 if (verified) {
-  console.log(verified.fieldName);
-
   // Read the signed state, not the full file: an incremental update
   // appended after signing is outside the revision.
   const signed = await PDF.load(verified.revision);

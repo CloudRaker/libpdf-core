@@ -6,13 +6,14 @@
 
 import { PDF } from "#src/api/pdf";
 import { DSSBuilder } from "#src/signatures/ltv/dss-builder";
-import { LtvInspector } from "#src/signatures/ltv/inspector";
 import { CryptoKeySigner } from "#src/signatures/signers/crypto-key";
 import type { RevocationProvider, TimestampAuthority } from "#src/signatures/types";
 import { loadFixture } from "#src/test-utils";
 import { Integer, OctetString, Utf8String } from "asn1js";
 import * as pkijs from "pkijs";
 import { describe, expect, it } from "vitest";
+
+import { LtvInspector } from "./inspector";
 
 const OID_SHA256 = "2.16.840.1.101.3.4.2.1";
 const OID_TST_INFO = "1.2.840.113549.1.9.16.1.4";

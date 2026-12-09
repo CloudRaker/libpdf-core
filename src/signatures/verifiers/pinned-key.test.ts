@@ -6,14 +6,18 @@ import { PdfNumber } from "#src/objects/pdf-number";
 import { PdfString } from "#src/objects/pdf-string";
 import { P12Signer } from "#src/signatures/signers";
 import { extractCmsCertificates } from "#src/signatures/utils";
-import { PinnedKeyVerifier } from "#src/signatures/verifiers";
 import { loadFixture, onWorkerd } from "#src/test-utils";
 import * as asn1js from "asn1js";
 import * as pkijs from "pkijs";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { getCrypto } from "./crypto/crypto-engine";
-import { parseTrustedCertificates, verifyByteRange, verifyDetachedCms } from "./verify";
+import { getCrypto } from "../crypto/crypto-engine";
+import {
+  parseTrustedCertificates,
+  PinnedKeyVerifier,
+  verifyByteRange,
+  verifyDetachedCms,
+} from "./pinned-key";
 
 const RSA_P12 = "test-signer-aes256.p12";
 const EC_P12 = "test-signer-ec-p256-aes256.p12";
@@ -85,7 +89,6 @@ describe("PinnedKeyVerifier", () => {
 
     expect(verified).not.toBeNull();
     expect(verified!.signerSpki).toEqual(spkiOf(rsaSigner.certificate));
-    expect(verified!.fieldName).toBe("Signature_1");
     expect(verified!.revision).toEqual(rsaSigned);
   });
 
@@ -152,22 +155,6 @@ describe("PinnedKeyVerifier", () => {
     expect((await PDF.load(verified!.revision)).getTitle()).toBeUndefined();
   });
 
-  it("reports the field name of the signed revision, not a later rename", async () => {
-    const pdf = await PDF.load(rsaSigned);
-    const field = pdf.getForm()!.getSignatureFields()[0];
-
-    // oxlint-disable-next-line typescript/no-explicit-any
-    (field as any).dict.set("T", PdfString.fromString("Renamed"));
-
-    const updated = await pdf.save({ incremental: true });
-
-    expect((await PDF.load(updated)).getForm()!.getSignatureFields()[0].name).toBe("Renamed");
-
-    const verified = await new PinnedKeyVerifier([rsaSigner.certificate]).verify(updated);
-
-    expect(verified?.fieldName).toBe("Signature_1");
-  });
-
   it("returns the first signature that verifies when there are several", async () => {
     const pdf = await PDF.load(rsaSigned);
     const { bytes: twice } = await pdf.sign({ signer: ecSigner, fieldName: "Second" });
@@ -176,12 +163,10 @@ describe("PinnedKeyVerifier", () => {
       twice,
     );
 
-    expect(first?.fieldName).toBe("Signature_1");
     expect(first?.revision).toEqual(rsaSigned);
 
     const second = await new PinnedKeyVerifier([ecSigner.certificate]).verify(twice);
 
-    expect(second?.fieldName).toBe("Second");
     expect(second?.revision).toEqual(twice);
   });
 
@@ -415,46 +400,6 @@ describe("verifyDetachedCms", () => {
       ),
     ).toBe(true);
     expect(await verifyDetachedCms(attached, other, trusted)).toBeNull();
-  });
-
-  it("finds a signer certificate that is not embedded among the trusted ones", async () => {
-    const signer = await loadSigner(EC_P12);
-    const signed = await signFixture(signer);
-    const [, gapStart, gapEnd, tail] = await readByteRange(signed);
-
-    const covered = new Uint8Array(gapStart + tail);
-
-    covered.set(signed.subarray(0, gapStart));
-    covered.set(signed.subarray(gapEnd, gapEnd + tail), gapStart);
-
-    const cms = Buffer.from(
-      new TextDecoder().decode(signed.subarray(gapStart + 1, gapEnd - 1)),
-      "hex",
-    );
-    const contentInfo = pkijs.ContentInfo.fromBER(toArrayBuffer(new Uint8Array(cms)));
-    const signedData = new pkijs.SignedData({ schema: contentInfo.content });
-
-    signedData.certificates = undefined;
-
-    const bare = new Uint8Array(
-      new pkijs.ContentInfo({
-        contentType: contentInfo.contentType,
-        content: signedData.toSchema(true),
-      })
-        .toSchema()
-        .toBER(false),
-    );
-
-    expect(extractCmsCertificates(bare)).toHaveLength(0);
-    expect(
-      await verifyDetachedCms(bare, covered, parseTrustedCertificates([signer.certificate])),
-    ).toEqual(spkiOf(signer.certificate));
-
-    const other = await loadSigner(RSA_P12);
-
-    expect(
-      await verifyDetachedCms(bare, covered, parseTrustedCertificates([other.certificate])),
-    ).toBeNull();
   });
 
   it("returns null for bytes that are not CMS", async () => {

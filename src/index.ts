@@ -125,7 +125,6 @@ export type {
   ValidationDataOptions,
   ValidationDataResult,
   VerifiedSignature,
-  Verifier,
 } from "./signatures";
 export {
   CertificateChainError,

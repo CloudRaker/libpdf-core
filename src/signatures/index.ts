@@ -68,7 +68,6 @@ export type {
   ValidationDataOptions,
   ValidationDataResult,
   VerifiedSignature,
-  Verifier,
 } from "./types";
 // Errors
 export {
