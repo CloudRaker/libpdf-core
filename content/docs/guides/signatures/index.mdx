@@ -300,6 +300,23 @@ existing signature.
   instance and reload from the last known-good bytes with `PDF.load()`.
 </Callout>
 
+### Renew the Archival Timestamp
+
+A document timestamp can be validated only while every certificate in its
+chain is valid. `getArchivalTimestampExpiry()` returns the earliest `notAfter`
+in the chain of the newest document timestamp, read from the timestamp token
+and the DSS. It returns `null` when the document has no document timestamp.
+Add a new timestamp before that date, with a margin of your choice:
+
+```ts
+const expiry = pdf.getArchivalTimestampExpiry();
+const margin = 365 * 24 * 60 * 60 * 1000;
+
+if (expiry && expiry.getTime() - margin < Date.now()) {
+  await pdf.addArchivalData({ timestampAuthority: tsa });
+}
+```
+
 ## Check Existing Signatures
 
 ```ts
