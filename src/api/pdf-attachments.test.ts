@@ -197,7 +197,7 @@ describe("PDF attachments", () => {
       });
 
       const savedBytes = await pdf.save();
-      const raw = new TextDecoder("latin1").decode(savedBytes);
+      const raw = new TextDecoder("windows-1252").decode(savedBytes);
 
       // "/" is escaped once as #2F; a double escape (#232F) is an invalid
       // MIME type and fails PDF/A-3 validation
