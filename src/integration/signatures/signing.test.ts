@@ -122,16 +122,21 @@ describe("signing integration", { timeout: NETWORK_TEST_TIMEOUT }, () => {
       expect(pdfStr).toContain("/ContactInfo (\\(y\\))");
     });
 
-    it("writes a PdfString reason with no change", async () => {
+    it("writes a PdfString text entry with no change", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);
       const signer = await loadTestSigner();
 
       // UTF-16BE with a byte order mark: the text "é".
       const reason = new PdfString(new Uint8Array([0xfe, 0xff, 0x00, 0xe9]), "hex");
-      const { bytes } = await pdf.sign({ signer, reason });
+      const location = new PdfString(new TextEncoder().encode("a\\b"), "literal");
+      const contactInfo = new PdfString(new TextEncoder().encode("c"), "hex");
+      const { bytes } = await pdf.sign({ signer, reason, location, contactInfo });
+      const text = new TextDecoder().decode(bytes);
 
-      expect(new TextDecoder().decode(bytes)).toContain("/Reason <FEFF00E9>");
+      expect(text).toContain("/Reason <FEFF00E9>");
+      expect(text).toContain("/Location (a\\\\b)");
+      expect(text).toContain("/ContactInfo <63>");
     });
 
     it("forwards signingTime into the CMS for adbe.pkcs7.detached", async () => {
