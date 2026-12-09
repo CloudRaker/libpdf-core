@@ -391,6 +391,10 @@ export class PDF {
     // Create registry from xref
     const registry = new ObjectRegistry(parsed.xref);
 
+    // A new object takes a number from the /Size of the trailer on, also when
+    // the last numbers below /Size have no cross-reference entry.
+    registry.ensureNextObjectNumber(parsed.trailer.getNumber("Size")?.value ?? 0);
+
     // Detect linearization by checking first object
     let isLinearized = false;
 
@@ -490,6 +494,10 @@ export class PDF {
 
     // Create new registry from xref
     const registry = new ObjectRegistry(parsed.xref);
+
+    // A new object takes a number from the /Size of the trailer on, also when
+    // the last numbers below /Size have no cross-reference entry.
+    registry.ensureNextObjectNumber(parsed.trailer.getNumber("Size")?.value ?? 0);
     registry.setResolver(ref => parsed.getObject(ref));
 
     // Detect linearization by checking first object

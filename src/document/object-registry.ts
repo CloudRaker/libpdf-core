@@ -56,6 +56,18 @@ export class ObjectRegistry {
   }
 
   /**
+   * Make the next new object take a number of at least `min`.
+   *
+   * Use it when the /Size of the trailer is above the highest object
+   * number that has a cross-reference entry.
+   */
+  ensureNextObjectNumber(min: number): void {
+    if (Number.isSafeInteger(min) && min > this._nextObjNum) {
+      this._nextObjNum = min;
+    }
+  }
+
+  /**
    * Set the resolver for fetching objects not yet in the registry.
    */
   setResolver(resolver: RefResolver): void {

@@ -8,6 +8,18 @@ import { describe, expect, it } from "vitest";
 import { ObjectRegistry } from "./object-registry";
 
 describe("ObjectRegistry", () => {
+  it("ensureNextObjectNumber only raises the next object number", () => {
+    const registry = new ObjectRegistry();
+
+    registry.ensureNextObjectNumber(10);
+    expect(registry.nextObjectNumber).toBe(10);
+
+    registry.ensureNextObjectNumber(4);
+    registry.ensureNextObjectNumber(Number.NaN);
+    expect(registry.nextObjectNumber).toBe(10);
+    expect(registry.register(PdfDict.of({})).objectNumber).toBe(10);
+  });
+
   describe("construction", () => {
     it("starts with nextObjectNumber = 1 when no xref", () => {
       const registry = new ObjectRegistry();
