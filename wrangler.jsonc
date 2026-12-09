@@ -1,0 +1,7 @@
+{
+  // Only here so @cloudflare/vitest-plugin can boot workerd for the tests. The library has no worker.
+  "name": "libpdf-test",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./fixtures", "binding": "FIXTURES" },
+}

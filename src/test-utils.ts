@@ -50,11 +50,32 @@ export type FixtureCategory =
  * ```
  */
 export async function loadFixture(category: FixtureCategory, filename: string) {
+  if (onWorkerd) {
+    return loadFixtureFromAssets(category, filename);
+  }
+
   const path = join(FIXTURES_PATH, category, filename);
 
   const buffer = await readFile(path);
 
   return new Uint8Array(buffer);
+}
+
+/** True inside the workerd test project, which has no host filesystem. */
+export const onWorkerd = globalThis.navigator?.userAgent === "Cloudflare-Workers";
+
+// workerd serves fixtures/ through the FIXTURES assets binding in wrangler.jsonc.
+async function loadFixtureFromAssets(category: FixtureCategory, filename: string) {
+  // A variable specifier keeps Vite from resolving this module under Node.
+  const specifier = "cloudflare:workers";
+  const { env } = await import(/* @vite-ignore */ specifier);
+  const response = await env.FIXTURES.fetch(`http://fixtures/${category}/${filename}`);
+
+  if (!response.ok) {
+    throw new Error(`Fixture not found: ${category}/${filename}`);
+  }
+
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 /**
@@ -66,6 +87,10 @@ export async function loadFixture(category: FixtureCategory, filename: string) {
  * @returns The file contents as Buffer
  */
 export async function loadFixtureBuffer(category: FixtureCategory, filename: string) {
+  if (onWorkerd) {
+    return Buffer.from(await loadFixtureFromAssets(category, filename));
+  }
+
   const path = join(FIXTURES_PATH, category, filename);
 
   return readFile(path);
@@ -233,6 +258,11 @@ export function getPdfVersion(bytes: Uint8Array) {
 export async function saveTestOutput(filename: string, data: Uint8Array): Promise<string> {
   const fullPath = join(TEST_OUTPUT_PATH, filename);
   const dir = join(fullPath, "..");
+
+  // Output is for manual inspection; workerd cannot write to the host.
+  if (onWorkerd) {
+    return fullPath;
+  }
 
   // Ensure directory exists
   await mkdir(dir, { recursive: true });
