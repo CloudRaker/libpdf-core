@@ -3,15 +3,34 @@
  * Based on PDFBox TestCMapParser.java
  */
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
+import { loadFixture } from "../../test-utils.ts";
 import { parseCMap } from "./parser.ts";
 
+const FIXTURE_NAMES = [
+  "CMapTest",
+  "CMapNoWhitespace",
+  "CMapMalformedbfrange1",
+  "CMapMalformedbfrange2",
+  "Identitybfrange",
+];
+const fixtures = new Map<string, Uint8Array>();
+
+beforeAll(async () => {
+  for (const name of FIXTURE_NAMES) {
+    fixtures.set(name, await loadFixture("cmap", name));
+  }
+});
+
 function loadCMapFixture(name: string): Uint8Array {
-  const path = join(process.cwd(), "fixtures", "cmap", name);
-  return new Uint8Array(readFileSync(path));
+  const data = fixtures.get(name);
+
+  if (!data) {
+    throw new Error(`CMap fixture not preloaded: ${name}`);
+  }
+
+  return data.slice();
 }
 
 describe("CMap Parser", () => {

@@ -107,6 +107,7 @@ export { PermissionDeniedError, SecurityError } from "./security/errors";
 export type {
   ArchivalDataOptions,
   ArchivalDataResult,
+  DefaultRevocationProviderOptions,
   DigestAlgorithm,
   HttpTimestampAuthorityOptions,
   KeyType,
@@ -127,6 +128,7 @@ export type {
 export {
   CertificateChainError,
   CryptoKeySigner,
+  DefaultRevocationProvider,
   GoogleKmsSigner,
   HttpTimestampAuthority,
   KmsSignerError,

@@ -87,7 +87,8 @@ export class HttpTimestampAuthority implements TimestampAuthority {
     this.url = url;
     this.headers = options.headers ?? {};
     this.timeout = options.timeout ?? 30000;
-    this.fetchFn = options.fetch ?? globalThis.fetch;
+    // workerd throws "Illegal invocation" when fetch runs with a `this` other than the global.
+    this.fetchFn = (options.fetch ?? globalThis.fetch).bind(globalThis);
   }
 
   /**

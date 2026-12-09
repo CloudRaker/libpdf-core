@@ -61,7 +61,8 @@ export class DefaultRevocationProvider implements RevocationProvider {
 
   constructor(options: DefaultRevocationProviderOptions = {}) {
     this.timeout = options.timeout ?? 15000;
-    this.fetchFn = options.fetch ?? globalThis.fetch;
+    // workerd throws "Illegal invocation" when fetch runs with a `this` other than the global.
+    this.fetchFn = (options.fetch ?? globalThis.fetch).bind(globalThis);
   }
 
   /**
