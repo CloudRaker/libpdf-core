@@ -10,7 +10,6 @@ import { loadFixture } from "../test-utils";
 import { buildCertificateChain } from "./aia";
 import { DefaultRevocationProvider } from "./revocation";
 import { HttpTimestampAuthority } from "./timestamp";
-import type { FetchFn } from "./utils";
 
 function workerdFetch() {
   const urls: string[] = [];
@@ -23,7 +22,7 @@ function workerdFetch() {
     return Promise.resolve(new Response(null, { status: 503 }));
   };
 
-  return { fetch: fetch as FetchFn, urls };
+  return { fetch: fetch as typeof globalThis.fetch, urls };
 }
 
 const realCert = (name: string) => loadFixture("certificates", `real/${name}`);

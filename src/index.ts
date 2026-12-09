@@ -109,7 +109,6 @@ export type {
   ArchivalDataResult,
   DefaultRevocationProviderOptions,
   DigestAlgorithm,
-  FetchFn,
   HttpTimestampAuthorityOptions,
   KeyType,
   PAdESLevel,

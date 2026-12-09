@@ -17,7 +17,6 @@ import {
   extractOcspResponderCerts,
 } from "#src/signatures/revocation.ts";
 import { CertificateChainError, type RevocationProvider } from "#src/signatures/types.ts";
-import { type FetchFn, receiverlessFetch } from "#src/signatures/utils.ts";
 import { fromBER } from "asn1js";
 import * as pkijs from "pkijs";
 
@@ -74,7 +73,7 @@ export interface LtvGathererOptions {
   gatherTimestampLtv?: boolean;
 
   /** Custom fetch implementation for testing */
-  fetch?: FetchFn;
+  fetch?: typeof globalThis.fetch;
 }
 
 /**
@@ -99,7 +98,7 @@ export class LtvDataGatherer {
   private readonly revocationProvider: RevocationProvider;
   private readonly timeout: number;
   private readonly gatherTimestampLtv: boolean;
-  private readonly fetchFn: FetchFn;
+  private readonly fetchFn: typeof globalThis.fetch;
 
   /** Cache for revocation data (keyed by cert hash) */
   private readonly ocspCache = new Map<string, Uint8Array | null>();
@@ -109,7 +108,7 @@ export class LtvDataGatherer {
     this.revocationProvider = options.revocationProvider ?? new DefaultRevocationProvider();
     this.timeout = options.timeout ?? 10000;
     this.gatherTimestampLtv = options.gatherTimestampLtv ?? true;
-    this.fetchFn = receiverlessFetch(options.fetch);
+    this.fetchFn = options.fetch ?? globalThis.fetch;
   }
 
   /**

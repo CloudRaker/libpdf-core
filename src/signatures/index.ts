@@ -76,5 +76,4 @@ export {
   extractCmsCertificates,
   extractTimestampCertificates,
   extractTimestampFromCms,
-  type FetchFn,
 } from "./utils";

@@ -13,7 +13,6 @@ import * as pkijs from "pkijs";
 
 import { OID_AD_CA_ISSUERS, OID_AUTHORITY_INFO_ACCESS } from "./oids";
 import { CertificateChainError } from "./types";
-import { type FetchFn, receiverlessFetch } from "./utils";
 
 /**
  * Options for AIA chain builder.
@@ -35,7 +34,7 @@ export interface AiaChainBuilderOptions {
   /**
    * Custom fetch implementation.
    */
-  fetch?: FetchFn;
+  fetch?: typeof globalThis.fetch;
 }
 
 /**
@@ -62,7 +61,7 @@ export async function buildCertificateChain(
 ): Promise<Uint8Array[]> {
   const maxChainLength = options.maxChainLength ?? 10;
   const timeout = options.timeout ?? 15000;
-  const fetchFn = receiverlessFetch(options.fetch);
+  const fetchFn = options.fetch ?? globalThis.fetch;
 
   // Start with existing chain or empty
   const chain: Uint8Array[] = [...(options.existingChain ?? [])];
@@ -245,7 +244,7 @@ function getCaIssuersUrl(cert: pkijs.Certificate): string | null {
  */
 async function fetchCertificate(
   url: string,
-  fetchFn: FetchFn,
+  fetchFn: typeof globalThis.fetch,
   timeout: number,
 ): Promise<Uint8Array> {
   const controller = new AbortController();

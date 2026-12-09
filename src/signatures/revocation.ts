@@ -21,7 +21,6 @@ import {
 } from "./oids";
 import type { RevocationProvider } from "./types";
 import { RevocationError } from "./types";
-import { type FetchFn, receiverlessFetch } from "./utils";
 
 /**
  * Options for DefaultRevocationProvider.
@@ -36,7 +35,7 @@ export interface DefaultRevocationProviderOptions {
   /**
    * Custom fetch implementation.
    */
-  fetch?: FetchFn;
+  fetch?: typeof globalThis.fetch;
 
   /**
    * Whether to fetch CRLs if OCSP fails or is unavailable.
@@ -58,11 +57,12 @@ export interface DefaultRevocationProviderOptions {
  */
 export class DefaultRevocationProvider implements RevocationProvider {
   private readonly timeout: number;
-  private readonly fetchFn: FetchFn;
+  private readonly fetchFn: typeof globalThis.fetch;
 
   constructor(options: DefaultRevocationProviderOptions = {}) {
     this.timeout = options.timeout ?? 15000;
-    this.fetchFn = receiverlessFetch(options.fetch);
+    // workerd throws "Illegal invocation" when fetch runs with a `this` other than the global.
+    this.fetchFn = (options.fetch ?? globalThis.fetch).bind(globalThis);
   }
 
   /**
