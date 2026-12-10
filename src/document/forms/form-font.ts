@@ -190,7 +190,7 @@ export class ExistingFont {
     const codes: number[] = [];
 
     for (const char of text) {
-      // biome-ignore lint/style/noNonNullAssertion: for-of yields non-empty strings
+      // for-of yields non-empty strings
       const codePoint = char.codePointAt(0)!;
 
       codes.push(encoding ? (encoding.getCode(codePoint) ?? 0) : codePoint & 0xff);
