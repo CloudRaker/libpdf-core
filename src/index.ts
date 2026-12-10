@@ -171,6 +171,22 @@ export { Standard14Font } from "./fonts/standard-14-font";
 export { PDFImage } from "./images/pdf-image";
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Text Extraction and Search
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Aliased: `TextLine` is already the drawing API's layout line.
+export type {
+  BoundingBox,
+  ExtractedChar,
+  ExtractTextOptions,
+  FindTextOptions,
+  PageText,
+  TextLine as ExtractedTextLine,
+  TextMatch,
+  TextSpan,
+} from "./text/types";
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Drawing API
 // ─────────────────────────────────────────────────────────────────────────────
 
