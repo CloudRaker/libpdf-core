@@ -1,6 +1,6 @@
 {
   "name": "@cloudraker/libpdf",
-  "version": "0.5.4",
+  "version": "1.0.0-rc.0",
   "description": "CloudRaker fork of LibPDF (@libpdf/core): a modern PDF library for TypeScript - parsing and generation",
   "keywords": [
     "digital-signature",
