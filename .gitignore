@@ -64,3 +64,6 @@ tmp/
 
 # private files and fixtures
 /private/
+
+# agent worktrees
+.claude/worktrees
