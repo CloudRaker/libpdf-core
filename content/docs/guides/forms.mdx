@@ -318,12 +318,13 @@ await writeFile("flattened-form.pdf", await pdf.save());
 
 ## Troubleshooting
 
-| Issue                 | Cause              | Solution                                   |
-| --------------------- | ------------------ | ------------------------------------------ |
-| Field not found       | Name mismatch      | Check exact field names with `getFields()` |
-| Value not visible     | Missing appearance | Ensure font is embedded                    |
-| Wrong font            | Default font used  | Embed and specify custom font              |
-| Checkbox won't toggle | Read-only field    | Check `isReadOnly()`                       |
+| Issue                                         | Cause                                    | Solution                                        |
+| --------------------------------------------- | ---------------------------------------- | ----------------------------------------------- |
+| Field not found                               | Name mismatch                            | Check exact field names with `getFields()`      |
+| Value not visible                             | Missing appearance                       | Ensure font is embedded                         |
+| Wrong font                                    | Default font used                        | Embed and specify custom font                   |
+| Checkbox won't toggle                         | Read-only field                          | Check `isReadOnly()`                            |
+| Viewer shows fields that `getFields()` misses | Widgets missing from `/AcroForm /Fields` | Call `pdf.repairForm()` before reading the form |
 
 ## Next Steps
 
