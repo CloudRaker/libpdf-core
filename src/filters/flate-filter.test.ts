@@ -1,4 +1,4 @@
-import pako from "pako";
+import { unzlibSync, zlibSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
 import { FlateFilter } from "./flate-filter";
@@ -9,7 +9,7 @@ describe("FlateFilter", () => {
   describe("decode", () => {
     it("decodes simple compressed data", async () => {
       const original = new TextEncoder().encode("Hello, World!");
-      const compressed = pako.deflate(original);
+      const compressed = zlibSync(original);
 
       const result = filter.decode(compressed);
 
@@ -18,7 +18,7 @@ describe("FlateFilter", () => {
 
     it("decodes repeated data (high compression)", async () => {
       const original = new TextEncoder().encode("AAAA".repeat(1000));
-      const compressed = pako.deflate(original);
+      const compressed = zlibSync(original);
 
       const result = filter.decode(compressed);
 
@@ -28,7 +28,7 @@ describe("FlateFilter", () => {
 
     it("decodes binary data", async () => {
       const original = new Uint8Array([0, 1, 127, 128, 254, 255]);
-      const compressed = pako.deflate(original);
+      const compressed = zlibSync(original);
 
       const result = filter.decode(compressed);
 
@@ -37,7 +37,7 @@ describe("FlateFilter", () => {
 
     it("decodes empty stream", async () => {
       const original = new Uint8Array(0);
-      const compressed = pako.deflate(original);
+      const compressed = zlibSync(original);
 
       const result = filter.decode(compressed);
 
@@ -50,7 +50,7 @@ describe("FlateFilter", () => {
       for (let i = 0; i < original.length; i++) {
         original[i] = i % 256;
       }
-      const compressed = pako.deflate(original);
+      const compressed = zlibSync(original);
 
       const result = filter.decode(compressed);
 
@@ -65,7 +65,7 @@ describe("FlateFilter", () => {
       const encoded = filter.encode(original);
 
       // Verify it's valid zlib by decoding
-      const decoded = pako.inflate(encoded);
+      const decoded = unzlibSync(encoded);
       expect(new TextDecoder().decode(decoded)).toBe("Hello, World!");
     });
 
@@ -152,49 +152,72 @@ describe("FlateFilter", () => {
 
     it("still handles well-formed streams normally", () => {
       const original = new TextEncoder().encode("Hello, World!");
-      const compressed = pako.deflate(original);
+      const compressed = zlibSync(original);
 
       const result = filter.decode(compressed);
 
       expect(new TextDecoder().decode(result)).toBe("Hello, World!");
     });
 
-    // pako emits output in 64 KiB chunks; recovery must return all of them
     const large = new Uint8Array(300_000).map((_, i) => (i * 31 + (i >> 8)) & 0xff);
 
-    it("recovers a sync-flush stream larger than one output chunk", () => {
-      const deflater = new pako.Deflate();
-      deflater.push(large, 2); // Z_SYNC_FLUSH: no final block, no checksum
+    it("recovers a sync-flush stream spanning several deflate blocks", () => {
+      // Non-final stored blocks, then the empty stored block a sync flush
+      // writes. fflate's own flush() does not produce this marker.
+      const bytes = [0x78, 0x01];
 
-      const chunks = (deflater as unknown as { chunks: Uint8Array[] }).chunks;
-      const compressed = new Uint8Array(chunks.flatMap(chunk => [...chunk]));
+      for (let offset = 0; offset < large.length; offset += 0xffff) {
+        const length = Math.min(0xffff, large.length - offset);
+        bytes.push(0, length & 0xff, length >> 8, ~length & 0xff, (~length >> 8) & 0xff);
+        bytes.push(...large.subarray(offset, offset + length));
+      }
 
-      expect(filter.decode(compressed)).toEqual(large);
+      bytes.push(0, 0x00, 0x00, 0xff, 0xff);
+
+      expect(filter.decode(new Uint8Array(bytes))).toEqual(large);
     });
 
     it("recovers everything when the Adler-32 checksum is missing", () => {
-      const compressed = pako.deflate(large);
+      const compressed = zlibSync(large);
 
       expect(filter.decode(compressed.subarray(0, compressed.length - 4))).toEqual(large);
     });
 
     it("recovers everything when the Adler-32 checksum is wrong", () => {
-      const compressed = pako.deflate(large);
+      const compressed = zlibSync(large);
       compressed[compressed.length - 1] ^= 0xff;
 
       expect(filter.decode(compressed)).toEqual(large);
     });
 
     it("recovers the leading part of a truncated stream", () => {
-      const compressed = pako.deflate(large);
+      const compressed = zlibSync(large);
       const result = filter.decode(compressed.subarray(0, Math.floor(compressed.length * 0.8)));
 
       expect(result.length).toBeGreaterThan(200_000);
       expect(result).toEqual(large.subarray(0, result.length));
     });
 
+    it("recovers the data before corruption part way through", () => {
+      const compressed = zlibSync(large);
+      const middle = Math.floor(compressed.length / 2);
+
+      for (let i = middle; i < middle + 50; i++) {
+        compressed[i] ^= 0x5a;
+      }
+
+      const result = filter.decode(compressed);
+      let intact = 0;
+
+      while (intact < result.length && result[intact] === large[intact]) {
+        intact++;
+      }
+
+      expect(intact).toBeGreaterThan(100_000);
+    });
+
     it("decodes raw deflate data behind a corrupt zlib header", () => {
-      const compressed = pako.deflate(large);
+      const compressed = zlibSync(large);
       compressed[0] = 0x00;
       compressed[1] = 0x00;
 
@@ -217,7 +240,7 @@ describe("FlateFilter", () => {
     // For now, just verify that params are passed through
     it("accepts params without predictor", async () => {
       const original = new TextEncoder().encode("Test");
-      const compressed = pako.deflate(original);
+      const compressed = zlibSync(original);
 
       // Empty params dict (would come from PDF)
       // For testing, we pass undefined
