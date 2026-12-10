@@ -288,8 +288,9 @@ const { bytes, warnings, signatureCount } = await pdf.addArchivalData({
 await writeFile("sealed.pdf", bytes);
 ```
 
-These methods refuse to run when the document cannot be saved incrementally
-(for example, linearized documents or documents recovered from corruption)
+These methods, and `sign()` on a document that already holds a signature,
+refuse to run when the document cannot be saved incrementally
+(for example, a document recovered from corruption)
 and throw a `SignatureError` instead — a full rewrite would invalidate every
 existing signature.
 

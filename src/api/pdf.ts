@@ -11,7 +11,7 @@ import type { AddAttachmentOptions, AttachmentInfo } from "#src/attachments/type
 import { hasChanges } from "#src/document/change-collector";
 import type { FlattenOptions } from "#src/document/forms/form-flattener";
 import { type FormRepairResult, repairAcroForm } from "#src/document/forms/form-repair";
-import { isLinearizationDict } from "#src/document/linearization";
+import { isLinearizedDocument } from "#src/document/linearization";
 import { ObjectCopier } from "#src/document/object-copier";
 import { ObjectRegistry } from "#src/document/object-registry";
 import {
@@ -33,7 +33,6 @@ import { serializeOperators } from "#src/drawing/serialize";
 import type { EmbeddedFont, EmbedFontOptions } from "#src/fonts/embedded-font";
 import { LIBRARY_NAME } from "#src/helpers/constants";
 import { formatPdfDate, parsePdfDate } from "#src/helpers/format";
-import { min } from "#src/helpers/math";
 import { resolvePageSize } from "#src/helpers/page-size";
 import { checkIncrementalSaveBlocker, type IncrementalSaveBlocker } from "#src/helpers/save-utils";
 import { isJpeg, parseJpegHeader } from "#src/images/jpeg";
@@ -412,23 +411,9 @@ export class PDF {
     // Create registry from xref
     const registry = new ObjectRegistry(parsed.xref, parsed.trailer);
 
-    // Detect linearization by checking first object
-    let isLinearized = false;
-
-    try {
-      // Find the first object (lowest object number)
-      const firstObjNum = min(parsed.xref.keys(), 0);
-
-      if (firstObjNum > 0) {
-        const firstObj = parsed.getObject(PdfRef.of(firstObjNum, 0));
-
-        if (firstObj instanceof PdfDict && isLinearizationDict(firstObj)) {
-          isLinearized = true;
-        }
-      }
-    } catch {
-      // Ignore errors during linearization detection
-    }
+    const isLinearized = isLinearizedDocument(parsed.xref, bytes.length, ref =>
+      parsed.getObject(ref),
+    );
 
     // Find original xref offset and detect format
     const xrefParser = new XRefParser(scanner);
@@ -514,22 +499,9 @@ export class PDF {
     const registry = new ObjectRegistry(parsed.xref, parsed.trailer);
     registry.setResolver(ref => parsed.getObject(ref));
 
-    // Detect linearization by checking first object
-    let isLinearized = false;
-
-    try {
-      const firstObjNum = min(parsed.xref.keys(), 0);
-
-      if (firstObjNum > 0) {
-        const firstObj = parsed.getObject(PdfRef.of(firstObjNum, 0));
-
-        if (firstObj instanceof PdfDict && isLinearizationDict(firstObj)) {
-          isLinearized = true;
-        }
-      }
-    } catch {
-      // Ignore errors during linearization detection
-    }
+    const isLinearized = isLinearizedDocument(parsed.xref, bytes.length, ref =>
+      parsed.getObject(ref),
+    );
 
     // Find xref offset and detect format
     const xrefParser = new XRefParser(scanner);
@@ -3294,7 +3266,6 @@ export class PDF {
 
     return checkIncrementalSaveBlocker({
       isNewlyCreated: this._isNewlyCreated,
-      isLinearized: this.isLinearized,
       recoveredViaBruteForce: this.recoveredViaBruteForce,
       encryptionChanged: pendingAction !== "none",
       encryptionAdded: pendingAction === "encrypt" && !this.isEncrypted,
