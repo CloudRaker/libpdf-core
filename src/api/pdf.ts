@@ -1041,21 +1041,14 @@ export class PDF {
       return this._infoDict;
     }
 
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    // Some writers put the dictionary in the trailer itself, not behind a reference
+    const existing = this.ctx.info.trailer.getDict("Info", ref => this.ctx.registry.resolve(ref));
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const existing = this.ctx.registry.getObject(infoRef);
-
-    if (existing instanceof PdfDict) {
+    if (existing) {
       this._infoDict = existing;
-
-      return existing;
     }
 
-    return undefined;
+    return existing;
   }
 
   private createInfoDict(infoDict: PdfDict): PdfDict {
@@ -1118,15 +1111,9 @@ export class PDF {
    * ```
    */
   getTitle(): string | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1161,15 +1148,9 @@ export class PDF {
    * @returns The author, or undefined if not set
    */
   getAuthor(): string | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1196,15 +1177,9 @@ export class PDF {
    * @returns The subject, or undefined if not set
    */
   getSubject(): string | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1231,15 +1206,9 @@ export class PDF {
    * @returns Array of keywords, or undefined if not set
    */
   getKeywords(): string[] | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1276,15 +1245,9 @@ export class PDF {
    * @returns The creator application, or undefined if not set
    */
   getCreator(): string | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1311,15 +1274,9 @@ export class PDF {
    * @returns The producer application, or undefined if not set
    */
   getProducer(): string | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1346,15 +1303,9 @@ export class PDF {
    * @returns The creation date, or undefined if not set or invalid
    */
   getCreationDate(): Date | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1387,15 +1338,9 @@ export class PDF {
    * @returns The modification date, or undefined if not set or invalid
    */
   getModificationDate(): Date | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1428,15 +1373,9 @@ export class PDF {
    * @returns The trapped status, or undefined if not set
    */
   getTrapped(): TrappedStatus | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -3335,7 +3274,16 @@ export class PDF {
     }
 
     // Get optional info reference
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    let infoRef = this.ctx.info.trailer.getRef("Info");
+
+    // The writer takes Info by reference: a dictionary held in the trailer
+    // itself becomes an object here, or the save would drop it
+    const inlineInfo = infoRef ? undefined : this.ctx.info.trailer.getDict("Info");
+
+    if (inlineInfo) {
+      infoRef = this.ctx.registry.register(inlineInfo);
+      this.ctx.info.trailer.set("Info", infoRef);
+    }
 
     // Handle encryption based on pending security state
     let encryptRef: PdfRef | undefined;
