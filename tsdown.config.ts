@@ -8,5 +8,5 @@ export default defineConfig({
   dts: true,
   sourcemap: true,
   // Keep dependencies external - consumers install their own
-  skipNodeModulesBundle: true,
+  deps: { neverBundle: true },
 });
