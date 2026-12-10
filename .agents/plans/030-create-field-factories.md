@@ -287,17 +287,19 @@ export function degrees(angle: number): Degrees {
 Supported symbols using ZapfDingbats:
 
 **Checkboxes:**
-| Symbol | ZapfDingbats Code | Appearance |
-|--------|-------------------|------------|
-| `"check"` (default) | `\x34` | ✓ |
-| `"cross"` | `\x38` | ✗ |
-| `"square"` | `\x6E` | ■ |
+
+| Symbol              | ZapfDingbats Code | Appearance |
+| ------------------- | ----------------- | ---------- |
+| `"check"` (default) | `\x34`            | ✓          |
+| `"cross"`           | `\x38`            | ✗          |
+| `"square"`          | `\x6E`            | ■          |
 
 **Radio buttons:**
-| Symbol | ZapfDingbats Code | Appearance |
-|--------|-------------------|------------|
-| `"circle"` (default) | `\x6C` | ● |
-| `"check"` | `\x34` | ✓ |
+
+| Symbol               | ZapfDingbats Code | Appearance |
+| -------------------- | ----------------- | ---------- |
+| `"circle"` (default) | `\x6C`            | ●          |
+| `"check"`            | `\x34`            | ✓          |
 
 ### Font Integration
 

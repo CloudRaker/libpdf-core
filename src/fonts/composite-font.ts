@@ -105,7 +105,7 @@ export class CompositeFont extends PdfFont {
   decode(bytes: Uint8Array): CharCode[] {
     const codes: CharCode[] = [];
 
-    for (let offset = 0; offset < bytes.length; ) {
+    for (let offset = 0; offset < bytes.length;) {
       const next = this.cmap.readCharCode(bytes, offset);
       codes.push(next);
       offset += next.length;

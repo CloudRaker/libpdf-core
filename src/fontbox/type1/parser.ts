@@ -186,14 +186,12 @@ class Type1Parser {
       // 0 1 255 {1 index exch /.notdef put } for
       // we have to check "readonly" and "def" too
       // as some fonts don't provide any dup-values
-      while (
-        !(
-          this.lexer.peekKind(TokenKind.NAME) &&
-          (this.lexer.peekToken()?.text === "dup" ||
-            this.lexer.peekToken()?.text === "readonly" ||
-            this.lexer.peekToken()?.text === "def")
-        )
-      ) {
+      while (!(
+        this.lexer.peekKind(TokenKind.NAME) &&
+        (this.lexer.peekToken()?.text === "dup" ||
+          this.lexer.peekToken()?.text === "readonly" ||
+          this.lexer.peekToken()?.text === "def")
+      )) {
         if (this.lexer.nextToken() === null) {
           throw new Error("Incomplete data while reading encoding of type 1 font");
         }
@@ -612,9 +610,9 @@ class Type1Parser {
     // some fonts have "2 index" here, others have "end noaccess put"
     // sometimes followed by "put". Either way, we just skip until
     // the /CharStrings dict is found
-    while (
-      !(this.lexer.peekKind(TokenKind.LITERAL) && this.lexer.peekToken()?.text === "CharStrings")
-    ) {
+    while (!(
+      this.lexer.peekKind(TokenKind.LITERAL) && this.lexer.peekToken()?.text === "CharStrings"
+    )) {
       if (this.lexer.nextToken() === null) {
         throw new Error("Missing 'CharStrings' dictionary in type 1 font");
       }

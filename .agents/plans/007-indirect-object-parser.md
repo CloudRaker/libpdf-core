@@ -105,32 +105,32 @@ interface StreamObject extends IndirectObject {
 class IndirectObjectParser {
   constructor(
     private scanner: Scanner,
-    private lengthResolver?: (ref: PdfRef) => number | null
-  )
+    private lengthResolver?: (ref: PdfRef) => number | null,
+  );
 
   /**
    * Parse indirect object at current position.
    * Returns the parsed object with its number and generation.
    */
-  parseObject(): IndirectObject
+  parseObject(): IndirectObject;
 
   /**
    * Parse object at given byte offset.
    */
-  parseObjectAt(offset: number): IndirectObject
+  parseObjectAt(offset: number): IndirectObject;
 
   /**
    * Parse object from an object stream.
    * @param streamObj - The object stream
    * @param index - Index of object within stream (0-based)
    */
-  parseFromObjectStream(streamObj: PdfStream, index: number): PdfObject
+  parseFromObjectStream(streamObj: PdfStream, index: number): PdfObject;
 
   /**
    * Read stream binary data.
    * Handles /Length resolution (direct or indirect reference).
    */
-  private readStreamData(dict: PdfDict): Uint8Array
+  private readStreamData(dict: PdfDict): Uint8Array;
 }
 ```
 

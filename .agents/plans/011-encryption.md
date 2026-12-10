@@ -9,8 +9,8 @@ This document specifies how @cloudraker/libpdf handles encrypted PDFs, including
 ### Opening an Encrypted PDF
 
 ```typescript
-import { DocumentParser } from "@cloudraker/libpdf/parser/document-parser";
 import { Scanner } from "@cloudraker/libpdf/io/scanner";
+import { DocumentParser } from "@cloudraker/libpdf/parser/document-parser";
 
 const scanner = new Scanner(pdfBytes);
 const parser = new DocumentParser(scanner);
@@ -382,9 +382,9 @@ src/security/
 No barrel files — import directly from each module:
 
 ```typescript
-import { createSecurityHandler } from "#src/security/security-factory";
 import { RC4Cipher } from "#src/security/ciphers/rc4";
 import { deriveKeyMD5 } from "#src/security/key-derivation/md5-based";
+import { createSecurityHandler } from "#src/security/security-factory";
 ```
 
 ### Integration Points
