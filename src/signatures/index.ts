@@ -25,6 +25,7 @@ export { type AiaChainBuilderOptions, buildCertificateChain } from "./aia";
 // LTV (Long-Term Validation) - DSS building and data gathering
 export {
   DSSBuilder,
+  LtvInspector,
   type LtvData,
   LtvDataGatherer,
   type LtvGathererOptions,
@@ -66,6 +67,7 @@ export type {
   TimestampResult,
   ValidationDataOptions,
   ValidationDataResult,
+  VerifiedSignature,
 } from "./types";
 // Errors
 export {
@@ -77,6 +79,8 @@ export {
   SignerError,
   TimestampError,
 } from "./types";
+// Verification
+export { PinnedKeyVerifier } from "./verifiers";
 // Utilities (for advanced use cases)
 export {
   extractCmsCertificates,

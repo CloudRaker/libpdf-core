@@ -8,6 +8,7 @@
  */
 
 export { DSSBuilder } from "./dss-builder";
+export { LtvInspector } from "./inspector";
 export type { LtvData, LtvGathererOptions, LtvWarning } from "./gatherer";
 export { LtvDataGatherer } from "./gatherer";
 export { computeSha1Hex, computeVriKey } from "./vri";

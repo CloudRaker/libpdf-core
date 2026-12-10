@@ -54,6 +54,22 @@ export type PAdESLevel = "B-B" | "B-T" | "B-LT" | "B-LTA";
  * }
  * ```
  */
+/**
+ * A signature that verified.
+ */
+export interface VerifiedSignature {
+  /** DER SubjectPublicKeyInfo of the certificate that signed. */
+  signerSpki: Uint8Array;
+
+  /**
+   * The bytes the signature covers: the document as of the signed revision.
+   *
+   * Read the document state from these bytes, not from the full file:
+   * incremental updates appended after signing are not part of them.
+   */
+  revision: Uint8Array;
+}
+
 export interface Signer {
   /** DER-encoded X.509 signing certificate */
   readonly certificate: Uint8Array;

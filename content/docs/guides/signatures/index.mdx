@@ -300,6 +300,25 @@ existing signature.
   instance and reload from the last known-good bytes with `PDF.load()`.
 </Callout>
 
+### Renew the Archival Timestamp
+
+A document timestamp can be validated only while every certificate in its
+chain is valid. `LtvInspector.archivalTimestampExpiry()` returns the earliest `notAfter`
+in the chain of the newest document timestamp, read from the timestamp token
+and the DSS. It returns `null` when the document has no document timestamp.
+Add a new timestamp before that date, with a margin of your choice:
+
+```ts
+import { LtvInspector } from "@libpdf/core";
+
+const expiry = new LtvInspector(pdf).archivalTimestampExpiry();
+const margin = 365 * 24 * 60 * 60 * 1000;
+
+if (expiry && expiry.getTime() - margin < Date.now()) {
+  await pdf.addArchivalData({ timestampAuthority: tsa });
+}
+```
+
 ## Check Existing Signatures
 
 ```ts
@@ -377,6 +396,25 @@ async function signDocument() {
 signDocument().catch(console.error);
 ```
 
+## Verify a Signature
+
+`PinnedKeyVerifier` trusts a fixed set of certificates: it returns the first signature whose key matches one of them, with the bytes that signature covers.
+
+```ts
+import { PinnedKeyVerifier } from "@libpdf/core";
+
+const verifier = new PinnedKeyVerifier([certificateDer]);
+const verified = await verifier.verify(bytes);
+
+if (verified) {
+  // Read the signed state, not the full file: an incremental update
+  // appended after signing is outside the revision.
+  const signed = await PDF.load(verified.revision);
+}
+```
+
+Trust is the pinned public key. Chains, revocation and timestamps are not checked. Signature checks use the runtime's WebCrypto: on Cloudflare Workers, RSA keys with a public exponent other than 3 or 65537 cannot be imported, so their signatures do not verify there.
+
 ## Troubleshooting
 
 | Issue                        | Cause                   | Solution                    |
@@ -396,7 +434,7 @@ signDocument().catch(console.error);
 
 ## Limitations
 
-- **Verification not implemented** - LibPDF can sign but not verify signatures
+- **Pinned-key verification only** - `PinnedKeyVerifier` does not build chains or check revocation or timestamps
 - **LTV requires network** - B-LT and B-LTA need access to OCSP/CRL servers
 - **Visible signatures not supported** - All signatures are invisible (no visual appearance on pages)
 

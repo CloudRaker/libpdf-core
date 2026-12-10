@@ -31,6 +31,52 @@ export async function hashData(data: Uint8Array, algorithm: DigestAlgorithm): Pr
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// DER Utilities
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Strip zero-padding from DER bytes.
+ *
+ * PDF signature /Contents values are padded with zeros to the placeholder size.
+ * Instead of blindly removing trailing zeros (which could be valid DER data),
+ * this reads the DER length prefix to find the actual content length.
+ *
+ * @param bytes - DER bytes, possibly followed by zero padding
+ * @returns The DER element without padding, or the input when the length cannot be read
+ */
+export function stripDerPadding(bytes: Uint8Array): Uint8Array {
+  if (bytes.length < 2) {
+    return bytes;
+  }
+
+  const lengthByte = bytes[1];
+
+  if (lengthByte < 128) {
+    const totalLength = 2 + lengthByte;
+
+    return bytes.subarray(0, Math.min(totalLength, bytes.length));
+  }
+
+  // Long form: low 7 bits tell how many bytes follow for the length
+  const numLengthBytes = lengthByte & 0x7f;
+
+  if (numLengthBytes === 0 || numLengthBytes > 4 || 2 + numLengthBytes > bytes.length) {
+    // Invalid or indefinite length - return as-is
+    return bytes;
+  }
+
+  let contentLength = 0;
+
+  for (let i = 0; i < numLengthBytes; i++) {
+    contentLength = contentLength * 256 + bytes[2 + i];
+  }
+
+  const totalLength = 2 + numLengthBytes + contentLength;
+
+  return bytes.subarray(0, Math.min(totalLength, bytes.length));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Timestamp Token Utilities
 // ─────────────────────────────────────────────────────────────────────────────
 

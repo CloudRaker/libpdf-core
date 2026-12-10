@@ -125,6 +125,7 @@ export type {
   TimestampResult,
   ValidationDataOptions,
   ValidationDataResult,
+  VerifiedSignature,
 } from "./signatures";
 export {
   CertificateChainError,
@@ -133,8 +134,10 @@ export {
   GoogleKmsSigner,
   HttpTimestampAuthority,
   KmsSignerError,
+  LtvInspector,
   P12Signer,
   PemSigner,
+  PinnedKeyVerifier,
   PlaceholderError,
   RevocationError,
   SignatureError,
