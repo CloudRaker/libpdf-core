@@ -44,9 +44,9 @@ This is not a line-by-line translation. We:
 Use existing `src/io/` utilities:
 
 ```typescript
-import { Scanner } from "#src/io/scanner";
 import { BinaryScanner } from "#src/io/binary-scanner"; // Extends Scanner with big-endian reads
 import { ByteWriter } from "#src/io/byte-writer";
+import { Scanner } from "#src/io/scanner";
 ```
 
 ### Key Differences from Java
@@ -149,8 +149,8 @@ src/
 ## Desired Usage
 
 ```typescript
-import { TTFParser, TTFSubsetter } from "#src/fontbox/ttf";
 import { CFFParser } from "#src/fontbox/cff";
+import { TTFParser, TTFSubsetter } from "#src/fontbox/ttf";
 import { Type1Parser } from "#src/fontbox/type1";
 
 // Parse TrueType font

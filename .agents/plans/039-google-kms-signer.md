@@ -446,8 +446,8 @@ When `sign(data, algorithm)` is called:
 2. Hash data locally using `@noble/hashes`:
 
    ```typescript
-   import { sha256 } from "@noble/hashes/sha256";
    import { sha384, sha512 } from "@noble/hashes/sha2";
+   import { sha256 } from "@noble/hashes/sha256";
 
    const digest =
      algorithm === "SHA-256" ? sha256(data) : algorithm === "SHA-384" ? sha384(data) : sha512(data);
@@ -612,9 +612,7 @@ describe("GoogleKmsSigner integration", () => {
   });
 
   it("signs a complete PDF", async () => {
-    const signer = await GoogleKmsSigner.create({
-      /* ... */
-    });
+    const signer = await GoogleKmsSigner.create({/* ... */});
     const pdf = await PDF.load(testPdfBytes);
     const { bytes } = await pdf.sign({ signer });
 

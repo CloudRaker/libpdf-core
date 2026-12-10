@@ -238,8 +238,8 @@ Bridge between PDF fonts and fontbox:
 ```typescript
 // src/fonts/base/font-program.ts
 
-import type { TrueTypeFont } from "#src/fontbox/ttf/truetype-font.ts";
 import type { CFFFont } from "#src/fontbox/cff/parser.ts";
+import type { TrueTypeFont } from "#src/fontbox/ttf/truetype-font.ts";
 import type { Type1Font } from "#src/fontbox/type1/font.ts";
 
 export type FontProgramType = "truetype" | "cff" | "type1";
@@ -305,8 +305,8 @@ Parse font programs from FontDescriptor:
 ```typescript
 // src/fonts/reading/embedded-parser.ts
 
-import { parseTTF } from "#src/fontbox/ttf/parser.ts";
 import { parseCFF } from "#src/fontbox/cff/parser.ts";
+import { parseTTF } from "#src/fontbox/ttf/parser.ts";
 import { parseType1 } from "#src/fontbox/type1/parser.ts";
 
 export function parseEmbeddedProgram(

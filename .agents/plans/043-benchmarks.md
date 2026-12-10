@@ -152,6 +152,7 @@ The `fixtures/benchmarks/` directory will be gitignored.
 ```typescript
 // benchmarks/loading.bench.ts
 import { bench, describe } from "vitest";
+
 import { PDF } from "../src";
 
 const smallPdf = await Bun.file("fixtures/basic/rot0.pdf").bytes();
@@ -169,10 +170,11 @@ describe("PDF Loading", () => {
 ```
 
 ```typescript
+import { PDFDocument } from "pdf-lib";
 // benchmarks/comparison.bench.ts
 import { bench, describe } from "vitest";
+
 import { PDF } from "../src";
-import { PDFDocument } from "pdf-lib";
 
 const pdfBytes = await Bun.file("fixtures/basic/sample.pdf").bytes();
 

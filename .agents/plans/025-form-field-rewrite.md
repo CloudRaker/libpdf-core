@@ -229,16 +229,19 @@ class AppearanceGenerator {
   constructor(
     private field: TerminalField,
     private acroForm: AcroForm,
-    private registry: ObjectRegistry
-  )
+    private registry: ObjectRegistry,
+  );
 
-  async generateAppearances(): Promise<void>
+  async generateAppearances(): Promise<void>;
 
-  private generateTextAppearance(widget: WidgetAnnotation): PdfStream
-  private generateCheckboxAppearance(widget: WidgetAnnotation): { on: PdfStream, off: PdfStream }
-  private generateRadioAppearance(widget: WidgetAnnotation): { selected: PdfStream, off: PdfStream }
-  private generateDropdownAppearance(widget: WidgetAnnotation): PdfStream
-  private generateListBoxAppearance(widget: WidgetAnnotation): PdfStream
+  private generateTextAppearance(widget: WidgetAnnotation): PdfStream;
+  private generateCheckboxAppearance(widget: WidgetAnnotation): { on: PdfStream; off: PdfStream };
+  private generateRadioAppearance(widget: WidgetAnnotation): {
+    selected: PdfStream;
+    off: PdfStream;
+  };
+  private generateDropdownAppearance(widget: WidgetAnnotation): PdfStream;
+  private generateListBoxAppearance(widget: WidgetAnnotation): PdfStream;
 }
 ```
 
@@ -450,7 +453,7 @@ UnknownField extends TerminalField
 
 ```typescript
 class FieldTree implements Iterable<FormField> {
-  constructor(private acroForm: AcroForm)
+  constructor(private acroForm: AcroForm);
 
   *[Symbol.iterator](): Generator<FormField> {
     // Breadth-first, cycle-safe iteration
@@ -507,20 +510,20 @@ class FormFlattener {
   constructor(
     private acroForm: AcroForm,
     private registry: ObjectRegistry,
-    private options: FlattenOptions
-  )
+    private options: FlattenOptions,
+  );
 
-  async flatten(): Promise<void>
+  async flatten(): Promise<void>;
 
-  private buildPageWidgetMap(): Map<PdfRef, WidgetAnnotation[]>
-  private scanAllPagesForWidgets(map: Map<PdfRef, WidgetAnnotation[]>): void
-  private isVisibleWidget(widget: WidgetAnnotation): boolean
-  private flattenWidgetOnPage(widget: WidgetAnnotation, page: PdfDict): void
-  private calculateTransformMatrix(widget: WidgetAnnotation, appearance: PdfStream): Matrix
-  private getTransformedAppearanceBBox(appearance: PdfStream): BoundingBox
-  private appendToPageContent(page: PdfDict, content: Uint8Array): void
-  private removeWidgetFromPage(widget: WidgetAnnotation, page: PdfDict): void
-  private cleanupForm(): void
+  private buildPageWidgetMap(): Map<PdfRef, WidgetAnnotation[]>;
+  private scanAllPagesForWidgets(map: Map<PdfRef, WidgetAnnotation[]>): void;
+  private isVisibleWidget(widget: WidgetAnnotation): boolean;
+  private flattenWidgetOnPage(widget: WidgetAnnotation, page: PdfDict): void;
+  private calculateTransformMatrix(widget: WidgetAnnotation, appearance: PdfStream): Matrix;
+  private getTransformedAppearanceBBox(appearance: PdfStream): BoundingBox;
+  private appendToPageContent(page: PdfDict, content: Uint8Array): void;
+  private removeWidgetFromPage(widget: WidgetAnnotation, page: PdfDict): void;
+  private cleanupForm(): void;
 }
 ```
 
