@@ -118,7 +118,9 @@ export class FlateFilter implements Filter {
     // The buffer being filled when decoding stopped is not passed to onData.
     // `strm` exists at runtime but is not in pako's type definitions.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const strm = (inf as any).strm;
+    const { strm } = inf as unknown as {
+      strm: { output: Uint8Array; next_out: number; total_out: number };
+    };
 
     const pending = strm.total_out - chunks.reduce((sum, chunk) => sum + chunk.length, 0);
 
