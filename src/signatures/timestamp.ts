@@ -19,9 +19,20 @@ import {
 import * as pkijs from "pkijs";
 
 import { getCrypto } from "./crypto/crypto-engine";
-import { OID_DATA, OID_SHA256, OID_SHA384, OID_SHA512, OID_TST_INFO } from "./oids";
+import {
+  OID_DATA,
+  OID_MESSAGE_DIGEST,
+  OID_ML_DSA_44,
+  OID_ML_DSA_65,
+  OID_ML_DSA_87,
+  OID_SHA256,
+  OID_SHA384,
+  OID_SHA512,
+  OID_TST_INFO,
+} from "./oids";
 import type { DigestAlgorithm, TimestampAuthority } from "./types";
 import { TimestampError } from "./types";
+import { hashData } from "./utils";
 
 /**
  * Get the OID for a digest algorithm.
@@ -37,6 +48,75 @@ function getDigestAlgorithmOid(algorithm: DigestAlgorithm): string {
   }
 }
 
+const DIGEST_ALGORITHMS: Record<string, DigestAlgorithm> = {
+  [OID_SHA256]: "SHA-256",
+  [OID_SHA384]: "SHA-384",
+  [OID_SHA512]: "SHA-512",
+};
+
+type MlDsaParameterSet = "ml_dsa44" | "ml_dsa65" | "ml_dsa87";
+
+const ML_DSA_PARAMETER_SETS: Record<string, MlDsaParameterSet | undefined> = {
+  [OID_ML_DSA_44]: "ml_dsa44",
+  [OID_ML_DSA_65]: "ml_dsa65",
+  [OID_ML_DSA_87]: "ml_dsa87",
+};
+
+/**
+ * Verify an ML-DSA SignerInfo over `tstInfo` (RFC 9882), which pkijs cannot do.
+ * The noble implementation is loaded only when such a token shows up.
+ */
+async function verifyMlDsa(
+  signedData: pkijs.SignedData,
+  tstInfo: ArrayBuffer,
+  parameterSet: MlDsaParameterSet,
+): Promise<boolean> {
+  const signerInfo = signedData.signerInfos[0];
+  const { sid, signedAttrs } = signerInfo;
+  const certificate = signedData.certificates?.find(
+    (c): c is pkijs.Certificate =>
+      c instanceof pkijs.Certificate &&
+      sid instanceof pkijs.IssuerAndSerialNumber &&
+      c.issuer.isEqual(sid.issuer) &&
+      c.serialNumber.isEqual(sid.serialNumber),
+  );
+
+  if (!certificate) {
+    throw new Error("its signing certificate is not in the token");
+  }
+
+  const digestAlgorithm = DIGEST_ALGORITHMS[signerInfo.digestAlgorithm.algorithmId];
+
+  if (!signedAttrs || !digestAlgorithm) {
+    throw new Error("no signed attributes with a supported digest");
+  }
+
+  const spki = certificate.subjectPublicKeyInfo;
+  const messageDigest = signedAttrs.attributes.find(a => a.type === OID_MESSAGE_DIGEST)?.values[0];
+
+  if (
+    spki.algorithm.algorithmId !== signerInfo.signatureAlgorithm.algorithmId ||
+    !(messageDigest instanceof OctetString) ||
+    bytesToHex(messageDigest.valueBlock.valueHexView) !==
+      bytesToHex(await hashData(new Uint8Array(tstInfo), digestAlgorithm))
+  ) {
+    return false;
+  }
+
+  // The signature covers the signed attributes as a DER SET, not with their [0] IMPLICIT tag.
+  const toBeSigned = new Uint8Array(signedAttrs.encodedValue).slice();
+
+  toBeSigned[0] = 0x31;
+
+  const mlDsa = (await import("@noble/post-quantum/ml-dsa.js"))[parameterSet];
+
+  return mlDsa.verify(
+    signerInfo.signature.valueBlock.valueHexView,
+    toBeSigned,
+    spki.subjectPublicKey.valueBlock.valueHexView,
+  );
+}
+
 /**
  * Check that a timestamp token answers the request that was sent.
  *
@@ -44,8 +124,8 @@ function getDigestAlgorithmOid(algorithm: DigestAlgorithm): string {
  * must equal `digest` under `algorithm`, and its signature must verify with a
  * certificate embedded in the token (RFC 3161, section 2.4.2). The certificate
  * chain is not checked: this catches a wrong or damaged token, it does not
- * decide whether the TSA is trusted. A signature algorithm that pkijs does not
- * know, such as ML-DSA, is not verified; the imprint is still compared.
+ * decide whether the TSA is trusted. ML-DSA signatures are verified too; a
+ * signature algorithm that cannot be verified fails the check.
  *
  * @throws {TimestampError} if the token fails any of these checks
  */
@@ -55,7 +135,7 @@ export async function assertWellFormedTimestampToken(
   algorithm: DigestAlgorithm,
 ): Promise<void> {
   let imprint: pkijs.MessageImprint;
-  let verified = true;
+  let verified: boolean;
 
   try {
     const contentInfo = pkijs.ContentInfo.fromBER(toArrayBuffer(token));
@@ -70,17 +150,21 @@ export async function assertWellFormedTimestampToken(
 
     imprint = pkijs.TSTInfo.fromBER(tstInfo).messageImprint;
 
-    const engine = getCrypto();
     const signatureOid = signedData.signerInfos[0]?.signatureAlgorithm.algorithmId ?? "";
+    const mlDsa = ML_DSA_PARAMETER_SETS[signatureOid];
 
-    // Post-quantum TSAs (ML-DSA) are out of pkijs's reach; their profiles
-    // carry their own checks, so only the imprint is checked for them.
-    if ("name" in engine.getAlgorithmByOID(signatureOid)) {
+    if (mlDsa) {
+      verified = await verifyMlDsa(signedData, tstInfo, mlDsa);
+    } else {
       // pkijs checks a TSTInfo payload against the timestamped data itself,
       // which is not at hand here (only its digest is). Verify the signature
       // over the TSTInfo as detached content; the imprint is compared below.
+      // pkijs throws on an algorithm it does not know.
       signedData.encapContentInfo = new pkijs.EncapsulatedContentInfo({ eContentType: OID_DATA });
-      verified = await signedData.verify({ signer: 0, data: tstInfo, checkChain: false }, engine);
+      verified = await signedData.verify(
+        { signer: 0, data: tstInfo, checkChain: false },
+        getCrypto(),
+      );
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

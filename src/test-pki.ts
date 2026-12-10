@@ -10,6 +10,7 @@ import { toArrayBuffer } from "#src/helpers/buffer";
 import {
   OID_CONTENT_TYPE,
   OID_MESSAGE_DIGEST,
+  OID_ML_DSA_65,
   OID_SHA256,
   OID_SIGNED_DATA,
   OID_SIGNING_CERTIFICATE_V2,
@@ -20,6 +21,7 @@ import type {
   RevocationProvider,
   TimestampAuthority,
 } from "#src/signatures/types";
+import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import {
   BitString,
   Constructed,
@@ -287,6 +289,46 @@ export function fakeTimestampAuthority(
           hashedMessage: new OctetString({ valueHex: toArrayBuffer(digest) }),
         }),
       }),
+  };
+}
+
+/**
+ * A TimestampAuthority whose tokens are signed with ML-DSA-65, like a
+ * post-quantum TSA. Its self-signed certificate carries the ML-DSA key; the
+ * certificate's own signature is not valid, which a token check ignores.
+ */
+export async function fakeMlDsaTimestampAuthority(): Promise<TimestampAuthority> {
+  const { secretKey, publicKey } = ml_dsa65.keygen();
+  const tsa = await issueCertificate("ML-DSA TSA", { timeStamping: true });
+
+  tsa.cert.subjectPublicKeyInfo = new pkijs.PublicKeyInfo({
+    algorithm: new pkijs.AlgorithmIdentifier({ algorithmId: OID_ML_DSA_65 }),
+    subjectPublicKey: new BitString({ valueHex: toArrayBuffer(publicKey) }),
+  });
+  tsa.cert = pkijs.Certificate.fromBER(tsa.cert.toSchema(true).toBER(false));
+  tsa.der = new Uint8Array(tsa.cert.toSchema().toBER(false));
+
+  const ecdsaTsa = fakeTimestampAuthority(tsa);
+
+  return {
+    async timestamp(digest, algorithm) {
+      const contentInfo = pkijs.ContentInfo.fromBER(
+        toArrayBuffer(await ecdsaTsa.timestamp(digest, algorithm)),
+      );
+      const signedData = new pkijs.SignedData({ schema: contentInfo.content });
+      const signerInfo = signedData.signerInfos[0];
+      // Re-sign the signed attributes, as a DER SET, with the ML-DSA key.
+      const toBeSigned = new Uint8Array(signerInfo.signedAttrs?.encodedValue ?? []).slice();
+
+      toBeSigned[0] = 0x31;
+      signerInfo.signatureAlgorithm = new pkijs.AlgorithmIdentifier({ algorithmId: OID_ML_DSA_65 });
+      signerInfo.signature = new OctetString({
+        valueHex: toArrayBuffer(ml_dsa65.sign(toBeSigned, secretKey)),
+      });
+      contentInfo.content = signedData.toSchema(true);
+
+      return new Uint8Array(contentInfo.toSchema().toBER(false));
+    },
   };
 }
 
