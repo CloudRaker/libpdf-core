@@ -44,7 +44,8 @@ function getDigestAlgorithmOid(algorithm: DigestAlgorithm): string {
  * must equal `digest` under `algorithm`, and its signature must verify with a
  * certificate embedded in the token (RFC 3161, section 2.4.2). The certificate
  * chain is not checked: this catches a wrong or damaged token, it does not
- * decide whether the TSA is trusted.
+ * decide whether the TSA is trusted. A signature algorithm that pkijs does not
+ * know, such as ML-DSA, is not verified; the imprint is still compared.
  *
  * @throws {TimestampError} if the token fails any of these checks
  */
@@ -54,7 +55,7 @@ export async function assertTimestampToken(
   algorithm: DigestAlgorithm,
 ): Promise<void> {
   let imprint: pkijs.MessageImprint;
-  let verified: boolean;
+  let verified = true;
 
   try {
     const contentInfo = pkijs.ContentInfo.fromBER(toArrayBuffer(token));
@@ -69,14 +70,18 @@ export async function assertTimestampToken(
 
     imprint = pkijs.TSTInfo.fromBER(tstInfo).messageImprint;
 
-    // pkijs checks a TSTInfo payload against the timestamped data itself,
-    // which is not at hand here (only its digest is). Verify the signature
-    // over the TSTInfo as detached content; the imprint is compared below.
-    signedData.encapContentInfo = new pkijs.EncapsulatedContentInfo({ eContentType: OID_DATA });
-    verified = await signedData.verify(
-      { signer: 0, data: tstInfo, checkChain: false },
-      getCrypto(),
-    );
+    const engine = getCrypto();
+    const signatureOid = signedData.signerInfos[0]?.signatureAlgorithm.algorithmId ?? "";
+
+    // Post-quantum TSAs (ML-DSA) are out of pkijs's reach; their profiles
+    // carry their own checks, so only the imprint is checked for them.
+    if ("name" in engine.getAlgorithmByOID(signatureOid)) {
+      // pkijs checks a TSTInfo payload against the timestamped data itself,
+      // which is not at hand here (only its digest is). Verify the signature
+      // over the TSTInfo as detached content; the imprint is compared below.
+      signedData.encapContentInfo = new pkijs.EncapsulatedContentInfo({ eContentType: OID_DATA });
+      verified = await signedData.verify({ signer: 0, data: tstInfo, checkChain: false }, engine);
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 

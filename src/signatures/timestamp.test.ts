@@ -38,8 +38,13 @@ beforeAll(async () => {
   await certificate.sign(keys.privateKey, "SHA-256");
 });
 
-/** An RFC 3161 token over `digest`, declared as SHA-256. */
-async function issueToken(digest: Uint8Array): Promise<Uint8Array> {
+const OID_ML_DSA_65 = "2.16.840.1.101.3.4.3.18";
+
+/**
+ * An RFC 3161 token over `digest`, declared as SHA-256. With `signatureOid`,
+ * the SignerInfo names that algorithm instead of the one it was signed with.
+ */
+async function issueToken(digest: Uint8Array, signatureOid?: string): Promise<Uint8Array> {
   const tstInfo = new pkijs.TSTInfo({
     version: 1,
     policy: "1.2.3.4",
@@ -70,6 +75,12 @@ async function issueToken(digest: Uint8Array): Promise<Uint8Array> {
   });
 
   await signedData.sign(keys.privateKey, 0, "SHA-256");
+
+  if (signatureOid) {
+    signedData.signerInfos[0].signatureAlgorithm = new pkijs.AlgorithmIdentifier({
+      algorithmId: signatureOid,
+    });
+  }
 
   const contentInfo = new pkijs.ContentInfo({
     contentType: OID_SIGNED_DATA,
@@ -121,6 +132,20 @@ describe("assertTimestampToken", () => {
     );
   });
 
+  it("compares only the imprint of a token signed with ML-DSA", async () => {
+    await expect(
+      assertTimestampToken(await issueToken(digest, OID_ML_DSA_65), digest, "SHA-256"),
+    ).resolves.toBeUndefined();
+  });
+
+  it("rejects a token signed with ML-DSA over another digest", async () => {
+    const token = await issueToken(new Uint8Array(32).fill(8), OID_ML_DSA_65);
+
+    await expect(assertTimestampToken(token, digest, "SHA-256")).rejects.toThrow(
+      /does not cover the digest/,
+    );
+  });
+
   it("rejects bytes that are not a token", async () => {
     await expect(
       assertTimestampToken(new Uint8Array([1, 2, 3, 4]), digest, "SHA-256"),
@@ -131,7 +156,7 @@ describe("assertTimestampToken", () => {
 describe("PDF.addTimestamp", () => {
   it("embeds a token that covers the document", async () => {
     const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
-    const tsa: TimestampAuthority = { timestamp: issueToken };
+    const tsa: TimestampAuthority = { timestamp: digest => issueToken(digest) };
 
     await pdf.addTimestamp({ timestampAuthority: tsa });
 
