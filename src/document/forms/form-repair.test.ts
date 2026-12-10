@@ -161,15 +161,41 @@ describe("PDF.repairForm", () => {
     expect(form?.acroForm().getFields()).toContain(insured);
   });
 
-  it("drops a stale off-page widget from /Fields", async () => {
+  /** The conformant form with an extra off-page widget `name` in /Fields. */
+  async function withOffPageWidget(name: string, onPage = false): Promise<PDF> {
     const pdf = await PDF.load(await conformantForm());
-    const stale = mergedTextWidget("ghost", 0);
+    const stale = mergedTextWidget(name, 0);
     stale.set("Rect", rect(-500, -500));
-    const fields = acroFormOf(pdf).getArray("Fields", ref => pdf.getObject(ref));
-    fields?.push(pdf.register(stale));
+
+    if (onPage) {
+      stale.set("P", pdf.getPage(0)!.ref);
+    }
+
+    acroFormOf(pdf)
+      .getArray("Fields", ref => pdf.getObject(ref))
+      ?.push(pdf.register(stale));
+
+    return pdf;
+  }
+
+  it("drops an off-page widget that duplicates a rendered field's name", async () => {
+    const pdf = await withOffPageWidget(NAMES[1]);
 
     expect(pdf.repairForm()).toEqual({ attached: 0, stamped: 0, pruned: 1 });
     expect(pdf.getForm()?.getFieldNames()).toEqual([...NAMES, "agree"]);
+  });
+
+  it("keeps an unrendered field with a name of its own", async () => {
+    const pdf = await withOffPageWidget("document_id");
+
+    expect(pdf.repairForm()).toEqual({ attached: 0, stamped: 0, pruned: 0 });
+    expect(pdf.getForm()?.getFieldNames()).toEqual([...NAMES, "agree", "document_id"]);
+  });
+
+  it("keeps a duplicate whose /P names a page that does not list it", async () => {
+    const pdf = await withOffPageWidget(NAMES[1], true);
+
+    expect(pdf.repairForm()).toEqual({ attached: 0, stamped: 0, pruned: 0 });
   });
 
   it("terminates on a /Parent cycle", async () => {

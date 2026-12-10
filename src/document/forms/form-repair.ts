@@ -22,7 +22,7 @@ export interface FormRepairResult {
   attached: number;
   /** Widget annotations given the /P page back-reference they lacked. */
   stamped: number;
-  /** /Fields entries removed: widgets no page renders, without /Kids. */
+  /** /Fields entries removed: off-page duplicates of a rendered field, by name. */
   pruned: number;
 }
 
@@ -52,10 +52,14 @@ export function repairAcroForm(
   }
 
   const { widgets, stamped } = indexRenderedWidgets(pageRefs, registry);
-  const rendered = new Set(widgets.map(w => w.ref));
+  const rendered = {
+    refs: new Set(widgets.map(w => w.ref)),
+    names: new Set(widgets.map(w => qualifiedName(w.dict, registry))),
+    pages: new Set(pageRefs),
+  };
 
   let fields = acroForm.getArray("Fields", resolve);
-  const pruned = fields ? pruneDeadWidgets(fields, rendered, registry) : 0;
+  const pruned = fields ? pruneDuplicateWidgets(fields, rendered, registry) : 0;
   const known = fields ? reachableFromFields(fields, registry) : new Set<PdfRef>();
 
   let attached = 0;
@@ -125,12 +129,14 @@ function indexRenderedWidgets(
 }
 
 /**
- * Drop /Fields roots that are bare widgets no page renders. Such a root is
- * typically a stale copy of a rendered widget and collides with it by name.
+ * Drop /Fields roots that are stale off-page copies of a rendered field: bare
+ * widgets no page renders, whose /P names no page, with the fully qualified
+ * name of a rendered widget. Any other unrendered field (a hidden data field,
+ * a widget a page forgot to list) holds data and stays.
  */
-function pruneDeadWidgets(
+function pruneDuplicateWidgets(
   fields: PdfArray,
-  rendered: Set<PdfRef>,
+  rendered: { refs: Set<PdfRef>; names: Set<string>; pages: Set<PdfRef> },
   registry: ObjectRegistry,
 ): number {
   const resolve = registry.resolve.bind(registry);
@@ -139,16 +145,23 @@ function pruneDeadWidgets(
   for (let i = fields.length - 1; i >= 0; i--) {
     const item = fields.at(i);
 
-    if (!(item instanceof PdfRef) || rendered.has(item)) {
+    if (!(item instanceof PdfRef) || rendered.refs.has(item)) {
       continue;
     }
 
     const dict = resolve(item);
 
+    if (!(dict instanceof PdfDict)) {
+      continue;
+    }
+
+    const page = dict.getRef("P");
+
     if (
-      dict instanceof PdfDict &&
       dict.getName("Subtype", resolve)?.value === "Widget" &&
-      !dict.has("Kids")
+      !dict.has("Kids") &&
+      !(page && rendered.pages.has(page)) &&
+      rendered.names.has(qualifiedName(dict, registry))
     ) {
       fields.remove(i);
       pruned++;
@@ -156,6 +169,30 @@ function pruneDeadWidgets(
   }
 
   return pruned;
+}
+
+/** The /T of a field and its /Parent chain, joined with dots (§12.7.3.2). */
+function qualifiedName(dict: PdfDict, registry: ObjectRegistry): string {
+  const parts: string[] = [];
+  const seen = new Set<PdfDict>();
+  let current: PdfDict | undefined = dict;
+
+  while (current && !seen.has(current)) {
+    seen.add(current);
+
+    const name = current.getString("T")?.asString();
+
+    if (name) {
+      parts.unshift(name);
+    }
+
+    const parent = current.getRef("Parent");
+    const resolved: unknown = parent ? registry.resolve(parent) : undefined;
+
+    current = resolved instanceof PdfDict ? resolved : undefined;
+  }
+
+  return parts.join(".");
 }
 
 function reachableFromFields(fields: PdfArray, registry: ObjectRegistry): Set<PdfRef> {

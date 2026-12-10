@@ -361,7 +361,7 @@ Repair a form whose field tree misses widgets the pages show. Some generators li
 The repair:
 
 - sets the missing `/P` page reference on every widget a page shows (`stamped`)
-- removes `/Fields` entries that are widgets no page shows and have no `/Kids` (`pruned`)
+- removes `/Fields` entries that are off-page copies of a shown field (`pruned`): widgets without `/Kids` that no page shows, whose `/P` names no page, and whose full name is that of a shown widget. Other fields no page shows, such as hidden data fields, stay.
 - adds to `/Fields` the top-level field of every shown widget it does not reach (`attached`)
 
 It runs only when you call it. Loading, reading, filling, flattening and saving leave a broken form as loaded. A document without an AcroForm is left alone, and a second call returns zeros. A form already returned by `getForm()` is refreshed, and fields it held keep their instance.
