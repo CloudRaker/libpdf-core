@@ -5,9 +5,10 @@
  */
 
 import { PDF } from "#src/api/pdf";
+import { PdfString } from "#src/objects/pdf-string";
 import { DSSBuilder } from "#src/signatures/ltv/dss-builder";
 import { CryptoKeySigner } from "#src/signatures/signers/crypto-key";
-import type { RevocationProvider, TimestampAuthority } from "#src/signatures/types";
+import type { RevocationProvider } from "#src/signatures/types";
 import { createTsaChain, fakeTimestampAuthority, issueCertificate } from "#src/test-pki";
 import { loadFixture } from "#src/test-utils";
 import { describe, expect, it } from "vitest";
@@ -64,9 +65,18 @@ describe("LtvInspector.archivalTimestampExpiry", () => {
 
   it("returns null when the timestamp token cannot be read", async () => {
     const pdf = await loadBasic();
-    const garbage: TimestampAuthority = { timestamp: async () => new Uint8Array([1, 2, 3, 4]) };
+    const chain = await createTsaChain("Acme", {
+      root: "2045-01-01T00:00:00Z",
+      ca: "2033-06-01T00:00:00Z",
+      tsa: "2036-01-01T00:00:00Z",
+    });
 
-    await pdf.addTimestamp({ timestampAuthority: garbage });
+    await pdf.addTimestamp({ timestampAuthority: fakeTimestampAuthority(chain.tsa, [chain.tsa]) });
+
+    // addTimestamp rejects an unreadable token, so corrupt it afterwards.
+    for (const field of pdf.getForm()?.getSignatureFields() ?? []) {
+      field.getSignatureDict()?.set("Contents", PdfString.fromBytes(new Uint8Array([1, 2, 3, 4])));
+    }
 
     expect(new LtvInspector(pdf).archivalTimestampExpiry()).toBeNull();
   });
