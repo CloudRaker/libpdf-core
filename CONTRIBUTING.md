@@ -8,7 +8,7 @@ Thanks for your interest in contributing to LibPDF! This document covers how to 
 
    ```bash
    git clone https://github.com/CloudRaker/libpdf-core.git
-   cd core
+   cd libpdf-core
    ```
 
 2. **Install dependencies**

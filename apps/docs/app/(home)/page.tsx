@@ -123,15 +123,15 @@ function InstallBlock() {
           <div className="group flex items-center gap-3 pl-5 pr-3 py-3 rounded-lg bg-background border border-border font-mono text-sm">
             <Terminal className="w-4 h-4 text-muted-foreground" />
             <span className="text-muted-foreground select-none">$</span>
-            <code>npm install @cloudraker/libpdf</code>
-            <CopyButton text="npm install @cloudraker/libpdf" />
+            <code>npm install @libpdf/core</code>
+            <CopyButton text="npm install @libpdf/core" />
           </div>
           <span className="text-muted-foreground hidden md:block">or</span>
           <div className="group flex items-center gap-3 pl-5 pr-3 py-3 rounded-lg bg-background border border-border font-mono text-sm">
             <Terminal className="w-4 h-4 text-muted-foreground" />
             <span className="text-muted-foreground select-none">$</span>
-            <code>bun add @cloudraker/libpdf</code>
-            <CopyButton text="bun add @cloudraker/libpdf" />
+            <code>bun add @libpdf/core</code>
+            <CopyButton text="bun add @libpdf/core" />
           </div>
         </div>
       </div>
@@ -216,7 +216,7 @@ function Features() {
   );
 }
 
-const exampleCode = `import { PDF, P12Signer } from '@cloudraker/libpdf';
+const exampleCode = `import { PDF, P12Signer } from '@libpdf/core';
 
 // Load an encrypted PDF
 const pdf = await PDF.load(bytes, { password: 'secret' });
