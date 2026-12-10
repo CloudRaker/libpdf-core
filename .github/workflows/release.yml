@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "v*"
+  # Retry for a version whose tag already exists: runs on the chosen branch
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -11,18 +13,12 @@ permissions:
 
 jobs:
   release:
-    name: Release & Publish
+    name: Release & Stage
     runs-on: ubuntu-latest
     environment: npm
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -42,19 +38,39 @@ jobs:
       - name: Build
         run: bun run build
 
-      - name: Determine dist-tag
-        id: dist-tag
+      - name: Read version and dist-tag
+        id: version
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          if [[ "$VERSION" == *"alpha"* ]]; then
-            echo "tag=alpha" >> $GITHUB_OUTPUT
-          elif [[ "$VERSION" == *"beta"* ]]; then
-            echo "tag=beta" >> $GITHUB_OUTPUT
-          elif [[ "$VERSION" == *"rc"* ]]; then
-            echo "tag=rc" >> $GITHUB_OUTPUT
-          else
-            echo "tag=latest" >> $GITHUB_OUTPUT
+          VERSION="$(node -p "require('./package.json').version")"
+
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $VERSION" >&2
+            exit 1
           fi
 
-      - name: Publish to npm
-        run: npm publish --provenance --access public --tag ${{ steps.dist-tag.outputs.tag }}
+          if [[ "$VERSION" == *"alpha"* ]]; then
+            TAG=alpha
+          elif [[ "$VERSION" == *"beta"* ]]; then
+            TAG=beta
+          elif [[ "$VERSION" == *"rc"* ]]; then
+            TAG=rc
+          else
+            TAG=latest
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      # The npm trusted publisher of this package allows staging only. A
+      # maintainer then approves the staged version with 2FA:
+      #   npm stage list @cloudraker/libpdf
+      #   npm stage approve <stage-id>
+      - name: Stage on npm
+        run: npm stage publish --provenance --access public --tag ${{ steps.version.outputs.tag }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          prerelease: ${{ steps.version.outputs.tag != 'latest' }}
