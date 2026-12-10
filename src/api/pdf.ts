@@ -69,7 +69,7 @@ import type {
 import type { FindTextOptions, PageText, TextMatch } from "#src/text/types";
 import { writeComplete, writeIncremental } from "#src/writer/pdf-writer";
 import { randomBytes } from "@noble/ciphers/utils.js";
-import { deflate } from "pako";
+import { zlibSync } from "fflate";
 
 import { PDFAttachments } from "./pdf-attachments";
 import { PDFCatalog } from "./pdf-catalog";
@@ -2230,7 +2230,7 @@ export class PDF {
     const { info, pixels, alpha } = data;
 
     // Compress pixel data with FlateDecode
-    const compressedPixels = deflate(pixels);
+    const compressedPixels = zlibSync(pixels);
 
     // Build XObject dictionary
     const dictEntries: Record<string, PdfObject> = {
@@ -2245,7 +2245,7 @@ export class PDF {
 
     // If there's alpha, create a soft mask
     if (alpha) {
-      const compressedAlpha = deflate(alpha);
+      const compressedAlpha = zlibSync(alpha);
 
       const smaskStream = PdfStream.fromDict(
         {

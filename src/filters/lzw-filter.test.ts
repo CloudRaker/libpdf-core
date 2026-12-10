@@ -1,6 +1,66 @@
+import { PdfDict } from "#src/objects/pdf-dict";
+import { PdfNumber } from "#src/objects/pdf-number";
+import { loadFixtureBuffer } from "#src/test-utils";
 import { describe, expect, it } from "vitest";
 
+import { FilterPipeline } from "./filter-pipeline";
 import { LZWFilter } from "./lzw-filter";
+
+/** Reference encoder: MSB-first codes, no table reset (stops adding at 4096). */
+function lzwEncode(data: Uint8Array, earlyChange: number): Uint8Array {
+  const table = new Map<string, number>();
+  const bits: number[] = [];
+  let nextCode = 258;
+  let width = 9;
+
+  const emit = (code: number) => {
+    for (let bit = width - 1; bit >= 0; bit--) {
+      bits.push((code >> bit) & 1);
+    }
+  };
+
+  emit(256);
+
+  let current = "";
+
+  for (const byte of data) {
+    const candidate = `${current},${byte}`;
+
+    if (current === "" || table.has(candidate)) {
+      current = candidate;
+      continue;
+    }
+
+    emit(current.lastIndexOf(",") === 0 ? Number(current.slice(1)) : table.get(current)!);
+
+    if (nextCode < 4096) {
+      table.set(candidate, nextCode++);
+
+      if (width < 12 && nextCode + earlyChange > 1 << width) {
+        width++;
+      }
+    }
+
+    current = `,${byte}`;
+  }
+
+  if (current !== "") {
+    emit(current.lastIndexOf(",") === 0 ? Number(current.slice(1)) : table.get(current)!);
+  }
+
+  emit(257);
+
+  const out = new Uint8Array(Math.ceil(bits.length / 8));
+
+  bits.forEach((bit, i) => {
+    out[i >> 3] |= bit << (7 - (i & 7));
+  });
+
+  return out;
+}
+
+// Varied enough to fill the table past every code-width boundary
+const sample = new Uint8Array(40_000).map((_, i) => (i * i + (i >> 3)) % 251);
 
 describe("LZWFilter", () => {
   const filter = new LZWFilter();
@@ -52,6 +112,52 @@ describe("LZWFilter", () => {
 
       // Should decode to at least one byte
       expect(result.length).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  describe("code width transitions", () => {
+    it("decodes past 9, 10 and 11-bit codes with the default EarlyChange", () => {
+      expect(filter.decode(lzwEncode(sample, 1))).toEqual(sample);
+    });
+
+    it("decodes past 9, 10 and 11-bit codes with EarlyChange 0", () => {
+      const params = PdfDict.of({ EarlyChange: PdfNumber.of(0) });
+
+      expect(filter.decode(lzwEncode(sample, 0), params)).toEqual(sample);
+    });
+
+    it("decodes the LZW content streams of PDFBOX-3785", async () => {
+      const bytes = await loadFixtureBuffer("malformed", "pdfbox/PDFBOX-3785.pdf");
+      const text = bytes.toString("latin1");
+      const filters = [{ name: "ASCII85Decode" }, { name: "LZWDecode" }];
+      const decoded: string[] = [];
+
+      for (
+        let at = text.indexOf("/LZWDecode");
+        at !== -1;
+        at = text.indexOf("/LZWDecode", at + 1)
+      ) {
+        const keyword = text.indexOf("stream", at);
+        const start = keyword + 6 + (text[keyword + 6] === "\r" ? 2 : 1);
+        const end = text.indexOf("endstream", start);
+
+        const content = FilterPipeline.decode(bytes.subarray(start, end), filters);
+
+        decoded.push(Buffer.from(content).toString("latin1"));
+      }
+
+      expect(decoded.length).toBeGreaterThan(0);
+      expect(decoded[0]).toContain("(orkplace)Tj");
+      expect(decoded.every(content => content.length > 0)).toBe(true);
+    });
+  });
+
+  describe("corrupt data", () => {
+    it("returns what was decoded before an invalid code", () => {
+      // Clear, 'A', then code 300, which is not in the table yet
+      const compressed = new Uint8Array([0x80, 0x10, 0x65, 0x80]);
+
+      expect(filter.decode(compressed)).toEqual(new Uint8Array([65]));
     });
   });
 

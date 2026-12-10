@@ -6,7 +6,7 @@
  * to be converted to PDF soft masks.
  */
 
-import { inflate } from "pako";
+import { unzlibSync } from "fflate";
 
 /**
  * Information extracted from a PNG image.
@@ -109,8 +109,7 @@ export function parsePng(bytes: Uint8Array): PngData {
   // Concatenate IDAT chunks
   const compressedData = concatenateChunks(idatChunks);
 
-  // Decompress with pako
-  const rawData = inflate(compressedData);
+  const rawData = unzlibSync(compressedData);
 
   // Unfilter and extract pixel data
   const { pixels, alpha } = unfilterAndExtract(rawData, info, palette, transparency);

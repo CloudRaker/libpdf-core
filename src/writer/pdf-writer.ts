@@ -65,8 +65,8 @@ export interface WriteOptions {
    * Minimum stream size in bytes to attempt compression (default: 512).
    *
    * Streams smaller than this threshold are written uncompressed.
-   * Deflate initialization has a fixed cost (~0.023ms for pako's 64KB
-   * hash table) that dominates for small payloads, and tiny streams
+   * Deflate initialization has a fixed cost (hash table setup) that
+   * dominates for small payloads, and tiny streams
    * rarely achieve meaningful compression.
    *
    * Set to 0 to compress all streams regardless of size.
