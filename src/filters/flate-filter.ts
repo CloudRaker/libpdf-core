@@ -5,6 +5,8 @@ import { Inflate, Unzlib, unzlibSync, zlibSync } from "fflate";
 import type { Filter } from "./filter";
 import { applyPredictor } from "./predictor";
 
+const RECOVERY_SLICE = 16_384;
+
 /**
  * FlateDecode filter - zlib/deflate compression.
  *
@@ -84,7 +86,11 @@ export class FlateFilter implements Filter {
     const stream = raw ? new Inflate(onData) : new Unzlib(onData);
 
     try {
-      stream.push(data, false);
+      // fflate calls onData only after a push returns, so an error would
+      // drop everything decoded in that push. Slices limit the loss.
+      for (let offset = 0; offset < data.length; offset += RECOVERY_SLICE) {
+        stream.push(data.subarray(offset, offset + RECOVERY_SLICE), false);
+      }
     } catch {
       // Keep whatever was produced
     }

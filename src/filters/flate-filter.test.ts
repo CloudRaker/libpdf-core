@@ -161,20 +161,35 @@ describe("FlateFilter", () => {
 
     const large = new Uint8Array(300_000).map((_, i) => (i * 31 + (i >> 8)) & 0xff);
 
-    it("recovers a sync-flush stream spanning several deflate blocks", () => {
-      // Non-final stored blocks, then the empty stored block a sync flush
-      // writes. fflate's own flush() does not produce this marker.
+    // Non-final stored blocks: zlib header, then LEN/NLEN and raw bytes each
+    const storedBlocks = (data: Uint8Array): number[] => {
       const bytes = [0x78, 0x01];
 
-      for (let offset = 0; offset < large.length; offset += 0xffff) {
-        const length = Math.min(0xffff, large.length - offset);
+      for (let offset = 0; offset < data.length; offset += 0xffff) {
+        const length = Math.min(0xffff, data.length - offset);
         bytes.push(0, length & 0xff, length >> 8, ~length & 0xff, (~length >> 8) & 0xff);
-        bytes.push(...large.subarray(offset, offset + length));
+        bytes.push(...data.subarray(offset, offset + length));
       }
 
-      bytes.push(0, 0x00, 0x00, 0xff, 0xff);
+      return bytes;
+    };
+
+    it("recovers a sync-flush stream spanning several deflate blocks", () => {
+      // End with the empty stored block a sync flush writes. fflate's own
+      // flush() does not produce this marker.
+      const bytes = [...storedBlocks(large), 0, 0x00, 0x00, 0xff, 0xff];
 
       expect(filter.decode(new Uint8Array(bytes))).toEqual(large);
+    });
+
+    it("recovers the blocks before an invalid block type", () => {
+      // 0x06: BFINAL 0, BTYPE 3, which is reserved and makes the decoder throw
+      const bytes = [...storedBlocks(large), 0x06, 0xaa, 0xbb];
+
+      const result = filter.decode(new Uint8Array(bytes));
+
+      expect(result.length).toBeGreaterThan(250_000);
+      expect(result).toEqual(large.subarray(0, result.length));
     });
 
     it("recovers everything when the Adler-32 checksum is missing", () => {
