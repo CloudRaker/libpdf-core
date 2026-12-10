@@ -2,15 +2,16 @@
  * Linearization detection and handling.
  *
  * Linearized PDFs are optimized for byte-serving (show first page
- * before downloading entire file). They have specific structural
- * requirements that are incompatible with incremental saves.
- *
- * When a linearized PDF is modified, we must perform a full save
- * (which strips the linearization).
+ * before downloading entire file). An incremental update appended to one
+ * is valid: readers then ignore the linearization, since the file length
+ * no longer matches /L. A full save writes the file without it.
  */
 
-import type { PdfDict } from "#src/objects/pdf-dict";
+import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfNumber } from "#src/objects/pdf-number";
+import type { PdfObject } from "#src/objects/pdf-object";
+import { PdfRef } from "#src/objects/pdf-ref";
+import type { XRefEntry } from "#src/parser/xref-parser";
 
 /**
  * Linearization dictionary parameters.
@@ -56,6 +57,46 @@ export function isLinearizationDict(dict: PdfDict): boolean {
   const linearized = dict.getNumber("Linearized");
 
   return linearized !== undefined && linearized.value === 1;
+}
+
+/**
+ * Check if a file is linearized: the object at the lowest offset is a
+ * linearization dictionary whose /L equals the file length.
+ *
+ * An incremental update makes the file longer than /L, and it then no longer
+ * counts as linearized (PDF 1.7, Annex F.2).
+ */
+export function isLinearizedDocument(
+  xref: Map<number, XRefEntry>,
+  fileLength: number,
+  getObject: (ref: PdfRef) => PdfObject | null | undefined,
+): boolean {
+  let first: PdfRef | undefined;
+  let firstOffset = Number.POSITIVE_INFINITY;
+
+  // The linearization dictionary comes first in the file, but rarely has the lowest number
+  for (const [objectNumber, entry] of xref) {
+    if (entry.type === "uncompressed" && entry.offset < firstOffset) {
+      first = PdfRef.of(objectNumber, entry.generation);
+      firstOffset = entry.offset;
+    }
+  }
+
+  if (!first) {
+    return false;
+  }
+
+  try {
+    const dict = getObject(first);
+
+    return (
+      dict instanceof PdfDict &&
+      isLinearizationDict(dict) &&
+      dict.getNumber("L")?.value === fileLength
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**

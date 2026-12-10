@@ -9,7 +9,6 @@
  */
 export type IncrementalSaveBlocker =
   | "newly-created"
-  | "linearized"
   | "brute-force-recovery"
   | "encryption-changed"
   | "encryption-added"
@@ -22,7 +21,6 @@ export type IncrementalSaveBlocker =
  */
 export function checkIncrementalSaveBlocker(context: {
   isNewlyCreated: boolean;
-  isLinearized: boolean;
   recoveredViaBruteForce: boolean;
   encryptionChanged: boolean;
   encryptionAdded: boolean;
@@ -31,10 +29,6 @@ export function checkIncrementalSaveBlocker(context: {
   // Newly created documents have no original bytes to append to
   if (context.isNewlyCreated) {
     return "newly-created";
-  }
-
-  if (context.isLinearized) {
-    return "linearized";
   }
 
   if (context.recoveredViaBruteForce) {

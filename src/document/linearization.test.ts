@@ -96,7 +96,6 @@ describe("checkIncrementalSaveBlocker", () => {
   it("returns null when incremental save is possible", () => {
     const blocker = checkIncrementalSaveBlocker({
       isNewlyCreated: false,
-      isLinearized: false,
       recoveredViaBruteForce: false,
       encryptionChanged: false,
       encryptionAdded: false,
@@ -109,7 +108,6 @@ describe("checkIncrementalSaveBlocker", () => {
   it("returns 'newly-created' for newly created PDFs", () => {
     const blocker = checkIncrementalSaveBlocker({
       isNewlyCreated: true,
-      isLinearized: false,
       recoveredViaBruteForce: false,
       encryptionChanged: false,
       encryptionAdded: false,
@@ -119,23 +117,9 @@ describe("checkIncrementalSaveBlocker", () => {
     expect(blocker).toBe("newly-created");
   });
 
-  it("returns 'linearized' for linearized PDFs", () => {
-    const blocker = checkIncrementalSaveBlocker({
-      isNewlyCreated: false,
-      isLinearized: true,
-      recoveredViaBruteForce: false,
-      encryptionChanged: false,
-      encryptionAdded: false,
-      encryptionRemoved: false,
-    });
-
-    expect(blocker).toBe("linearized");
-  });
-
   it("returns 'brute-force-recovery' for recovered PDFs", () => {
     const blocker = checkIncrementalSaveBlocker({
       isNewlyCreated: false,
-      isLinearized: false,
       recoveredViaBruteForce: true,
       encryptionChanged: false,
       encryptionAdded: false,
@@ -148,7 +132,6 @@ describe("checkIncrementalSaveBlocker", () => {
   it("returns 'encryption-added' when encryption was added", () => {
     const blocker = checkIncrementalSaveBlocker({
       isNewlyCreated: false,
-      isLinearized: false,
       recoveredViaBruteForce: false,
       encryptionChanged: false,
       encryptionAdded: true,
@@ -161,7 +144,6 @@ describe("checkIncrementalSaveBlocker", () => {
   it("returns 'encryption-removed' when encryption was removed", () => {
     const blocker = checkIncrementalSaveBlocker({
       isNewlyCreated: false,
-      isLinearized: false,
       recoveredViaBruteForce: false,
       encryptionChanged: false,
       encryptionAdded: false,
@@ -174,7 +156,6 @@ describe("checkIncrementalSaveBlocker", () => {
   it("returns 'encryption-changed' when encryption params changed", () => {
     const blocker = checkIncrementalSaveBlocker({
       isNewlyCreated: false,
-      isLinearized: false,
       recoveredViaBruteForce: false,
       encryptionChanged: true,
       encryptionAdded: false,
@@ -187,7 +168,6 @@ describe("checkIncrementalSaveBlocker", () => {
   it("prioritizes newly-created over other blockers", () => {
     const blocker = checkIncrementalSaveBlocker({
       isNewlyCreated: true,
-      isLinearized: true,
       recoveredViaBruteForce: true,
       encryptionChanged: true,
       encryptionAdded: false,

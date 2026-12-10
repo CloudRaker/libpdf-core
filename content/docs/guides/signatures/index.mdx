@@ -288,8 +288,9 @@ const { bytes, warnings, signatureCount } = await pdf.addArchivalData({
 await writeFile("sealed.pdf", bytes);
 ```
 
-These methods refuse to run when the document cannot be saved incrementally
-(for example, linearized documents or documents recovered from corruption)
+These methods, and `sign()` on a document that already holds a signature,
+refuse to run when the document cannot be saved incrementally
+(for example, a document recovered from corruption)
 and throw a `SignatureError` instead — a full rewrite would invalidate every
 existing signature.
 
@@ -309,7 +310,7 @@ and the DSS. It returns `null` when the document has no document timestamp.
 Add a new timestamp before that date, with a margin of your choice:
 
 ```ts
-import { LtvInspector } from "@libpdf/core";
+import { LtvInspector } from "@cloudraker/libpdf";
 
 const expiry = new LtvInspector(pdf).archivalTimestampExpiry();
 const margin = 365 * 24 * 60 * 60 * 1000;
@@ -401,7 +402,7 @@ signDocument().catch(console.error);
 `PinnedKeyVerifier` trusts a fixed set of certificates: it returns the first signature whose key matches one of them, with the bytes that signature covers.
 
 ```ts
-import { PinnedKeyVerifier } from "@libpdf/core";
+import { PinnedKeyVerifier } from "@cloudraker/libpdf";
 
 const verifier = new PinnedKeyVerifier([certificateDer]);
 const verified = await verifier.verify(bytes);

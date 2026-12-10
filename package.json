@@ -74,11 +74,11 @@
     "@noble/ciphers": "^2.5.0",
     "@noble/hashes": "^2.5.0",
     "@noble/post-quantum": "^0.8.0",
-    "@scure/base": "^2.2.0",
-    "asn1js": "^3.0.10",
+    "@scure/base": "^2.5.1",
+    "asn1js": "^4.1.0",
     "fflate": "^0.8.4",
     "lru-cache": "^11.5.4",
-    "pkijs": "^3.4.0"
+    "pkijs": "^4.0.1"
   },
   "devDependencies": {
     "@cantoo/pdf-lib": "^2.9.1",
@@ -110,6 +110,6 @@
     }
   },
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   }
 }

@@ -141,6 +141,16 @@ export class PDFSignature {
       warnings.push(mdpWarning);
     }
 
+    // A full rewrite moves every byte and would break the signatures already there
+    if (
+      this.pdf
+        .getForm()
+        ?.getSignatureFields()
+        .some(field => field.isSigned())
+    ) {
+      this.ensureIncrementalSave("sign()");
+    }
+
     // Get first page reference (for widget annotation placement)
     const firstPageRef = this.pdf.context.pages.getPage(0);
 
