@@ -35,7 +35,7 @@ import {
   patchContents,
 } from "#src/signatures/placeholder";
 import { DefaultRevocationProvider } from "#src/signatures/revocation";
-import { assertTimestampToken } from "#src/signatures/timestamp";
+import { assertWellFormedTimestampToken } from "#src/signatures/timestamp";
 import {
   type ArchivalDataOptions,
   type ArchivalDataResult,
@@ -221,7 +221,7 @@ export class PDFSignature {
         resolved.digestAlgorithm,
       );
 
-      await assertTimestampToken(timestampToken, signatureHash, resolved.digestAlgorithm);
+      await assertWellFormedTimestampToken(timestampToken, signatureHash, resolved.digestAlgorithm);
 
       // Add timestamp token as unsigned attribute
       signedData.addTimestampToken(timestampToken);
@@ -898,7 +898,7 @@ export class PDFSignature {
     const documentHash = await hashData(signedBytes, digestAlgorithm);
     const timestampToken = await timestampAuthority.timestamp(documentHash, digestAlgorithm);
 
-    await assertTimestampToken(timestampToken, documentHash, digestAlgorithm);
+    await assertWellFormedTimestampToken(timestampToken, documentHash, digestAlgorithm);
 
     // Write the token into the /Contents placeholder.
     patchContents(pdfBytes, placeholders, timestampToken);

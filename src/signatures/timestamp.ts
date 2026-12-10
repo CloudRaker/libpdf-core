@@ -49,7 +49,7 @@ function getDigestAlgorithmOid(algorithm: DigestAlgorithm): string {
  *
  * @throws {TimestampError} if the token fails any of these checks
  */
-export async function assertTimestampToken(
+export async function assertWellFormedTimestampToken(
   token: Uint8Array,
   digest: Uint8Array,
   algorithm: DigestAlgorithm,
