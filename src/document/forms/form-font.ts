@@ -10,9 +10,11 @@
 
 import { type CIDFont, parseCIDFont } from "#src/fonts/cid-font";
 import { EmbeddedFont } from "#src/fonts/embedded-font";
+import type { FontEncoding } from "#src/fonts/encodings/encoding";
 import { parseSimpleFont, type SimpleFont } from "#src/fonts/simple-font";
 import {
   FONT_BASIC_METRICS,
+  getEncodingForStandard14,
   getStandard14DefaultWidth,
   getStandard14GlyphWidth,
   isStandard14Font,
@@ -51,6 +53,9 @@ export class ExistingFont {
   /** Whether this is a CID-keyed font (Type0 with Identity-H/V encoding) */
   readonly isCIDFont: boolean;
 
+  /** Font dictionary when /DR holds it inline rather than by reference */
+  readonly dict: PdfDict | null;
+
   /** Underlying SimpleFont if resolved from PDF (for non-CID fonts) */
   private readonly simpleFont: SimpleFont | null;
 
@@ -66,9 +71,11 @@ export class ExistingFont {
     simpleFont: SimpleFont | null = null,
     isCIDFont = false,
     cidFont: CIDFont | null = null,
+    dict: PdfDict | null = null,
   ) {
     this.name = name;
     this.ref = ref;
+    this.dict = dict;
     this.simpleFont = simpleFont;
     this.isCIDFont = isCIDFont;
     this.cidFont = cidFont;
@@ -150,11 +157,18 @@ export class ExistingFont {
       return true;
     }
 
-    if (this.simpleFont) {
-      return this.simpleFont.canEncode(text);
+    const encoding = this.getEncoding();
+
+    if (encoding) {
+      for (const char of text) {
+        if (!encoding.canEncode(char)) {
+          return false;
+        }
+      }
+
+      return true;
     }
 
-    // Standard 14 fallback: only Latin-1
     for (const char of text) {
       if (char.charCodeAt(0) > 255) {
         return false;
@@ -167,22 +181,34 @@ export class ExistingFont {
   /**
    * Encode text to character codes for this font.
    *
-   * For CID fonts: returns 2-byte Unicode code points (Identity-H/V encoding).
-   * For simple fonts: uses the font's encoding (WinAnsi, custom, etc.).
+   * Simple fonts use their own encoding. A Standard 14 font with no parsed
+   * dictionary uses WinAnsi (Symbol and ZapfDingbats their built-in ones).
+   * Characters the encoding lacks become code 0 (.notdef).
    */
   encodeText(text: string): number[] {
-    if (this.simpleFont) {
-      return this.simpleFont.encodeText(text);
-    }
-
-    // Simple ASCII encoding for Standard 14 fonts
+    const encoding = this.getEncoding();
     const codes: number[] = [];
 
     for (const char of text) {
-      codes.push(char.charCodeAt(0));
+      // for-of yields non-empty strings
+      const codePoint = char.codePointAt(0)!;
+
+      codes.push(encoding ? (encoding.getCode(codePoint) ?? 0) : codePoint & 0xff);
     }
 
     return codes;
+  }
+
+  private getEncoding(): FontEncoding | null {
+    if (this.simpleFont) {
+      return this.simpleFont.getEncoding();
+    }
+
+    if (this.standardFontName) {
+      return getEncodingForStandard14(this.standardFontName);
+    }
+
+    return null;
   }
 
   /**
@@ -371,14 +397,14 @@ export function parseExistingFont(
   let simpleFont: SimpleFont | null = null;
   let cidFont: CIDFont | null = null;
   let isCIDFont = false;
+  const inlineDict = fontObj instanceof PdfDict ? fontObj : null;
 
-  if (fontObj instanceof PdfRef) {
-    ref = fontObj;
-
+  if (fontObj) {
     // Use resolve() to handle fonts stored in object streams (where
     // getObject() returns null). resolve() caches the result so
     // subsequent getObject() calls will also succeed.
-    const resolved = registry.resolve(fontObj);
+    ref = fontObj instanceof PdfRef ? fontObj : null;
+    const resolved = fontObj instanceof PdfRef ? registry.resolve(fontObj) : fontObj;
 
     if (resolved instanceof PdfDict) {
       const resolver: RefResolver = r => registry.resolve(r);
@@ -415,7 +441,7 @@ export function parseExistingFont(
     }
   }
 
-  return new ExistingFont(name, ref, simpleFont, isCIDFont, cidFont);
+  return new ExistingFont(name, ref, simpleFont, isCIDFont, cidFont, inlineDict);
 }
 
 /**
