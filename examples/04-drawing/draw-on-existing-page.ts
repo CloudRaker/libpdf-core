@@ -125,7 +125,7 @@ async function main() {
   });
 
   // Footer text
-  page.drawText("Modified with @libpdf/core", {
+  page.drawText("Modified with @cloudraker/libpdf", {
     x: 50,
     y: 15,
     size: 8,

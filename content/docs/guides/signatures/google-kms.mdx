@@ -28,7 +28,7 @@ npm install @google-cloud/secret-manager
 ## Quick Start
 
 ```typescript
-import { PDF, GoogleKmsSigner } from "@libpdf/core";
+import { PDF, GoogleKmsSigner } from "@cloudraker/libpdf";
 import { readFile, writeFile } from "fs/promises";
 
 // Load your DER-encoded certificate (issued by your CA for the KMS key)
@@ -274,7 +274,7 @@ const signer = await GoogleKmsSigner.create({
 
 ```typescript
 import { readFile, writeFile } from "fs/promises";
-import { PDF, GoogleKmsSigner, HttpTimestampAuthority } from "@libpdf/core";
+import { PDF, GoogleKmsSigner, HttpTimestampAuthority } from "@cloudraker/libpdf";
 
 async function signWithKms() {
   // Load certificate from Secret Manager
@@ -331,7 +331,7 @@ Each `sign()` call makes a network request to Google Cloud KMS, typically adding
 `GoogleKmsSigner` throws `KmsSignerError` for KMS-specific issues:
 
 ```typescript
-import { GoogleKmsSigner, KmsSignerError } from "@libpdf/core";
+import { GoogleKmsSigner, KmsSignerError } from "@cloudraker/libpdf";
 
 try {
   const signer = await GoogleKmsSigner.create({

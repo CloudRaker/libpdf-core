@@ -52,7 +52,7 @@ async function main() {
   console.log("Linearized PDFs and incremental save:");
   console.log("- Incremental save appends data to the end of the file");
   console.log("- This breaks the linearization structure");
-  console.log("- @libpdf/core falls back to full save for linearized PDFs");
+  console.log("- @cloudraker/libpdf falls back to full save for linearized PDFs");
   console.log("- Use canSaveIncrementally() to check if incremental save is possible\n");
 
   const blocker = reloaded.canSaveIncrementally();

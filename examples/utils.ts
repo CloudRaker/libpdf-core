@@ -1,5 +1,5 @@
 /**
- * Utility functions for @libpdf/core examples.
+ * Utility functions for @cloudraker/libpdf examples.
  *
  * These helpers make examples self-contained and easy to run.
  */

@@ -36,7 +36,7 @@ Currently, only `createSignatureField` exists for creating new form fields. User
 ## Desired Usage
 
 ```typescript
-import { PDF, rgb, degrees, TextAlignment } from "@libpdf/core";
+import { PDF, rgb, degrees, TextAlignment } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 

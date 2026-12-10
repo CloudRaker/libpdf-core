@@ -1,6 +1,6 @@
-# Form Flattening Comparison: PDFBox vs. @libpdf/core
+# Form Flattening Comparison: PDFBox vs. @cloudraker/libpdf
 
-This document reviews the form flattening implementation in PDFBox and compares it to our implementation in `@libpdf/core`.
+This document reviews the form flattening implementation in PDFBox and compares it to our implementation in `@cloudraker/libpdf`.
 
 ## PDFBox Implementation Overview
 
@@ -24,9 +24,9 @@ In PDFBox, form flattening is primarily handled in `PDAcroForm.java` within the 
     - It cleans up XFA data (`dictionary.removeItem(COSName.XFA)`).
     - It manages signature flags (`SIG_FLAGS`).
 
-## @libpdf/core Implementation Overview
+## @cloudraker/libpdf Implementation Overview
 
-Our implementation in `@libpdf/core` (specifically `src/document/acro-form.ts`) follows a similar high-level approach but has some key differences:
+Our implementation in `@cloudraker/libpdf` (specifically `src/document/acro-form.ts`) follows a similar high-level approach but has some key differences:
 
 1.  **Structure**: We iterate through the field tree to find all terminal fields, then for each widget of those fields, we find the page it belongs to and perform the flattening.
 2.  **Appearance Generation**: We rely heavily on `AppearanceGenerator` to ensure the appearance stream is up-to-date before flattening.
@@ -69,7 +69,7 @@ Our implementation in `@libpdf/core` (specifically `src/document/acro-form.ts`) 
 
 ---
 
-## Appearance Generator Comparison: PDFBox vs. @libpdf/core
+## Appearance Generator Comparison: PDFBox vs. @cloudraker/libpdf
 
 This section compares `AppearanceGeneratorHelper.java` (PDFBox) with our `src/document/appearance-generator.ts`.
 

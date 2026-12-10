@@ -575,7 +575,7 @@ Emit raw PDF operators to the page content stream.
 | `operators` | `Operator[]` | Array of operators to emit |
 
 ```typescript
-import { ops } from "@libpdf/core";
+import { ops } from "@cloudraker/libpdf";
 
 page.drawOperators([
   ops.pushGraphicsState(),
@@ -680,7 +680,7 @@ Register a pattern resource and return its operator name.
 **Returns**: `string` - Resource name (e.g., `"P0"`)
 
 ```typescript
-import { ColorSpace } from "@libpdf/core";
+import { ColorSpace } from "@cloudraker/libpdf";
 
 const pattern = pdf.createTilingPattern({...});
 const patternName = page.registerPattern(pattern);
@@ -923,7 +923,7 @@ interface Rectangle {
 Colors can be created with helper functions:
 
 ```typescript
-import { rgb, cmyk, grayscale } from "@libpdf/core";
+import { rgb, cmyk, grayscale } from "@cloudraker/libpdf";
 
 const red = rgb(1, 0, 0);
 const cyan = cmyk(1, 0, 0, 0);

@@ -35,7 +35,7 @@ Digital signatures provide:
 The most common signing method using a certificate file:
 
 ```ts
-import { PDF, P12Signer } from "@libpdf/core";
+import { PDF, P12Signer } from "@cloudraker/libpdf";
 import { readFile, writeFile } from "fs/promises";
 
 const pdf = await PDF.load(await readFile("document.pdf"));
@@ -65,7 +65,7 @@ await pdf.sign({
 ### With Timestamp (B-T)
 
 ```ts
-import { HttpTimestampAuthority } from "@libpdf/core";
+import { HttpTimestampAuthority } from "@cloudraker/libpdf";
 
 const tsa = new HttpTimestampAuthority("http://timestamp.digicert.com");
 
@@ -111,7 +111,7 @@ Adds a document timestamp that covers the embedded validation data, enabling ind
 For enterprise environments requiring HSM-backed keys, use `GoogleKmsSigner`:
 
 ```ts
-import { PDF, GoogleKmsSigner } from "@libpdf/core";
+import { PDF, GoogleKmsSigner } from "@cloudraker/libpdf";
 
 const signer = await GoogleKmsSigner.create({
   keyVersionName:
@@ -130,7 +130,7 @@ See the [Google Cloud KMS guide](/docs/guides/signatures/google-kms) for complet
 For browser environments:
 
 ```ts
-import { PDF, CryptoKeySigner } from "@libpdf/core";
+import { PDF, CryptoKeySigner } from "@cloudraker/libpdf";
 
 // Assuming you have a CryptoKey and DER-encoded certificate
 const signer = new CryptoKeySigner(
@@ -149,7 +149,7 @@ await pdf.sign({ signer });
 
 ```ts
 import { readFile } from "node:fs/promises";
-import { PDF, PemSigner } from "@libpdf/core";
+import { PDF, PemSigner } from "@cloudraker/libpdf";
 
 const signer = await PemSigner.create(
   await readFile("key.pem", "utf8"),
@@ -363,7 +363,7 @@ For production, use a timestamp server from your certificate provider.
 
 ```ts
 import { readFile, writeFile } from "fs/promises";
-import { PDF, P12Signer, HttpTimestampAuthority } from "@libpdf/core";
+import { PDF, P12Signer, HttpTimestampAuthority } from "@cloudraker/libpdf";
 
 async function signDocument() {
   // Load document

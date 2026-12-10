@@ -1,7 +1,7 @@
 {
   "name": "@cloudraker/libpdf",
   "version": "0.5.4",
-  "description": "A modern PDF library for TypeScript - parsing and generation",
+  "description": "CloudRaker fork of LibPDF (@libpdf/core): a modern PDF library for TypeScript - parsing and generation",
   "keywords": [
     "digital-signature",
     "document",
@@ -13,12 +13,15 @@
     "signing",
     "typescript"
   ],
-  "homepage": "https://libpdf.dev",
+  "homepage": "https://github.com/CloudRaker/libpdf-core#readme",
   "bugs": {
     "url": "https://github.com/CloudRaker/libpdf-core/issues"
   },
   "license": "MIT",
   "author": "Lucas Smith",
+  "contributors": [
+    "CloudRaker (https://cloudraker.com)"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/CloudRaker/libpdf-core.git"
@@ -43,6 +46,9 @@
       "default": "./dist/index.mjs"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "bench": "vitest bench --project node",

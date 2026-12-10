@@ -48,7 +48,7 @@ async function main() {
     subject: "Technical specifications and user guide",
     keywords: ["documentation", "guide", "specifications", "v2.0"],
     creator: "Documentation Generator",
-    producer: "@libpdf/core",
+    producer: "@cloudraker/libpdf",
     creationDate: new Date("2024-11-01T09:00:00Z"),
     modificationDate: new Date(),
     language: "en-US",

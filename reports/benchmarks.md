@@ -4,7 +4,7 @@
 >
 > System: linux | AMD EPYC 7763 64-Core Processor (4 cores) | 16GB RAM | Bun 1.4.5
 >
-> Libraries: @libpdf/core 0.5.4 (this repo), pdf-lib 1.17.1, @cantoo/pdf-lib 2.9.1
+> Libraries: @cloudraker/libpdf 0.5.4 (this repo), pdf-lib 1.17.1, @cantoo/pdf-lib 2.9.1
 
 ---
 

@@ -321,7 +321,7 @@ class EvalState {
 
 ---
 
-## Current @libpdf/core Infrastructure
+## Current @cloudraker/libpdf Infrastructure
 
 ### What We Have
 
@@ -380,7 +380,7 @@ drawPage(embedded: PDFEmbeddedPage, options: DrawPageOptions = {}): void {
 
 ---
 
-## Recommendations for @libpdf/core
+## Recommendations for @cloudraker/libpdf
 
 ### 1. Architecture
 

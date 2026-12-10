@@ -2,7 +2,7 @@
 
 ## Problem Statement
 
-PDF documents can be protected with encryption to control access and permissions. Currently, @libpdf/core can **load** encrypted documents (with password authentication), but lacks a high-level API for:
+PDF documents can be protected with encryption to control access and permissions. Currently, @cloudraker/libpdf can **load** encrypted documents (with password authentication), but lacks a high-level API for:
 
 1. **Removing encryption** - Decrypting a document to create an unencrypted copy
 2. **Adding encryption** - Protecting an unencrypted document with passwords
@@ -39,7 +39,7 @@ This plan defines a unified security API on the `PDF` class that mirrors the pat
 ### Desired Usage
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Loading encrypted documents (existing API)

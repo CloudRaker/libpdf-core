@@ -1,6 +1,6 @@
 # Code Style Guide
 
-This document defines the code style conventions for @libpdf/core.
+This document defines the code style conventions for @cloudraker/libpdf.
 
 ## Tooling
 

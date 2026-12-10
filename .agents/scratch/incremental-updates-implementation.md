@@ -5,7 +5,7 @@
 
 ## Overview
 
-Implemented full incremental updates support for @libpdf/core, enabling PDFs to be modified and saved while preserving the original bytes. This is critical for digital signatures (modifying a signed PDF requires incremental save).
+Implemented full incremental updates support for @cloudraker/libpdf, enabling PDFs to be modified and saved while preserving the original bytes. This is critical for digital signatures (modifying a signed PDF requires incremental save).
 
 ## Files Created
 
@@ -117,7 +117,7 @@ interface ParsedDocument {
 ## Usage Example
 
 ```typescript
-import { PDF, PdfString } from "@libpdf/core";
+import { PDF, PdfString } from "@cloudraker/libpdf";
 
 // Load existing PDF
 const pdf = await PDF.load(bytes);

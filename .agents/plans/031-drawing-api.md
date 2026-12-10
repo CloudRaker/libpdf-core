@@ -758,7 +758,7 @@ function createPngXObject(
 ### Basic Text
 
 ```typescript
-import { PDF, rgb, StandardFonts } from "@libpdf/core";
+import { PDF, rgb, StandardFonts } from "@cloudraker/libpdf";
 
 const pdf = PDF.create();
 const page = pdf.addPage({ size: "letter" });

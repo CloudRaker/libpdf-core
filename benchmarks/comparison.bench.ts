@@ -1,7 +1,7 @@
 /**
  * Library comparison benchmarks.
  *
- * Compares @libpdf/core against pdf-lib and @cantoo/pdf-lib for overlapping operations.
+ * Compares @cloudraker/libpdf against pdf-lib and @cantoo/pdf-lib for overlapping operations.
  * Results are machine-dependent and should be used for relative comparison only.
  */
 

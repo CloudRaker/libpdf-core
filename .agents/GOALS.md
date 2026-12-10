@@ -1,6 +1,6 @@
 # Goals
 
-This document captures the high-level goals for @libpdf/core. Use this to steer development priorities and architectural decisions.
+This document captures the high-level goals for @cloudraker/libpdf. Use this to steer development priorities and architectural decisions.
 
 ## Core Capabilities
 

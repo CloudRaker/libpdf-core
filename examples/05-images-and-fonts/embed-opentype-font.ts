@@ -152,7 +152,7 @@ async function main() {
   console.log("  - Use CFF (Compact Font Format) outlines");
   console.log("  - PostScript-style cubic Bezier curves");
   console.log("  - Often smaller file sizes than TrueType");
-  console.log("  - Fully supported in @libpdf/core");
+  console.log("  - Fully supported in @cloudraker/libpdf");
   console.log("  - Both .otf and .ttf use the same embedFont() API");
 }
 

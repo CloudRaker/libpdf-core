@@ -1,10 +1,10 @@
 # 037 - Annotation Support
 
-This plan covers adding comprehensive annotation support to @libpdf/core, including reading, adding, removing, drawing, and flattening annotations.
+This plan covers adding comprehensive annotation support to @cloudraker/libpdf, including reading, adding, removing, drawing, and flattening annotations.
 
 ## Problem Statement
 
-Currently, @libpdf/core only supports Widget annotations (form field widgets) through the forms subsystem. The library lacks support for other annotation types that are common in PDF workflows:
+Currently, @cloudraker/libpdf only supports Widget annotations (form field widgets) through the forms subsystem. The library lacks support for other annotation types that are common in PDF workflows:
 
 - **Text annotations** (sticky notes)
 - **Link annotations** (hyperlinks, internal navigation)
@@ -156,7 +156,7 @@ When copying pages between documents via `copyPagesFrom()`:
 ### High-Level API (User-Facing)
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 const page = await pdf.getPage(0);

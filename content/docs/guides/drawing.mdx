@@ -29,7 +29,7 @@ PDF uses a coordinate system where:
 Import the color helpers:
 
 ```ts
-import { rgb, cmyk, grayscale } from "@libpdf/core";
+import { rgb, cmyk, grayscale } from "@cloudraker/libpdf";
 
 // RGB (values 0-1)
 const red = rgb(1, 0, 0);
@@ -490,7 +490,7 @@ const bytes = await pdf.save();
 Rotate content using the `rotate` option:
 
 ```ts
-import { degrees } from "@libpdf/core";
+import { degrees } from "@cloudraker/libpdf";
 
 // Rotate text around its position
 page.drawText("Rotated Text", {
@@ -505,7 +505,7 @@ page.drawText("Rotated Text", {
 
 ```ts
 import { writeFile } from "fs/promises";
-import { PDF, rgb } from "@libpdf/core";
+import { PDF, rgb } from "@cloudraker/libpdf";
 
 const pdf = PDF.create();
 const page = pdf.addPage({ size: "a4" });

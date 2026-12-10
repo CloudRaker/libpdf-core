@@ -8,7 +8,7 @@ description: Direct control over PDF operators, gradients, patterns, and graphic
 The low-level drawing API gives you direct control over PDF content stream operators. Use it when you need features beyond the high-level drawing methods: matrix transforms, clipping, gradients, repeating patterns, blend modes, or reusable content blocks.
 
 ```typescript
-import { PDF, ops, rgb, ColorSpace } from "@libpdf/core";
+import { PDF, ops, rgb, ColorSpace } from "@cloudraker/libpdf";
 
 const pdf = PDF.create();
 const page = pdf.addPage();
@@ -52,7 +52,7 @@ The high-level methods (`drawRectangle`, `drawText`, etc.) cover most needs. Rea
 All PDF content stream operators are available through the `ops` namespace:
 
 ```typescript
-import { ops } from "@libpdf/core";
+import { ops } from "@cloudraker/libpdf";
 ```
 
 ### Graphics State
@@ -141,7 +141,7 @@ ops.paintShading(name); // Paint shading (sh)
 Use the `Matrix` helper for readable transforms:
 
 ```typescript
-import { Matrix, ops } from "@libpdf/core";
+import { Matrix, ops } from "@cloudraker/libpdf";
 
 const matrix = Matrix.identity()
   .translate(200, 300)
@@ -432,7 +432,7 @@ const xobjectName = page.registerXObject(formXObject);
 ## Complete Example: Gradient Button
 
 ```typescript
-import { PDF, ops, rgb, Matrix, ColorSpace } from "@libpdf/core";
+import { PDF, ops, rgb, Matrix, ColorSpace } from "@cloudraker/libpdf";
 
 const pdf = PDF.create();
 const page = pdf.addPage();

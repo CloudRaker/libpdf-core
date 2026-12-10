@@ -1,6 +1,6 @@
-# Plan 036: @libpdf/core Documentation
+# Plan 036: @cloudraker/libpdf Documentation
 
-A phased documentation plan for @libpdf/core, informed by patterns from Stripe, Zod, Sharp, Three.js, date-fns, and Axios documentation.
+A phased documentation plan for @cloudraker/libpdf, informed by patterns from Stripe, Zod, Sharp, Three.js, date-fns, and Axios documentation.
 
 **Goal**: Create documentation that serves both quick-start users and advanced integrators, with clear task-based navigation and excellent API reference.
 
@@ -76,7 +76,7 @@ These principles guide all documentation writing. Reference them when creating o
 ├── advanced/
 │   ├── malformed-pdfs        # Lenient parsing, recovery strategies
 │   ├── streaming             # Large file handling
-│   ├── library-authors       # Building on @libpdf/core
+│   ├── library-authors       # Building on @cloudraker/libpdf
 │   └── low-level-access      # ObjectRegistry, raw COS objects
 ├── migration/
 │   └── from-pdf-lib          # Side-by-side comparison
@@ -109,7 +109,7 @@ Feature matrix showing capabilities at a glance:
 Hero example (5-7 lines):
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 console.log(`${pdf.pageCount} pages`);
@@ -125,8 +125,8 @@ Cover all runtimes with specific notes:
 ```markdown
 ## Node.js / Bun
 
-npm install @libpdf/core
-bun add @libpdf/core
+npm install @cloudraker/libpdf
+bun add @cloudraker/libpdf
 
 ## Browser
 
@@ -166,7 +166,7 @@ const { width, height } = page.getSize();
 ### 1.4 Quick Start: Create a PDF (`/docs/getting-started/create-pdf`)
 
 ```typescript
-import { PDF, PageSizes } from "@libpdf/core";
+import { PDF, PageSizes } from "@cloudraker/libpdf";
 
 const pdf = PDF.create();
 const page = pdf.addPage({ size: PageSizes.A4 });
@@ -467,7 +467,7 @@ signatures and keeps file history intact.
 ```markdown
 ## The Object Model
 
-Every piece of data in a PDF is an object. @libpdf/core represents
+Every piece of data in a PDF is an object. @cloudraker/libpdf represents
 these as TypeScript classes:
 
 | PDF Type   | Class       | Example             |
@@ -495,7 +495,7 @@ endobj
 ```
 
 This `1 0` is the object number and generation. References like
-`1 0 R` point to this object. @libpdf/core handles this automatically.
+`1 0 R` point to this object. @cloudraker/libpdf handles this automatically.
 ```
 
 ---
@@ -511,7 +511,7 @@ Follow Zod's pattern:
 ````markdown
 ## For Library Authors
 
-Building a library on top of @libpdf/core? This guide covers
+Building a library on top of @cloudraker/libpdf? This guide covers
 integration patterns and best practices.
 
 ### Dependency Strategy
@@ -521,7 +521,7 @@ integration patterns and best practices.
 ```json
 {
   "peerDependencies": {
-    "@libpdf/core": "^1.0.0"
+    "@cloudraker/libpdf": "^1.0.0"
   }
 }
 ```
@@ -532,7 +532,7 @@ integration patterns and best practices.
 ```json
 {
   "dependencies": {
-    "@libpdf/core": "^1.0.0"
+    "@cloudraker/libpdf": "^1.0.0"
   }
 }
 ```
@@ -554,7 +554,7 @@ function processPDF(pdf: PDF): PDF { ... }
 For advanced manipulation, access the object registry:
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 const registry = pdf.context.registry;
@@ -572,11 +572,11 @@ const pageDict = registry.resolve(pageRef);
 ```markdown
 ## Migrating from pdf-lib
 
-@libpdf/core aims for API familiarity while adding new capabilities.
+@cloudraker/libpdf aims for API familiarity while adding new capabilities.
 
 ### Equivalent APIs
 
-| Task | pdf-lib | @libpdf/core |
+| Task | pdf-lib | @cloudraker/libpdf |
 |------|---------|--------------|
 | Load PDF | `PDFDocument.load(bytes)` | `PDF.load(bytes)` |
 | Create PDF | `PDFDocument.create()` | `PDF.create()` |
@@ -587,9 +587,9 @@ const pageDict = registry.resolve(pageRef);
 
 ### New Capabilities
 
-Features @libpdf/core adds:
+Features @cloudraker/libpdf adds:
 
-| Feature | pdf-lib | @libpdf/core |
+| Feature | pdf-lib | @cloudraker/libpdf |
 |---------|---------|--------------|
 | Text extraction | ❌ | `page.extractText()` |
 | Incremental saves | ❌ | `pdf.save({ incremental: true })` |

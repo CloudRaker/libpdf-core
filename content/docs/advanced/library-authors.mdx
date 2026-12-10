@@ -19,10 +19,10 @@ If you're building a wrapper or extension library, use a peer dependency:
 {
   "name": "my-pdf-wrapper",
   "peerDependencies": {
-    "@libpdf/core": "^1.0.0"
+    "@cloudraker/libpdf": "^1.0.0"
   },
   "devDependencies": {
-    "@libpdf/core": "^1.0.0"
+    "@cloudraker/libpdf": "^1.0.0"
   }
 }
 ```
@@ -41,7 +41,7 @@ If LibPDF is an implementation detail not exposed to users:
 {
   "name": "my-pdf-service",
   "dependencies": {
-    "@libpdf/core": "^1.0.0"
+    "@cloudraker/libpdf": "^1.0.0"
   }
 }
 ```
@@ -59,7 +59,7 @@ When wrapping LibPDF types, preserve type information.
 ### Do: Use Generics
 
 ```typescript
-import { PDF, PDFPage } from "@libpdf/core";
+import { PDF, PDFPage } from "@cloudraker/libpdf";
 
 // Preserves the exact type
 function processPages<T extends PDFPage>(pages: T[]): T[] {
@@ -96,10 +96,15 @@ Let users catch specific error types:
 
 ```typescript
 // my-library/index.ts
-export { SecurityError, PermissionDeniedError, SignatureError, SignerError } from "@libpdf/core";
+export {
+  SecurityError,
+  PermissionDeniedError,
+  SignatureError,
+  SignerError,
+} from "@cloudraker/libpdf";
 
 // Or re-export everything
-export * from "@libpdf/core";
+export * from "@cloudraker/libpdf";
 ```
 
 ### Wrap with Context
@@ -107,7 +112,7 @@ export * from "@libpdf/core";
 Add context when wrapping errors:
 
 ```typescript
-import { PDF, SecurityError } from "@libpdf/core";
+import { PDF, SecurityError } from "@cloudraker/libpdf";
 
 export class MyLibraryError extends Error {
   cause?: Error;
@@ -215,7 +220,7 @@ For advanced features, access internal APIs.
 Access the raw object storage:
 
 ```typescript
-import { PDF, PdfRef, PdfDict, PdfName } from "@libpdf/core";
+import { PDF, PdfRef, PdfDict, PdfName } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 
@@ -269,7 +274,7 @@ pdf.context.pages.removePage(index);
 Create test PDFs programmatically:
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 function createTestPdf(): Promise<Uint8Array> {
   const pdf = PDF.create();
@@ -312,7 +317,7 @@ describe("Complex PDFs", () => {
 ### Test Error Conditions
 
 ```typescript
-import { SecurityError } from "@libpdf/core";
+import { SecurityError } from "@cloudraker/libpdf";
 
 describe("Error handling", () => {
   it("handles missing password", async () => {
@@ -340,10 +345,10 @@ LibPDF is ESM-only and tree-shakeable:
 
 ```typescript
 // Only imports what you use
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 // Signature features not included if not imported
-import { P12Signer } from "@libpdf/core";
+import { P12Signer } from "@cloudraker/libpdf";
 ```
 
 ### Optional Features
@@ -363,7 +368,7 @@ Structure your code to allow tree-shaking:
 // Good: conditional import
 async function signIfNeeded(pdf: PDF, shouldSign: boolean) {
   if (shouldSign) {
-    const { P12Signer } = await import("@libpdf/core");
+    const { P12Signer } = await import("@cloudraker/libpdf");
     // ...
   }
 }
@@ -383,7 +388,7 @@ LibPDF follows semver:
 
 ```typescript
 // Check version at runtime if needed
-import { version } from "@libpdf/core";
+import { version } from "@cloudraker/libpdf";
 
 if (version.startsWith("1.")) {
   // Use v1 API
@@ -406,7 +411,7 @@ Here's a complete example of building on LibPDF:
 
 ```typescript
 // pdf-redactor/index.ts
-import { PDF, rgb, type Color } from "@libpdf/core";
+import { PDF, rgb, type Color } from "@cloudraker/libpdf";
 
 export interface RedactionOptions {
   color?: Color;

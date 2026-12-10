@@ -1,6 +1,6 @@
 # Documentation Writing Style Guide
 
-This document defines the writing conventions for @libpdf/core documentation.
+This document defines the writing conventions for @cloudraker/libpdf documentation.
 
 Documentation lives in `content/docs/` as MDX files and uses [Fumadocs](https://fumadocs.dev).
 

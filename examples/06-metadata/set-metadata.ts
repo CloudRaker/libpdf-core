@@ -66,8 +66,8 @@ async function main() {
   console.log("Set creator: Report Generator v2.0");
 
   // Set producer (the application that created the PDF)
-  pdf.setProducer("@libpdf/core");
-  console.log("Set producer: @libpdf/core");
+  pdf.setProducer("@cloudraker/libpdf");
+  console.log("Set producer: @cloudraker/libpdf");
 
   // Set creation date
   const creationDate = new Date("2024-12-15T10:30:00Z");

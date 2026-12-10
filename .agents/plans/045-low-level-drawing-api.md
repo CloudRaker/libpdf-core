@@ -43,7 +43,7 @@ We have robust drawing internals (operators, Matrix class, graphics state) but t
 ### Raw Operators
 
 ```typescript
-import { PDF, ops } from "@libpdf/core";
+import { PDF, ops } from "@cloudraker/libpdf";
 
 const pdf = await PDF.create();
 const page = pdf.addPage();
@@ -86,7 +86,7 @@ page.drawOperators([
 ### Matrix Transforms
 
 ```typescript
-import { Matrix, ops } from "@libpdf/core";
+import { Matrix, ops } from "@cloudraker/libpdf";
 
 // Compose transforms using Matrix class
 const transform = Matrix.identity().translate(100, 200).rotate(45).scale(2, 2);

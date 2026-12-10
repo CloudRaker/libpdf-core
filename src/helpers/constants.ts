@@ -29,4 +29,4 @@ export const KAPPA = 0.5522847498307936;
  * The name this library writes as /Creator and /Producer of a new document.
  * The package name: change it here only.
  */
-export const LIBRARY_NAME = "@libpdf/core";
+export const LIBRARY_NAME = "@cloudraker/libpdf";

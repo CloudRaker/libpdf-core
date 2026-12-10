@@ -1,6 +1,6 @@
 # Digital Signatures Research
 
-This document captures research and design considerations for implementing digital signatures in @libpdf/core.
+This document captures research and design considerations for implementing digital signatures in @cloudraker/libpdf.
 
 ## Overview
 
@@ -332,7 +332,7 @@ Incremental Update 3 (DSS for LTV)
 
 ---
 
-## Design Considerations for @libpdf/core
+## Design Considerations for @cloudraker/libpdf
 
 ### 1. Signer Abstraction
 
@@ -631,7 +631,7 @@ class DefaultRevocationProvider implements RevocationProvider {
 #### Basic Signing (B-B)
 
 ```typescript
-import { PDF, P12Signer } from "@libpdf/core";
+import { PDF, P12Signer } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(existingBytes);
 

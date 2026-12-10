@@ -2,7 +2,7 @@
 
 ## Summary
 
-The `@libpdf/core` public API is **generally well-designed** with strong TypeScript integration, clear naming, and thoughtful separation of high/low-level concerns. The API follows modern patterns and should feel familiar to developers coming from pdf-lib.
+The `@cloudraker/libpdf` public API is **generally well-designed** with strong TypeScript integration, clear naming, and thoughtful separation of high/low-level concerns. The API follows modern patterns and should feel familiar to developers coming from pdf-lib.
 
 **Top Priorities:**
 

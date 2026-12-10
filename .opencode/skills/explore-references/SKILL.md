@@ -74,7 +74,7 @@ Brief overview of findings and recommendations.
 - Key files: `path/to/File.java`
 - Pros/cons
 
-## Recommendations for @libpdf/core
+## Recommendations for @cloudraker/libpdf
 
 - What approach to take
 - Key considerations

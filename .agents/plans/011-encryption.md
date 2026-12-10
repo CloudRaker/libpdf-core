@@ -1,6 +1,6 @@
 # PDF Encryption Specification
 
-This document specifies how @libpdf/core handles encrypted PDFs, including decryption during parsing, encryption during writing, and permission management.
+This document specifies how @cloudraker/libpdf handles encrypted PDFs, including decryption during parsing, encryption during writing, and permission management.
 
 ---
 
@@ -9,8 +9,8 @@ This document specifies how @libpdf/core handles encrypted PDFs, including decry
 ### Opening an Encrypted PDF
 
 ```typescript
-import { DocumentParser } from "@libpdf/core/parser/document-parser";
-import { Scanner } from "@libpdf/core/io/scanner";
+import { DocumentParser } from "@cloudraker/libpdf/parser/document-parser";
+import { Scanner } from "@cloudraker/libpdf/io/scanner";
 
 const scanner = new Scanner(pdfBytes);
 const parser = new DocumentParser(scanner);
@@ -89,7 +89,7 @@ try {
 ### Future: High-Level API
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 // Load with password
 const pdf = await PDF.load(bytes, { credentials: "secret" });

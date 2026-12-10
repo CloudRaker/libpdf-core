@@ -13,7 +13,7 @@ description: Add highlights, links, sticky notes, shapes, stamps, and freehand d
 PDF annotations add interactive and visual elements to pages - highlights, sticky notes, links, shapes, stamps, and freehand drawings.
 
 ```typescript
-import { PDF, rgb } from "@libpdf/core";
+import { PDF, rgb } from "@cloudraker/libpdf";
 
 const pdf = PDF.create();
 const page = pdf.addPage();
@@ -440,7 +440,7 @@ interface Point {
 ### AnnotationFlags
 
 ```typescript
-import { AnnotationFlags } from "@libpdf/core";
+import { AnnotationFlags } from "@cloudraker/libpdf";
 
 // Check flags
 if (annotation.hasFlag(AnnotationFlags.Print)) {

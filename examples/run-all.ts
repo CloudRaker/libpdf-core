@@ -97,7 +97,7 @@ async function main() {
   const filter = args.find(a => !a.startsWith("-"));
 
   console.log("╔════════════════════════════════════════════════════════════════╗");
-  console.log("║                    @libpdf/core Examples                       ║");
+  console.log("║                    @cloudraker/libpdf Examples                       ║");
   console.log("╚════════════════════════════════════════════════════════════════╝\n");
 
   const examples = await getExampleFiles(filter);

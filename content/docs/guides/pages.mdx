@@ -100,7 +100,7 @@ for (let i = 0; i < Math.floor(pageCount / 2); i++) {
 When you copy pages, all resources (fonts, images, etc.) are automatically copied with them.
 
 ```ts
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const sourceBytes = await readFile("source.pdf");
 const sourcePdf = await PDF.load(sourceBytes);
@@ -125,7 +125,7 @@ await destPdf.copyPagesFrom(sourcePdf, allIndices);
 Combine multiple PDFs into one:
 
 ```ts
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf1Bytes = await readFile("doc1.pdf");
 const pdf2Bytes = await readFile("doc2.pdf");

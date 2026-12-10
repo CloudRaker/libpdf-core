@@ -56,7 +56,7 @@ The following functionality is fully implemented and tested:
 ### Page Copying (Cross-Document)
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const dest = await PDF.load(destBytes);
 const source = await PDF.load(sourceBytes);

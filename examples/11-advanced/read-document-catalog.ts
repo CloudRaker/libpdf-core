@@ -29,7 +29,7 @@ function main() {
 
   // Set some metadata
   pdf.setTitle("Catalog Exploration");
-  pdf.setAuthor("@libpdf/core");
+  pdf.setAuthor("@cloudraker/libpdf");
   pdf.setLanguage("en-US");
 
   console.log("=== Document Trailer ===\n");

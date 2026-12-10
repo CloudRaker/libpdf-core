@@ -1,6 +1,6 @@
 # API Reference
 
-User-facing API documentation for @libpdf/core.
+User-facing API documentation for @cloudraker/libpdf.
 
 ## PDF Class
 
@@ -9,7 +9,7 @@ Main entry point for loading, creating, and manipulating PDF documents.
 ### Loading and Creating
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 // Loading
 const pdf = await PDF.load(bytes);
@@ -141,7 +141,7 @@ page
 ## Color Helpers
 
 ```typescript
-import { rgb, cmyk, grayscale } from "@libpdf/core";
+import { rgb, cmyk, grayscale } from "@cloudraker/libpdf";
 
 rgb(1, 0, 0); // Red in RGB
 cmyk(0, 1, 1, 0); // Red in CMYK
@@ -223,7 +223,7 @@ image.height; // Original image height
 ## Digital Signatures
 
 ```typescript
-import { PDF } from "@libpdf/core";
+import { PDF } from "@cloudraker/libpdf";
 
 const pdf = await PDF.load(bytes);
 
