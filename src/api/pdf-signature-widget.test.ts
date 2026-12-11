@@ -5,10 +5,8 @@ import { PdfName } from "#src/objects/pdf-name";
 import { PdfNumber } from "#src/objects/pdf-number";
 import { PdfRef } from "#src/objects/pdf-ref";
 import { PdfStream } from "#src/objects/pdf-stream";
-import { PKCS7DetachedBuilder } from "#src/signatures/formats/pkcs7-detached";
 import { P12Signer } from "#src/signatures/signers";
 import { SignatureError, type TimestampAuthority } from "#src/signatures/types";
-import { hashData } from "#src/signatures/utils";
 import { PinnedKeyVerifier } from "#src/signatures/verifiers";
 import { fakeTimestampAuthority, issueCertificate } from "#src/test-pki";
 import { loadFixture } from "#src/test-utils";
@@ -242,37 +240,6 @@ describe("a new field with an appearance", () => {
     const widget = widgetOf(await PDF.load(prepared.bytes), "Seal");
 
     expect(widget.getArray("Rect")?.toArray()).toEqual(RECT.map(n => PdfNumber.of(n)));
-  });
-
-  it("the cms form places the widget, and sigFlags keep works", async () => {
-    const input = await twoPages();
-    const dict = input.getOrCreateForm().acroForm().getDict();
-
-    dict.set("SigFlags", PdfNumber.of(0));
-
-    const { bytes } = await (
-      await PDF.load(await input.save())
-    ).sign({
-      fieldName: "Seal",
-      sigFlags: "keep",
-      appearance: { page: 1, rect: RECT as [number, number, number, number] },
-      cms: async covered =>
-        (
-          await new PKCS7DetachedBuilder().create({
-            signer,
-            documentHash: await hashData(covered, "SHA-256"),
-            digestAlgorithm: "SHA-256",
-            signingTime: new Date(),
-          })
-        ).toDER(),
-    });
-    const signed = await PDF.load(bytes);
-
-    expect(widgetOf(signed, "Seal").getArray("Rect")?.toArray()).toEqual(
-      RECT.map(n => PdfNumber.of(n)),
-    );
-    expect(signed.getOrCreateForm().acroForm().getDict().getNumber("SigFlags")?.value).toBe(0);
-    expect(await new PinnedKeyVerifier([signer.certificate]).verify(bytes)).not.toBeNull();
   });
 
   it("sets /SigFlags 3 by default", async () => {

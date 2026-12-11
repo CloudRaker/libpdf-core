@@ -203,8 +203,7 @@ is as large as `rect`, with its origin at the lower left, and writes it as
 `/AP /N`. The stream has no resources: use paths and colours only. Without
 `content`, the widget has no `/AP` and viewers draw nothing in the box.
 
-`appearance` also works with `prepareSignature()`, with a `cms` callback and
-with `addTimestamp()`.
+`appearance` also works with `prepareSignature()` and `addTimestamp()`.
 
 ## Signature Fields
 
@@ -251,32 +250,7 @@ await pdf.sign({ signer, sigFlags: "keep" });
 
 ## Sign Outside the Library
 
-`sign()` with a `signer` builds the CMS itself and supports RSA and ECDSA keys. For other keys, such as a hardware module, a remote service or a post-quantum algorithm, build the CMS yourself.
-
-### Callback
-
-Pass a `cms` function instead of `signer`. It receives the covered bytes and returns a DER CMS. It can be async.
-
-```ts
-const pdf = await PDF.load(bytes);
-
-const { bytes: signed } = await pdf.sign({
-  fieldName: "Approval",
-  subFilter: "ETSI.CAdES.detached",
-  estimatedSize: 16384, // bytes the final CMS may use
-  cms: async signedBytes => buildCms(signedBytes),
-});
-```
-
-The result is the same as with `signer`: the PDF instance is reloaded and `bytes` holds the signed file. A CMS larger than `estimatedSize` throws a `PlaceholderError`.
-
-`signer` and `cms` exclude each other. With `cms`, the options that need the library's CMS throw: `digestAlgorithm`, `timestampAuthority`, `level`, `longTermValidation`, `revocationProvider` and `archivalTimestamp`. Build the digest and the timestamp into your CMS. For validation data, call `pdf.addValidationData()` on the signed bytes.
-
-`subFilter` takes any string with `cms` and `prepareSignature()`, for example a vendor value. With `signer` it must be `adbe.pkcs7.detached` or `ETSI.CAdES.detached`.
-
-### Two steps
-
-When the signing runs in another process, or after an approval, prepare the PDF first and embed the CMS later.
+`sign()` builds the CMS itself and supports RSA and ECDSA keys. For other keys, such as a hardware module, a remote service or a post-quantum algorithm, use deferred signing. Prepare the PDF, build the CMS yourself, then embed it.
 
 ```ts
 const pdf = await PDF.load(bytes);
@@ -284,7 +258,8 @@ const pdf = await PDF.load(bytes);
 // 1. Lay out the field, reserve /Contents and fix /ByteRange
 const prepared = await pdf.prepareSignature({
   fieldName: "Approval",
-  estimatedSize: 16384,
+  subFilter: "ETSI.CAdES.detached",
+  estimatedSize: 16384, // bytes the final CMS may use
 });
 
 // 2. Build a detached CMS over the covered bytes with any key
@@ -294,13 +269,11 @@ const cms: Uint8Array = await buildCms(prepared.signedBytes());
 const signed = prepared.embed(cms);
 ```
 
-`prepared.byteRange` holds the `/ByteRange` values. `signedBytes()` returns the covered bytes: the whole file except the `/Contents` value. `embed()` throws a `PlaceholderError` when the CMS is larger than `prepared.contentsSize`.
-
-`signedBytes()` and `embed()` return copies. For a large file, read `byteRange` and use `prepared.bytes.subarray()` to avoid the copy.
+`prepared.byteRange` holds the `/ByteRange` values. `signedBytes()` returns the covered bytes: the whole file except the `/Contents` value. `embed()` throws a `PlaceholderError` when the CMS is larger than `prepared.contentsSize`. Set `estimatedSize` for the largest CMS you expect, with certificates and timestamps. `signedBytes()` and `embed()` return copies. To avoid the copy, read the ranges from `prepared.bytes` with `subarray()` and `byteRange`. `subFilter` accepts any value, because you build the CMS.
 
 `prepareSignature()` takes the `sigFlags` option of `sign()`. It does not reload the PDF instance. Use `prepared.bytes` and drop the instance. To prepare and embed in different processes, store `prepared.bytes` and call `embedSignature(bytes, cms)` later.
 
-This path builds no validation data. Call `pdf.addValidationData()` on the signed bytes. For a document timestamp, call `pdf.addTimestamp()`.
+This path builds no timestamp, validation data or document timestamp. Add them to the CMS yourself, or call `pdf.addTimestamp()` and `pdf.addValidationData()` on the signed bytes.
 
 ## Multiple Signatures
 

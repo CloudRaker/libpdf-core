@@ -170,12 +170,6 @@ export interface RevocationProvider {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Options for signing a PDF document: either with a `signer` that the library
- * uses to build the CMS, or with a `cms` callback that builds it.
- */
-export type SignOptions = SignerSignOptions | CmsSignOptions;
-
-/**
  * Where and how a new signature field shows on a page. Without it, a new
  * field gets an invisible widget (`/Rect [0 0 0 0]`).
  *
@@ -198,13 +192,12 @@ export interface SignatureAppearance {
   content?: string;
 }
 
-/** Sign with a `Signer`. The library builds the CMS. */
-export interface SignerSignOptions {
+/**
+ * Options for signing a PDF document.
+ */
+export interface SignOptions {
   /** The signer providing certificate and signing capability */
   signer: Signer;
-
-  /** Not allowed with `signer`. Use one or the other. */
-  cms?: never;
 
   // ─── Metadata ────────────────────────────────────────────────────────────
   //
@@ -314,14 +307,11 @@ export interface SignerSignOptions {
 }
 
 /**
- * Options for `pdf.prepareSignature()`: the `SignerSignOptions` that shape the
- * field and the signature dictionary. The caller builds the CMS.
- *
- * `subFilter` takes any string, for a vendor value. The known values stay
- * available for autocompletion.
+ * Options for `pdf.prepareSignature()`: the `SignOptions` that shape the field
+ * and the signature dictionary. The caller builds the CMS.
  */
 export type PrepareSignatureOptions = Pick<
-  SignerSignOptions,
+  SignOptions,
   | "reason"
   | "location"
   | "contactInfo"
@@ -331,31 +321,8 @@ export type PrepareSignatureOptions = Pick<
   | "sigFlags"
   | "appearance"
 > & {
+  /** The caller builds the CMS, so any /SubFilter is allowed. Default: `"ETSI.CAdES.detached"`. */
   subFilter?: SubFilter | (string & {});
-};
-
-/** Receives the covered bytes and returns the DER CMS. */
-export type CmsCallback = (signedBytes: Uint8Array) => Uint8Array | Promise<Uint8Array>;
-
-/**
- * Sign with a callback that builds the CMS, for a key or an algorithm that
- * `Signer` does not cover (HSM, remote service, post-quantum).
- *
- * The options that need the library's own CMS are not allowed here: build them
- * into the returned CMS. They are `digestAlgorithm`, `timestampAuthority`,
- * `level`, `longTermValidation`, `revocationProvider` and `archivalTimestamp`.
- * Add validation data afterwards with `pdf.addValidationData()`.
- */
-export type CmsSignOptions = PrepareSignatureOptions & {
-  /** Called once with the covered bytes. The CMS must fit in `estimatedSize`. */
-  cms: CmsCallback;
-  signer?: never;
-  digestAlgorithm?: never;
-  timestampAuthority?: never;
-  level?: never;
-  longTermValidation?: never;
-  revocationProvider?: never;
-  archivalTimestamp?: never;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
