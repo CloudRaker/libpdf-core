@@ -11,7 +11,7 @@ import {
   type AnyOperation,
   type ContentToken,
 } from "#src/content/parsing/types";
-import type { PdfName } from "#src/objects/pdf-name";
+import { PdfName } from "#src/objects/pdf-name";
 import type { PdfStream } from "#src/objects/pdf-stream";
 
 import type { TextResources } from "./text-resources";
@@ -313,7 +313,7 @@ export class TextExtractor {
    */
   private getName(token: ContentToken | undefined): PdfName | null {
     if (token?.type === "name") {
-      return token.name;
+      return token.name ?? PdfName.of(token.value);
     }
 
     return null;

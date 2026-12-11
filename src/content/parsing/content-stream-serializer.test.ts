@@ -1,5 +1,4 @@
 import { Op, Operator } from "#src/content/operators";
-import { PdfName } from "#src/objects/pdf-name";
 import { PdfString } from "#src/objects/pdf-string";
 import { describe, expect, it } from "vitest";
 
@@ -40,7 +39,7 @@ describe("ContentStreamSerializer", () => {
       const op: ParsedOperation = {
         operator: "Tf",
         operands: [
-          { type: "name", name: PdfName.of("F1") },
+          { type: "name", value: "F1" },
           { type: "number", value: 12 },
         ],
       };
@@ -137,14 +136,14 @@ describe("ContentStreamSerializer", () => {
 
   describe("dictionaries", () => {
     it("serializes inline dict", () => {
-      const entries = new Map<PdfName, ContentToken>();
-      entries.set(PdfName.of("Type"), { type: "name", name: PdfName.of("XObject") });
-      entries.set(PdfName.of("Width"), { type: "number", value: 100 });
+      const entries = new Map<string, ContentToken>();
+      entries.set("Type", { type: "name", value: "XObject" });
+      entries.set("Width", { type: "number", value: 100 });
 
       const op: ParsedOperation = {
         operator: "BDC",
         operands: [
-          { type: "name", name: PdfName.of("OC") },
+          { type: "name", value: "OC" },
           { type: "dict", entries },
         ],
       };
@@ -162,11 +161,11 @@ describe("ContentStreamSerializer", () => {
 
   describe("inline images", () => {
     it("serializes inline image", () => {
-      const params = new Map<PdfName, ContentToken>();
-      params.set(PdfName.of("W"), { type: "number", value: 10 });
-      params.set(PdfName.of("H"), { type: "number", value: 10 });
-      params.set(PdfName.of("CS"), { type: "name", name: PdfName.of("G") });
-      params.set(PdfName.of("BPC"), { type: "number", value: 8 });
+      const params = new Map<string, ContentToken>();
+      params.set("W", { type: "number", value: 10 });
+      params.set("H", { type: "number", value: 10 });
+      params.set("CS", { type: "name", value: "G" });
+      params.set("BPC", { type: "number", value: 8 });
 
       const op: InlineImageOperation = {
         operator: "BI",

@@ -177,49 +177,31 @@ export class PdfName implements PdfPrimitive {
   /** Cached serialized form (e.g. "/Type"). Computed lazily on first toBytes(). */
   private cachedBytes: Uint8Array | null = null;
 
-  private cachedText: string | null = null;
+  /**
+   * The name as text, without the leading `/`.
+   *
+   * It is the UTF-8 decode of the bytes of the name. A name whose bytes are
+   * not valid UTF-8 has no known text; each of its bytes is then one
+   * character (codes 0 to 255).
+   *
+   * The name also keeps its exact bytes, and writes those. So two names can
+   * have the same value and still differ (`/#E9` and `/#C3#A9`), and
+   * `PdfName.of(name.value)` is the same name only when {@link isText} is
+   * true. To reuse a name, pass the PdfName itself.
+   */
+  readonly value: string;
 
   /** The bytes, one character for each byte: the key the names are interned by. */
-  private constructor(private readonly key: string) {}
-
-  /**
-   * The bytes of the name, as a file holds them (without the leading `/`
-   * and with each `#xx` escape resolved). This is the identity of the name.
-   *
-   * A copy: a name is shared, so its bytes must not change.
-   */
-  get bytes(): Uint8Array {
-    const bytes = new Uint8Array(this.key.length);
-
-    for (let i = 0; i < bytes.length; i++) {
-      bytes[i] = this.key.charCodeAt(i);
-    }
-
-    return bytes;
+  private constructor(private readonly key: string) {
+    this.value = nameToText(key);
   }
 
   /**
-   * The name as text, for display and for comparison with text.
-   *
-   * It is the UTF-8 decode of the bytes. A name whose bytes are not valid
-   * UTF-8 has no known text; each of its bytes is then one character
-   * (codes 0 to 255).
-   *
-   * `PdfName.of(name.text)` is the same name only when the bytes are UTF-8.
-   * To reuse a name, pass the PdfName itself.
-   */
-  get text(): string {
-    this.cachedText ??= nameToText(this.key);
-
-    return this.cachedText;
-  }
-
-  /**
-   * True when the bytes are UTF-8, so that `PdfName.of(name.text)` is this
+   * True when the bytes are UTF-8, so that `PdfName.of(name.value)` is this
    * name. Only such a name can be handed out as text and used again.
    */
   get isText(): boolean {
-    return textToNameBytes(this.text) === this.key;
+    return textToNameBytes(this.value) === this.key;
   }
 
   /** The name as PDF syntax without the leading `/`, each special byte as `#xx`. */
@@ -233,7 +215,7 @@ export class PdfName implements PdfPrimitive {
    *
    * Non-ASCII text becomes its UTF-8 bytes: `PdfName.of("Caf\u00e9")`
    * writes `/Caf#C3#A9`. To use the name of an object read from a file,
-   * pass the PdfName itself, not its `text`.
+   * pass the PdfName itself, not its `value`.
    */
   static of(text: string): PdfName {
     return PdfName.ofBytes(textToNameBytes(text));

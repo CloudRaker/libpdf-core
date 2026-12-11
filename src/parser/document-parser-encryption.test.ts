@@ -161,7 +161,7 @@ describe("DocumentParser encryption", () => {
       const catalog = doc.getCatalog();
 
       expect(catalog).not.toBeNull();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
     });
 
     it("can access catalog after authentication (128-bit)", async () => {
@@ -173,7 +173,7 @@ describe("DocumentParser encryption", () => {
       const catalog = doc.getCatalog();
 
       expect(catalog).not.toBeNull();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
     });
 
     it("can access catalog after authentication (256-bit)", async () => {
@@ -185,7 +185,7 @@ describe("DocumentParser encryption", () => {
       const catalog = doc.getCatalog();
 
       expect(catalog).not.toBeNull();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
     });
 
     it("can count pages in encrypted document", async () => {

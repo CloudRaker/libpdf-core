@@ -34,14 +34,14 @@ describe("createFontObjects", () => {
     const result = createFontObjects(font, { subsetTag: "ABCDEF" });
 
     // Check Type0 dict
-    expect(result.type0Dict.getName("Type")?.text).toBe("Font");
-    expect(result.type0Dict.getName("Subtype")?.text).toBe("Type0");
-    expect(result.type0Dict.getName("Encoding")?.text).toBe("Identity-H");
-    expect(result.type0Dict.getName("BaseFont")?.text).toContain("ABCDEF+");
+    expect(result.type0Dict.getName("Type")?.value).toBe("Font");
+    expect(result.type0Dict.getName("Subtype")?.value).toBe("Type0");
+    expect(result.type0Dict.getName("Encoding")?.value).toBe("Identity-H");
+    expect(result.type0Dict.getName("BaseFont")?.value).toContain("ABCDEF+");
 
     // Check CIDFont dict
-    expect(result.cidFontDict.getName("Type")?.text).toBe("Font");
-    expect(result.cidFontDict.getName("Subtype")?.text).toBe("CIDFontType2");
+    expect(result.cidFontDict.getName("Type")?.value).toBe("Font");
+    expect(result.cidFontDict.getName("Subtype")?.value).toBe("CIDFontType2");
     // CIDToGIDMap is now a stream for subsetted TTF fonts (set during registration)
     // So we check that the stream exists in the result
     expect(result.cidToGidMapStream).toBeInstanceOf(PdfStream);
@@ -53,7 +53,7 @@ describe("createFontObjects", () => {
     expect(cidSystemInfo.getString("Ordering")?.asString()).toBe("Identity");
 
     // Check FontDescriptor
-    expect(result.descriptorDict.getName("Type")?.text).toBe("FontDescriptor");
+    expect(result.descriptorDict.getName("Type")?.value).toBe("FontDescriptor");
     expect(result.descriptorDict.has("FontBBox")).toBe(true);
     expect(result.descriptorDict.has("Ascent")).toBe(true);
     expect(result.descriptorDict.has("Descent")).toBe(true);

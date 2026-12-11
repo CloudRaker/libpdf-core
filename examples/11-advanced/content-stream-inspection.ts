@@ -160,7 +160,7 @@ function inspectStream(stream: PdfStream, label: string): void {
   const filter = stream.getName("Filter");
   const length = stream.getNumber("Length");
 
-  console.log(`  Filter: ${filter?.text || "(none)"}`);
+  console.log(`  Filter: ${filter?.value || "(none)"}`);
   console.log(`  Encoded length: ${length?.value || "unknown"}`);
 
   // Get decoded data

@@ -28,8 +28,8 @@ export class PDFFileAttachmentAnnotation extends PDFMarkupAnnotation {
       return "PushPin";
     }
 
-    if (isFileAttachmentIcon(name.text)) {
-      return name.text;
+    if (isFileAttachmentIcon(name.value)) {
+      return name.value;
     }
 
     return "PushPin";

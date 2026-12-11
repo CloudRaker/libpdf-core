@@ -377,7 +377,7 @@ export class PDFSignature {
 
     // An existing field that is its own widget keeps its entries: its
     // /Rect, /F and /P are the choice of the tool that made it.
-    if (isExistingField && fieldDict.getName("Subtype")?.text === "Widget") {
+    if (isExistingField && fieldDict.getName("Subtype")?.value === "Widget") {
       return;
     }
 

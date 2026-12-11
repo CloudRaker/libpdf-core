@@ -410,8 +410,8 @@ export function parseExistingFont(
       const resolver: RefResolver = r => registry.resolve(r);
 
       // Check if this is a CID-keyed font (Type0 with Identity encoding).
-      const subtype = resolved.getName("Subtype", resolver)?.text;
-      const encoding = resolved.getName("Encoding", resolver)?.text;
+      const subtype = resolved.getName("Subtype", resolver)?.value;
+      const encoding = resolved.getName("Encoding", resolver)?.value;
       const hasDescendantFonts = resolved.has("DescendantFonts");
 
       if (

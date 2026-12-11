@@ -4,8 +4,6 @@
  * Parses PDF content streams into structured operations.
  */
 
-import type { PdfName } from "#src/objects/pdf-name";
-
 import { ContentTokenizer } from "./content-tokenizer";
 import { extractInlineImageData } from "./inline-image";
 import type { AnyOperation, ContentToken, InlineImageOperation, ParseResult } from "./types";
@@ -101,7 +99,7 @@ export class ContentStreamParser {
   }
 
   private parseInlineImage(): InlineImageOperation {
-    const params = new Map<PdfName, ContentToken>();
+    const params = new Map<string, ContentToken>();
 
     // Parse key-value pairs until ID operator
     while (!this.tokenizer.eof()) {
@@ -126,7 +124,7 @@ export class ContentStreamParser {
         continue;
       }
 
-      const key = token.name;
+      const key = token.value;
       const value = this.tokenizer.nextToken();
 
       if (value === null) {
@@ -137,7 +135,7 @@ export class ContentStreamParser {
       if (value.type === "operator") {
         // ID encountered while reading value
         if (value.name === "ID") {
-          this.warnings.push(`Missing value for inline image param: ${key.text}`);
+          this.warnings.push(`Missing value for inline image param: ${key}`);
           break;
         }
 

@@ -1,4 +1,3 @@
-import { PdfName } from "#src/objects/pdf-name";
 import { describe, expect, it } from "vitest";
 
 import { ContentStreamParser } from "./content-stream-parser";
@@ -71,7 +70,7 @@ describe("ContentStreamParser", () => {
 
       if (isParsedOperation(tfOp)) {
         expect(tfOp.operands).toHaveLength(2);
-        expect(tfOp.operands[0]).toEqual({ type: "name", name: PdfName.of("F1") });
+        expect(tfOp.operands[0]).toEqual({ type: "name", value: "F1" });
         expect(tfOp.operands[1]).toEqual({ type: "number", value: 12 });
       }
 
@@ -113,7 +112,7 @@ describe("ContentStreamParser", () => {
       expect(bmcOp.operator).toBe("BMC");
 
       if (isParsedOperation(bmcOp)) {
-        expect(bmcOp.operands[0]).toEqual({ type: "name", name: PdfName.of("OC") });
+        expect(bmcOp.operands[0]).toEqual({ type: "name", value: "OC" });
       }
 
       expect(operations[3]).toEqual({ operator: "EMC", operands: [] });
@@ -130,8 +129,8 @@ describe("ContentStreamParser", () => {
 
       if (isParsedOperation(bdcOp)) {
         expect(bdcOp.operands).toHaveLength(2);
-        expect(bdcOp.operands[0]).toEqual({ type: "name", name: PdfName.of("OC") });
-        expect(bdcOp.operands[1]).toEqual({ type: "name", name: PdfName.of("MC0") });
+        expect(bdcOp.operands[0]).toEqual({ type: "name", value: "OC" });
+        expect(bdcOp.operands[1]).toEqual({ type: "name", value: "MC0" });
       }
     });
 
@@ -235,9 +234,9 @@ describe("ContentStreamParser", () => {
 
       if (isInlineImageOperation(biOp)) {
         expect(biOp.operator).toBe("BI");
-        expect(biOp.params.get(PdfName.of("W"))).toEqual({ type: "number", value: 1 });
-        expect(biOp.params.get(PdfName.of("H"))).toEqual({ type: "number", value: 1 });
-        expect(biOp.params.get(PdfName.of("CS"))).toEqual({ type: "name", name: PdfName.of("G") });
+        expect(biOp.params.get("W")).toEqual({ type: "number", value: 1 });
+        expect(biOp.params.get("H")).toEqual({ type: "number", value: 1 });
+        expect(biOp.params.get("CS")).toEqual({ type: "name", value: "G" });
         expect(biOp.data.length).toBeGreaterThan(0);
       }
     });
@@ -253,7 +252,7 @@ describe("ContentStreamParser", () => {
       expect(isInlineImageOperation(biOp)).toBe(true);
 
       if (isInlineImageOperation(biOp)) {
-        expect(biOp.params.get(PdfName.of("F"))).toEqual({ type: "name", name: PdfName.of("A85") });
+        expect(biOp.params.get("F")).toEqual({ type: "name", value: "A85" });
         // ASCII85 "z" decodes to 4 zero bytes, ~> is EOD
         expect(new TextDecoder().decode(biOp.data)).toContain("z~>");
       }
@@ -270,7 +269,7 @@ describe("ContentStreamParser", () => {
       expect(isInlineImageOperation(biOp)).toBe(true);
 
       if (isInlineImageOperation(biOp)) {
-        expect(biOp.params.get(PdfName.of("F"))).toEqual({ type: "name", name: PdfName.of("AHx") });
+        expect(biOp.params.get("F")).toEqual({ type: "name", value: "AHx" });
       }
     });
   });

@@ -58,7 +58,7 @@ export class CheckboxField extends TerminalField {
     const v = this.getInheritable("V");
 
     if (v instanceof PdfName) {
-      return v.text;
+      return v.value;
     }
 
     return "Off";

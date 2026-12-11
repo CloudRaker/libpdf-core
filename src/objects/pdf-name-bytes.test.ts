@@ -36,9 +36,9 @@ function write(name: PdfName): string {
 
 describe("name bytes", () => {
   it("reads one character for each byte", () => {
-    expect(readName("/#CB#CE#CC#E5 ").bytes).toEqual(latin1("\xcb\xce\xcc\xe5"));
-    expect(readName("/F\xe9 ").bytes).toEqual(latin1("F\xe9"));
-    expect(readName("/F\xc3\xa9 ").bytes).toEqual(latin1("F\xc3\xa9"));
+    expect(readName("/#CB#CE#CC#E5 ")).toBe(PdfName.fromBytes(latin1("\xcb\xce\xcc\xe5")));
+    expect(readName("/F\xe9 ")).toBe(PdfName.fromBytes(latin1("F\xe9")));
+    expect(readName("/F\xc3\xa9 ")).toBe(PdfName.fromBytes(latin1("F\xc3\xa9")));
   });
 
   it("reads a raw and an escaped spelling of one name as the same name", () => {
@@ -58,15 +58,15 @@ describe("name bytes", () => {
 
   it("writes non-ASCII text as its UTF-8 bytes", () => {
     expect(write(PdfName.of("Café"))).toBe("/Caf#C3#A9");
-    expect(PdfName.of("F中").bytes).toEqual(latin1("F\xe4\xb8\xad"));
+    expect(PdfName.of("F中")).toBe(PdfName.fromBytes(latin1("F\xe4\xb8\xad")));
     expect(write(PdfName.of("F中"))).toBe("/F#E4#B8#AD");
     expect(PdfName.of("Café")).toBe(PdfName.fromBytes(latin1("Caf\xc3\xa9")));
   });
 
   it("gives the text of a name, or its bytes when they are not UTF-8", () => {
-    expect(PdfName.fromBytes(latin1("Caf\xc3\xa9")).text).toBe("Café");
-    expect(PdfName.fromBytes(latin1("F\xe9")).text).toBe("F\xe9");
-    expect(PdfName.fromBytes(latin1("Yes")).text).toBe("Yes");
+    expect(PdfName.fromBytes(latin1("Caf\xc3\xa9")).value).toBe("Café");
+    expect(PdfName.fromBytes(latin1("F\xe9")).value).toBe("F\xe9");
+    expect(PdfName.fromBytes(latin1("Yes")).value).toBe("Yes");
   });
 
   it("gives the escaped form to write into content, for any name", () => {
@@ -76,21 +76,12 @@ describe("name bytes", () => {
     expect(PdfName.fromBytes(latin1("\xcb\xce")).escaped).toBe("#CB#CE");
   });
 
-  it("returns a copy of the bytes, so that a shared name cannot change", () => {
-    const name = PdfName.of("Shared");
-
-    name.bytes[0] = 0;
-
-    expect(name.text).toBe("Shared");
-    expect(name.bytes).toEqual(latin1("Shared"));
-  });
-
-  it("keeps bytes and text apart for a name made from text", () => {
+  it("keeps the value of a name made from text, and writes its UTF-8 bytes", () => {
     const name = PdfName.of("Café");
 
-    expect(name.text).toBe("Café");
-    expect(name.bytes).toEqual(latin1("Caf\xc3\xa9"));
-    expect(PdfName.of(name.text)).toBe(name);
+    expect(name.value).toBe("Café");
+    expect(name).toBe(PdfName.fromBytes(latin1("Caf\xc3\xa9")));
+    expect(PdfName.of(name.value)).toBe(name);
   });
 
   it("keeps the bytes of a resource name through a content stream", () => {
@@ -178,8 +169,8 @@ describe("name bytes", () => {
         const field = reloaded.getObject(PdfRef.of(4, 0));
 
         expect(field).toBeInstanceOf(PdfDict);
-        expect((field as PdfDict).getName("V")?.bytes).toEqual(latin1(bytes));
-        expect((field as PdfDict).getName("AS")?.bytes).toEqual(latin1(bytes));
+        expect((field as PdfDict).getName("V")).toBe(PdfName.fromBytes(latin1(bytes)));
+        expect((field as PdfDict).getName("AS")).toBe(PdfName.fromBytes(latin1(bytes)));
 
         const reloadedBox = reloaded.getForm()?.getCheckbox("c");
 

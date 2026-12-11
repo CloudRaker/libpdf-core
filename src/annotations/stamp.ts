@@ -68,7 +68,7 @@ export class PDFStampAnnotation extends PDFMarkupAnnotation {
   get stampName(): string {
     const name = this.dict.getName("Name");
 
-    return name?.text ?? "Draft";
+    return name?.value ?? "Draft";
   }
 
   /**

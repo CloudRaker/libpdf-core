@@ -98,7 +98,7 @@ export class PDFFreeTextAnnotation extends PDFMarkupAnnotation {
   get freeTextIntent(): string | null {
     const it = this.dict.getName("IT", this.registry.resolve.bind(this.registry));
 
-    return it?.text ?? null;
+    return it?.value ?? null;
   }
 
   /**

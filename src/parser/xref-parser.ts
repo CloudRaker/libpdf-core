@@ -205,8 +205,8 @@ export class XRefParser {
 
     // Validate /Type is /XRef (optional per spec, but good to check)
     const type = stream.getName("Type");
-    if (type !== undefined && type.text !== "XRef") {
-      throw new XRefParseError(`Expected /Type /XRef, got /Type /${type.text}`);
+    if (type !== undefined && type.value !== "XRef") {
+      throw new XRefParseError(`Expected /Type /XRef, got /Type /${type.value}`);
     }
 
     // Get required /W array (field widths)

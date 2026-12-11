@@ -26,7 +26,10 @@ export interface NumberToken {
 
 export interface NameToken {
   type: "name";
-  name: PdfName;
+  /** The name as text. */
+  value: string;
+  /** Set by the parser for a name that is not UTF-8 text: its exact bytes, written in place of `value`. */
+  name?: PdfName;
 }
 
 export interface StringToken {
@@ -42,7 +45,7 @@ export interface ArrayToken {
 
 export interface DictToken {
   type: "dict";
-  entries: Map<PdfName, ContentToken>;
+  entries: Map<string, ContentToken>;
 }
 
 export interface BoolToken {
@@ -76,7 +79,7 @@ export interface ParsedOperation {
  */
 export interface InlineImageOperation {
   operator: "BI";
-  params: Map<PdfName, ContentToken>;
+  params: Map<string, ContentToken>;
   data: Uint8Array;
 }
 

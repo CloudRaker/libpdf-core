@@ -196,7 +196,7 @@ export function parseFileSpec(
   if (subtype) {
     // /Subtype is a name like /application#2Fpdf
     // Need to decode the # sequences
-    info.mimeType = subtype.text.replaceAll("#2F", "/").replaceAll("#20", " ");
+    info.mimeType = subtype.value.replaceAll("#2F", "/").replaceAll("#20", " ");
   }
 
   // Get params from stream

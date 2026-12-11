@@ -435,7 +435,7 @@ describe("real PDF font parsing", () => {
     // Get C2_0 - the Type0 font (TT0 is TrueType)
     const c2Dict = fontDict?.getDict("C2_0", resolver);
     expect(c2Dict).toBeInstanceOf(PdfDict);
-    expect(c2Dict!.getName("Subtype")?.text).toBe("Type0");
+    expect(c2Dict!.getName("Subtype")?.value).toBe("Type0");
 
     // Create a sync resolver for the font parsing
     // We need to pre-resolve the descendant fonts

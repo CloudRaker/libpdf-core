@@ -384,8 +384,8 @@ export function parseCIDFont(
   } = {},
 ): CIDFont {
   const subtypeName = dict.getName("Subtype");
-  const subtype = isCIDFontSubtype(subtypeName?.text) ? subtypeName.text : "CIDFontType2";
-  const baseFontName = dict.getName("BaseFont")?.text ?? "Unknown";
+  const subtype = isCIDFontSubtype(subtypeName?.value) ? subtypeName.value : "CIDFontType2";
+  const baseFontName = dict.getName("BaseFont")?.value ?? "Unknown";
 
   // Parse CIDSystemInfo
   let cidSystemInfo: CIDSystemInfo = {
@@ -430,7 +430,7 @@ export function parseCIDFont(
   const cidToGidValue = dict.get("CIDToGIDMap", options.resolver);
 
   if (cidToGidValue) {
-    if (cidToGidValue instanceof PdfName && cidToGidValue.text === "Identity") {
+    if (cidToGidValue instanceof PdfName && cidToGidValue.value === "Identity") {
       cidToGidMap = "Identity";
     }
 

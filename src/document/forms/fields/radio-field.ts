@@ -56,7 +56,7 @@ export class RadioField extends TerminalField {
     const v = this.getInheritable("V");
 
     if (v instanceof PdfName) {
-      const value = v.text;
+      const value = v.value;
 
       return value === "Off" ? null : value;
     }
@@ -86,7 +86,7 @@ export class RadioField extends TerminalField {
       if (item instanceof PdfString) {
         values.push(item.asString());
       } else if (item instanceof PdfName) {
-        values.push(item.text);
+        values.push(item.value);
       }
     }
 

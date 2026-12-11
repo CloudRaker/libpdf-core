@@ -433,11 +433,11 @@ export class ObjectCopier {
 
     // Collect filter names
     if (filterEntry instanceof PdfName) {
-      filters.push(filterEntry.text);
+      filters.push(filterEntry.value);
     } else if (filterEntry instanceof PdfArray) {
       for (const item of filterEntry) {
         if (item instanceof PdfName) {
-          filters.push(item.text);
+          filters.push(item.value);
         }
       }
     }

@@ -37,7 +37,7 @@ function countPageWidgets(pdf: PDF): number {
     for (const item of annots) {
       const resolved = item.type === "ref" ? pdf.context.registry.resolve(item) : item;
 
-      if (resolved && resolved.type === "dict" && resolved.getName("Subtype")?.text === "Widget") {
+      if (resolved && resolved.type === "dict" && resolved.getName("Subtype")?.value === "Widget") {
         total++;
       }
     }
@@ -1204,7 +1204,7 @@ describe("Form Writing", () => {
       for (let i = 0; i < annots!.length; i++) {
         const annot = annots!.at(i, resolve2);
 
-        if (annot instanceof PdfDict && annot.getName("Subtype")?.text === "Link") {
+        if (annot instanceof PdfDict && annot.getName("Subtype")?.value === "Link") {
           linkFound = true;
         }
       }

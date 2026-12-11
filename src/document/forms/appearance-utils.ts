@@ -420,13 +420,13 @@ function daNameText(spelled: string): string {
     }
   }
 
-  return PdfName.fromBytes(Uint8Array.from(bytes)).text;
+  return PdfName.fromBytes(Uint8Array.from(bytes)).value;
 }
 
 /** Extract name string from a content token operand (strips leading slash). */
 function nameStr(token: ContentToken): string {
   if (token && token.type === "name") {
-    return token.name.text;
+    return token.value;
   }
 
   return "";

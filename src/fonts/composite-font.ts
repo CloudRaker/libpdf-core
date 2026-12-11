@@ -168,8 +168,8 @@ function parseCMapFromEncoding(
   }
 
   // Predefined CMap (e.g., Identity-H)
-  if (encoding instanceof PdfName && encoding.text) {
-    return CMap.getPredefined(encoding.text) ?? CMap.identityH();
+  if (encoding instanceof PdfName && encoding.value) {
+    return CMap.getPredefined(encoding.value) ?? CMap.identityH();
   }
 
   // Embedded CMap stream
@@ -192,7 +192,7 @@ export function parseCompositeFont(
     toUnicodeMap?: ToUnicodeMap | null;
   } = {},
 ): CompositeFont {
-  const baseFontName = dict.getName("BaseFont", options.resolver)?.text ?? "Unknown";
+  const baseFontName = dict.getName("BaseFont", options.resolver)?.value ?? "Unknown";
 
   // Parse encoding (CMap)
   const cmap = parseCMapFromEncoding(dict.get("Encoding", options.resolver), options);

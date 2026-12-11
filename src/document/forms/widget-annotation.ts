@@ -103,7 +103,7 @@ export class WidgetAnnotation {
   get appearanceState(): string | null {
     const as = this.dict.get("AS");
 
-    return as instanceof PdfName ? as.text : null;
+    return as instanceof PdfName ? as.value : null;
   }
 
   /**
@@ -119,7 +119,7 @@ export class WidgetAnnotation {
 
       if (entry instanceof PdfDict && !(entry instanceof PdfStream)) {
         for (const key of entry.keys()) {
-          if (key.text === state) {
+          if (key.value === state) {
             return key;
           }
         }
@@ -128,7 +128,7 @@ export class WidgetAnnotation {
 
     const as = this.dict.get("AS");
 
-    return as instanceof PdfName && as.text === state ? as : PdfName.of(state);
+    return as instanceof PdfName && as.value === state ? as : PdfName.of(state);
   }
 
   /**
@@ -217,8 +217,8 @@ export class WidgetAnnotation {
     // If N is a dict (not a stream), find the non-"Off" key
     if (n instanceof PdfDict && !(n instanceof PdfStream)) {
       for (const key of n.keys()) {
-        if (key.text !== "Off") {
-          return key.text;
+        if (key.value !== "Off") {
+          return key.value;
         }
       }
     }
@@ -395,7 +395,7 @@ export class WidgetAnnotation {
 
     const result: BorderStyle = {
       width: bs.getNumber("W")?.value ?? 1,
-      style: bs.getName("S")?.text ?? "S",
+      style: bs.getName("S")?.value ?? "S",
     };
 
     const d = bs.getArray("D");

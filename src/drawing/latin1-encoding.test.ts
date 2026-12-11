@@ -159,10 +159,10 @@ describe("Latin-1 / WinAnsi encoding for Standard 14 fonts", () => {
         if (value.type === "dict") {
           const baseFont = value.getName("BaseFont");
 
-          if (baseFont && baseFont.text === "Helvetica") {
+          if (baseFont && baseFont.value === "Helvetica") {
             const encoding = value.getName("Encoding");
             expect(encoding).toBeDefined();
-            expect(encoding!.text).toBe("WinAnsiEncoding");
+            expect(encoding!.value).toBe("WinAnsiEncoding");
             foundEncoding = true;
           }
         }
@@ -190,10 +190,10 @@ describe("Latin-1 / WinAnsi encoding for Standard 14 fonts", () => {
         if (value.type === "dict") {
           const baseFont = value.getName("BaseFont");
 
-          if (baseFont && baseFont.text === "Times-Roman") {
+          if (baseFont && baseFont.value === "Times-Roman") {
             const encoding = value.getName("Encoding");
             expect(encoding).toBeDefined();
-            expect(encoding!.text).toBe("WinAnsiEncoding");
+            expect(encoding!.value).toBe("WinAnsiEncoding");
             foundEncoding = true;
           }
         }
@@ -220,7 +220,7 @@ describe("Latin-1 / WinAnsi encoding for Standard 14 fonts", () => {
         if (value.type === "dict") {
           const baseFont = value.getName("BaseFont");
 
-          if (baseFont && baseFont.text === "Symbol") {
+          if (baseFont && baseFont.value === "Symbol") {
             const encoding = value.getName("Encoding");
             expect(encoding).toBeUndefined();
           }
@@ -246,7 +246,7 @@ describe("Latin-1 / WinAnsi encoding for Standard 14 fonts", () => {
         if (value.type === "dict") {
           const baseFont = value.getName("BaseFont");
 
-          if (baseFont && baseFont.text === "ZapfDingbats") {
+          if (baseFont && baseFont.value === "ZapfDingbats") {
             const encoding = value.getName("Encoding");
             expect(encoding).toBeUndefined();
           }

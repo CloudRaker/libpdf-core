@@ -198,7 +198,7 @@ describe("DocumentParser", () => {
       const catalog = doc.getCatalog();
 
       expect(catalog).not.toBeNull();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
     });
 
     it("loads objects by reference", async () => {
@@ -222,7 +222,7 @@ describe("DocumentParser", () => {
       const pages = doc.getObject(PdfRef.of(2, 0));
       expect(pages).not.toBeNull();
       expect(pages).toBeInstanceOf(PdfDict);
-      expect((pages as PdfDict).getName("Type")?.text).toBe("Pages");
+      expect((pages as PdfDict).getName("Type")?.value).toBe("Pages");
     });
 
     it("returns null for non-existent objects", async () => {
@@ -268,14 +268,14 @@ describe("DocumentParser", () => {
       // Catalog structure
       const catalog = doc.getCatalog();
       expect(catalog).not.toBeNull();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
-      expect(catalog?.getName("Version")?.text).toBe("1.4");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
+      expect(catalog?.getName("Version")?.value).toBe("1.4");
 
       // Pages tree - 1 page
       const pagesRef = catalog?.getRef("Pages");
       expect(pagesRef?.objectNumber).toBe(2);
       const pages = catalog?.getDict("Pages", doc.getObject.bind(doc));
-      expect(pages?.getName("Type")?.text).toBe("Pages");
+      expect(pages?.getName("Type")?.value).toBe("Pages");
       expect(pages?.getNumber("Count")?.value).toBe(1);
 
       // Page object
@@ -283,7 +283,7 @@ describe("DocumentParser", () => {
       expect(kidsArray?.length).toBe(1);
       const pageRef = kidsArray?.at(0) as PdfRef;
       const page = doc.getObject(pageRef) as PdfDict;
-      expect(page.getName("Type")?.text).toBe("Page");
+      expect(page.getName("Type")?.value).toBe("Page");
       expect(page.getNumber("Rotate")?.value).toBe(0);
 
       // MediaBox [0 0 200 400]
@@ -310,12 +310,12 @@ describe("DocumentParser", () => {
 
       const catalog = doc.getCatalog();
       expect(catalog).not.toBeNull();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // Verify we can traverse to pages
       const pages = catalog?.getDict("Pages", doc.getObject.bind(doc));
       expect(pages).toBeDefined();
-      expect(pages?.getName("Type")?.text).toBe("Pages");
+      expect(pages?.getName("Type")?.value).toBe("Pages");
       expect(pages?.getNumber("Count")?.value).toBeGreaterThan(0);
     });
 
@@ -349,12 +349,12 @@ describe("DocumentParser", () => {
       expect(doc.xref.size).toBe(26); // 26 objects
 
       const catalog = doc.getCatalog();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // Root pages node has 2 kids (intermediate Pages nodes)
       const resolve = doc.getObject.bind(doc);
       const pages = catalog?.getDict("Pages", resolve);
-      expect(pages?.getName("Type")?.text).toBe("Pages");
+      expect(pages?.getName("Type")?.value).toBe("Pages");
       expect(pages?.getNumber("Count")?.value).toBe(4); // Total 4 pages
 
       const kids = pages?.getArray("Kids");
@@ -363,14 +363,14 @@ describe("DocumentParser", () => {
       // First intermediate node has 2 pages
       const firstIntermediateRef = kids?.at(0) as PdfRef;
       const firstIntermediate = doc.getObject(firstIntermediateRef) as PdfDict;
-      expect(firstIntermediate.getName("Type")?.text).toBe("Pages");
+      expect(firstIntermediate.getName("Type")?.value).toBe("Pages");
       expect(firstIntermediate.getNumber("Count")?.value).toBe(2);
 
       // Navigate to actual page
       const pageKids = firstIntermediate.getArray("Kids");
       const firstPageRef = pageKids?.at(0) as PdfRef;
       const firstPage = doc.getObject(firstPageRef) as PdfDict;
-      expect(firstPage.getName("Type")?.text).toBe("Page");
+      expect(firstPage.getName("Type")?.value).toBe("Page");
 
       // Page has MediaBox [0 0 612 792] (letter size)
       const mediaBox = firstPage.getArray("MediaBox");
@@ -389,7 +389,7 @@ describe("DocumentParser", () => {
       expect(doc.xref.size).toBe(10); // 10 objects
 
       const catalog = doc.getCatalog();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // Has AcroForm (interactive forms)
       const acroForm = catalog?.getDict("AcroForm", doc.getObject.bind(doc));
@@ -401,7 +401,7 @@ describe("DocumentParser", () => {
       // Verify first field
       const field1Ref = fields?.at(0) as PdfRef;
       const field1 = doc.getObject(field1Ref) as PdfDict;
-      expect(field1.getName("FT")?.text).toBe("Tx"); // Text field
+      expect(field1.getName("FT")?.value).toBe("Tx"); // Text field
       expect(field1.getString("T")?.asString()).toBe("Field1");
     });
   });
@@ -419,11 +419,11 @@ describe("DocumentParser", () => {
 
       const catalog = doc.getCatalog();
       expect(catalog).not.toBeNull();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // Verify page tree is accessible
       const pages = catalog?.getDict("Pages", doc.getObject.bind(doc));
-      expect(pages?.getName("Type")?.text).toBe("Pages");
+      expect(pages?.getName("Type")?.value).toBe("Pages");
     });
 
     it("parses simple-openoffice.pdf - OpenOffice-generated PDF", async () => {
@@ -437,7 +437,7 @@ describe("DocumentParser", () => {
       expect(doc.xref.size).toBeGreaterThan(0);
 
       const catalog = doc.getCatalog();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // OpenOffice PDFs typically have metadata
       const pages = catalog?.getDict("Pages", doc.getObject.bind(doc));
@@ -455,13 +455,13 @@ describe("DocumentParser", () => {
       expect(doc.xref.size).toBeGreaterThan(0);
 
       const catalog = doc.getCatalog();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // Linearized PDFs have specific structure
       // Check we can access pages
       const pages = catalog?.getDict("Pages", doc.getObject.bind(doc));
       expect(pages).toBeDefined();
-      expect(pages?.getName("Type")?.text).toBe("Pages");
+      expect(pages?.getName("Type")?.value).toBe("Pages");
     });
 
     // Hybrid-reference files (PDF 1.7 §7.5.8.4) keep a legacy /xref table for
@@ -562,7 +562,7 @@ describe("DocumentParser", () => {
       expect(doc.xref.size).toBeGreaterThan(0);
 
       const catalog = doc.getCatalog();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // Navigate to page content
       const pages = catalog?.getDict("Pages", doc.getObject.bind(doc));
@@ -588,7 +588,7 @@ describe("DocumentParser", () => {
       expect(doc.xref.size).toBeGreaterThan(0);
 
       const catalog = doc.getCatalog();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // Should have pages
       const pages = catalog?.getDict("Pages", doc.getObject.bind(doc));
@@ -606,11 +606,11 @@ describe("DocumentParser", () => {
       expect(doc.xref.size).toBeGreaterThan(0);
 
       const catalog = doc.getCatalog();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // Verify page structure
       const pages = catalog?.getDict("Pages", doc.getObject.bind(doc));
-      expect(pages?.getName("Type")?.text).toBe("Pages");
+      expect(pages?.getName("Type")?.value).toBe("Pages");
     });
   });
 
@@ -626,7 +626,7 @@ describe("DocumentParser", () => {
       expect(doc.xref.size).toBeGreaterThan(0);
 
       const catalog = doc.getCatalog();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // Navigate to find a stream and verify it's parseable
       const pages = catalog?.getDict("Pages", doc.getObject.bind(doc));
@@ -644,11 +644,11 @@ describe("DocumentParser", () => {
       expect(doc.xref.size).toBeGreaterThan(0);
 
       const catalog = doc.getCatalog();
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
 
       // Verify page structure
       const pages = catalog?.getDict("Pages", doc.getObject.bind(doc));
-      expect(pages?.getName("Type")?.text).toBe("Pages");
+      expect(pages?.getName("Type")?.value).toBe("Pages");
     });
   });
 
@@ -667,7 +667,7 @@ describe("DocumentParser", () => {
       expect(encrypt).toBeDefined();
 
       // Verify encryption parameters
-      expect(encrypt?.getName("Filter")?.text).toBe("Standard");
+      expect(encrypt?.getName("Filter")?.value).toBe("Standard");
       expect(encrypt?.getNumber("V")?.value).toBe(1); // V=1 for 40-bit RC4
     });
 
@@ -683,7 +683,7 @@ describe("DocumentParser", () => {
       const encrypt = doc.trailer.getDict("Encrypt", doc.getObject.bind(doc));
       expect(encrypt).toBeDefined();
 
-      expect(encrypt?.getName("Filter")?.text).toBe("Standard");
+      expect(encrypt?.getName("Filter")?.value).toBe("Standard");
       expect(encrypt?.getNumber("V")?.value).toBe(2); // V=2 for 128-bit RC4
     });
 
@@ -699,7 +699,7 @@ describe("DocumentParser", () => {
       const encrypt = doc.trailer.getDict("Encrypt", doc.getObject.bind(doc));
       expect(encrypt).toBeDefined();
 
-      expect(encrypt?.getName("Filter")?.text).toBe("Standard");
+      expect(encrypt?.getName("Filter")?.value).toBe("Standard");
       // V=5 for AES-256
       expect(encrypt?.getNumber("V")?.value).toBeGreaterThanOrEqual(4);
     });
@@ -717,7 +717,7 @@ describe("DocumentParser", () => {
       expect(encrypt).toBeDefined();
 
       // Adobe.PubSec = certificate-based (public key) encryption
-      expect(encrypt?.getName("Filter")?.text).toBe("Adobe.PubSec");
+      expect(encrypt?.getName("Filter")?.value).toBe("Adobe.PubSec");
       // V=4 for AES-128
       expect(encrypt?.getNumber("V")?.value).toBe(4);
     });
@@ -735,7 +735,7 @@ describe("DocumentParser", () => {
       expect(encrypt).toBeDefined();
 
       // Adobe.PubSec = certificate-based (public key) encryption
-      expect(encrypt?.getName("Filter")?.text).toBe("Adobe.PubSec");
+      expect(encrypt?.getName("Filter")?.value).toBe("Adobe.PubSec");
       // V=5 for AES-256
       expect(encrypt?.getNumber("V")?.value).toBe(5);
     });
@@ -757,7 +757,7 @@ describe("DocumentParser", () => {
       const catalog = doc.getCatalog();
       // May or may not succeed depending on corruption level
       if (catalog) {
-        expect(catalog.getName("Type")?.text).toBe("Catalog");
+        expect(catalog.getName("Type")?.value).toBe("Catalog");
       }
     });
 
@@ -862,7 +862,7 @@ describe("DocumentParser", () => {
       const obj = doc.getObject(PdfRef.of(3, 0));
 
       expect(obj).toBeInstanceOf(PdfDict);
-      expect((obj as PdfDict).getName("S")?.text).toBe("GoTo");
+      expect((obj as PdfDict).getName("S")?.value).toBe("GoTo");
       expect((obj as PdfDict).has("D")).toBe(false);
       expect(doc.warnings.some(w => w.includes("Missing value for key D"))).toBe(true);
     });

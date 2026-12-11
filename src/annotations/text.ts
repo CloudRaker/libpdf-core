@@ -119,8 +119,8 @@ export class PDFTextAnnotation extends PDFMarkupAnnotation {
     }
 
     // Validate against known icons
-    if (isTextAnnotationIcon(name.text)) {
-      return name.text;
+    if (isTextAnnotationIcon(name.value)) {
+      return name.value;
     }
 
     return "Note";
@@ -138,7 +138,7 @@ export class PDFTextAnnotation extends PDFMarkupAnnotation {
    * State of the annotation (for review workflows).
    */
   get state(): TextAnnotationState | null {
-    const state = this.dict.getName("State")?.text;
+    const state = this.dict.getName("State")?.value;
 
     return isTextAnnotationState(state) ? state : null;
   }
@@ -155,7 +155,7 @@ export class PDFTextAnnotation extends PDFMarkupAnnotation {
    * State model for the annotation.
    */
   get stateModel(): TextAnnotationStateModel | null {
-    const model = this.dict.getName("StateModel")?.text;
+    const model = this.dict.getName("StateModel")?.value;
 
     return isTextAnnotationStateModel(model) ? model : null;
   }

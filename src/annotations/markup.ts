@@ -193,6 +193,6 @@ export class PDFMarkupAnnotation extends PDFAnnotation {
   get intent(): string | null {
     const it = this.dict.getName("IT", this.registry.resolve.bind(this.registry));
 
-    return it?.text ?? null;
+    return it?.value ?? null;
   }
 }

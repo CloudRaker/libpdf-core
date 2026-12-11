@@ -215,7 +215,7 @@ function encryptObject(obj: PdfObject, ctx: EncryptionContext): PdfObject {
 
   if (obj instanceof PdfStream) {
     // Check if this stream type should be encrypted
-    const streamType = obj.getName("Type")?.text;
+    const streamType = obj.getName("Type")?.value;
 
     if (!ctx.handler.shouldEncryptStream(streamType)) {
       // Recursively encrypt dictionary entries but not stream data
@@ -230,7 +230,7 @@ function encryptObject(obj: PdfObject, ctx: EncryptionContext): PdfObject {
 
     // Copy and encrypt dictionary entries
     for (const [key, value] of obj) {
-      if (key.text === "Length") {
+      if (key.value === "Length") {
         continue; // Skip Length, will be recalculated
       }
 
@@ -274,7 +274,7 @@ function encryptStreamDict(stream: PdfStream, ctx: EncryptionContext): PdfStream
   const encrypted = new PdfStream([], stream.data);
 
   for (const [key, value] of stream) {
-    if (key.text === "Length") {
+    if (key.value === "Length") {
       continue;
     }
 

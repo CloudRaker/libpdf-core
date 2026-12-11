@@ -73,7 +73,7 @@ export class TextResources {
       return null;
     }
 
-    if (stream.getName("Subtype", this.resolve)?.text !== "Form") {
+    if (stream.getName("Subtype", this.resolve)?.value !== "Form") {
       return null;
     }
 

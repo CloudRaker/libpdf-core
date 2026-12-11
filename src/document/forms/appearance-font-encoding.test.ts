@@ -96,7 +96,7 @@ function serialize(pdf: PDF, dict: PdfDict): string {
   const entries: string[] = [];
 
   for (const key of dict.keys()) {
-    entries.push(`${key.text}=${String(dict.get(key, resolver(pdf)))}`);
+    entries.push(`${key.value}=${String(dict.get(key, resolver(pdf)))}`);
   }
 
   return entries.sort().join(";");
@@ -118,8 +118,8 @@ describe("appearance font encoding", () => {
       const appearance = appearanceOf(pdf, "city");
       const font = fontOf(pdf, appearance, "Helv");
 
-      expect(font.getName("BaseFont")?.text).toBe("Helvetica");
-      expect(font.getName("Encoding")?.text).toBe("WinAnsiEncoding");
+      expect(font.getName("BaseFont")?.value).toBe("Helvetica");
+      expect(font.getName("Encoding")?.value).toBe("WinAnsiEncoding");
       expect(shownHex(appearance)).toBe(VALUE_WIN_ANSI);
     });
 
@@ -170,7 +170,7 @@ describe("appearance font encoding", () => {
       }
 
       expect(found).toHaveLength(1);
-      expect(found[0].font.getName("Encoding")?.text).toBe("WinAnsiEncoding");
+      expect(found[0].font.getName("Encoding")?.value).toBe("WinAnsiEncoding");
       expect(found[0].hex).toBe(VALUE_WIN_ANSI);
     });
 
@@ -204,7 +204,7 @@ describe("appearance font encoding", () => {
         ?.getDict("Font", resolve)
         ?.getDict("Helv", resolve);
 
-      expect(drFont?.getName("Encoding")?.text).toBe("WinAnsiEncoding");
+      expect(drFont?.getName("Encoding")?.value).toBe("WinAnsiEncoding");
 
       pdf.getForm()?.getTextField("city")?.setValue(VALUE);
 
@@ -246,7 +246,7 @@ describe("appearance font encoding", () => {
       const used = fontOf(pdf, appearance, "Helv");
 
       expect(serialize(pdf, drFont)).toBe(before);
-      expect(used.getName("BaseFont")?.text).toBe("Times-Roman");
+      expect(used.getName("BaseFont")?.value).toBe("Times-Roman");
       expect(shownHex(appearance)).toBe(VALUE_WIN_ANSI);
     });
   });
@@ -304,7 +304,7 @@ describe("appearance font encoding", () => {
         } else {
           // StandardEncoding cannot show é, so the appearance gets its own WinAnsi Helvetica
           expect(used).toBeInstanceOf(PdfDict);
-          expect((used as PdfDict).getName("Encoding")?.text).toBe("WinAnsiEncoding");
+          expect((used as PdfDict).getName("Encoding")?.value).toBe("WinAnsiEncoding");
         }
       });
     }

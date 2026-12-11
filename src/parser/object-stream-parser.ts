@@ -64,8 +64,8 @@ export class ObjectStreamParser {
     // Validate stream type
     const type = stream.getName("Type");
 
-    if (type?.text !== "ObjStm") {
-      throw new ObjectParseError(`Expected /Type /ObjStm, got ${type?.text ?? "none"}`);
+    if (type?.value !== "ObjStm") {
+      throw new ObjectParseError(`Expected /Type /ObjStm, got ${type?.value ?? "none"}`);
     }
 
     // Read required entries

@@ -84,7 +84,7 @@ function getInheritableFieldName(
     const value = current.getName(key, resolve);
 
     if (value) {
-      return value.text;
+      return value.value;
     }
 
     const parent = current.getDict("Parent", resolve);

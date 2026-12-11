@@ -2668,8 +2668,8 @@ export class PDFPage {
         if (value instanceof PdfDict) {
           const baseFont = value.get("BaseFont", this.ctx.resolve.bind(this.ctx));
 
-          if (existingName.isText && baseFont instanceof PdfName && baseFont.text === font) {
-            return existingName.text;
+          if (existingName.isText && baseFont instanceof PdfName && baseFont.value === font) {
+            return existingName.value;
           }
         }
       }
@@ -2708,7 +2708,7 @@ export class PDFPage {
           value.objectNumber === fontRef.objectNumber &&
           value.generation === fontRef.generation
         ) {
-          return existingName.text;
+          return existingName.value;
         }
       }
 

@@ -48,7 +48,7 @@ describe("PDF", () => {
       const catalog = pdf.getCatalog();
 
       expect(catalog).toBeInstanceOf(PdfDict);
-      expect(catalog?.getName("Type")?.text).toBe("Catalog");
+      expect(catalog?.getName("Type")?.value).toBe("Catalog");
     });
 
     it("getPages returns page refs", async () => {
@@ -101,7 +101,7 @@ describe("PDF", () => {
 
       // Verify it's a valid page
       expect(newPage.dict).toBeInstanceOf(PdfDict);
-      expect(newPage.dict.getName("Type")?.text).toBe("Page");
+      expect(newPage.dict.getName("Type")?.value).toBe("Page");
     });
 
     it("addPage respects size presets", async () => {
@@ -242,7 +242,7 @@ describe("PDF", () => {
       const obj = pdf.getObject(ref);
 
       expect(obj).toBeInstanceOf(PdfDict);
-      expect((obj as PdfDict).getName("Type")?.text).toBe("Annot");
+      expect((obj as PdfDict).getName("Type")?.value).toBe("Annot");
     });
 
     it("createArray creates and registers array", async () => {
@@ -542,7 +542,7 @@ describe("PDF", () => {
 
       // Verify it's a valid page with accessible properties
       expect(copiedPage.dict).toBeInstanceOf(PdfDict);
-      expect(copiedPage.dict.getName("Type")?.text).toBe("Page");
+      expect(copiedPage.dict.getName("Type")?.value).toBe("Page");
       expect(copiedPage.width).toBeGreaterThan(0);
       expect(copiedPage.height).toBeGreaterThan(0);
     });
@@ -1373,7 +1373,7 @@ describe("PDF", () => {
       const catalog2 = pdf2.getCatalog();
       const pageCount2 = pdf2.getPageCount();
 
-      expect(catalog2?.getName("Type")?.text).toBe(catalog1?.getName("Type")?.text);
+      expect(catalog2?.getName("Type")?.value).toBe(catalog1?.getName("Type")?.value);
       expect(pageCount2).toBe(pageCount1);
     });
 
@@ -1912,14 +1912,14 @@ describe("PDF", () => {
 
         pdf.setInfoEntry("CustomKey", "only me");
 
-        expect(Array.from(infoDictOf(pdf)?.keys() ?? [], k => k.text)).toEqual(["CustomKey"]);
+        expect(Array.from(infoDictOf(pdf)?.keys() ?? [], k => k.value)).toEqual(["CustomKey"]);
 
         const loaded = await PDF.load(await pdf.save({ incremental: true }));
 
         expect(loaded.getInfoEntry("CustomKey")).toBe("only me");
         expect(loaded.getTitle()).toBeUndefined();
         expect(loaded.getAuthor()).toBeUndefined();
-        expect(Array.from(infoDictOf(loaded)?.keys() ?? [], k => k.text)).toEqual(["CustomKey"]);
+        expect(Array.from(infoDictOf(loaded)?.keys() ?? [], k => k.value)).toEqual(["CustomKey"]);
       });
 
       it("Unicode value survives save/load cycle", async () => {

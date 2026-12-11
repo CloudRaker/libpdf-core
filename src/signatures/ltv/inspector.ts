@@ -96,7 +96,7 @@ export class LtvInspector {
       const dict = field.getSignatureDict();
       const contents = dict?.get("Contents");
 
-      if (dict?.getName("Type")?.text === "DocTimeStamp" && contents instanceof PdfString) {
+      if (dict?.getName("Type")?.value === "DocTimeStamp" && contents instanceof PdfString) {
         newest = contents.bytes;
       }
     }

@@ -190,7 +190,7 @@ export class PdfStream extends PdfDict {
 
     // Build specs
     return filters.map((filter, i) => ({
-      name: filter.text,
+      name: filter.value,
       params: params[i] ?? undefined,
     }));
   }
@@ -213,7 +213,7 @@ export class PdfStream extends PdfDict {
 
     // Write other entries (skip /Length if present, we already wrote it)
     for (const [key, value] of this) {
-      if (key.text === "Length") {
+      if (key.value === "Length") {
         continue;
       }
 

@@ -46,7 +46,7 @@ function parseChoiceOptions(
       options.push({ value: text, display: text });
     } else if (item instanceof PdfName) {
       // Name as option
-      const text = item.text;
+      const text = item.value;
       options.push({ value: text, display: text });
     }
   }
@@ -103,7 +103,7 @@ export class DropdownField extends TerminalField {
     }
 
     if (v instanceof PdfName) {
-      return v.text;
+      return v.value;
     }
 
     return "";
@@ -124,7 +124,7 @@ export class DropdownField extends TerminalField {
     }
 
     if (dv instanceof PdfName) {
-      return dv.text;
+      return dv.value;
     }
 
     return "";
@@ -245,7 +245,7 @@ export class ListBoxField extends TerminalField {
         if (item instanceof PdfString) {
           result.push(item.asString());
         } else if (item instanceof PdfName) {
-          result.push(item.text);
+          result.push(item.value);
         }
       }
 
@@ -257,7 +257,7 @@ export class ListBoxField extends TerminalField {
     }
 
     if (v instanceof PdfName) {
-      return [v.text];
+      return [v.value];
     }
 
     return [];

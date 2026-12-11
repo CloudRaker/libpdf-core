@@ -110,7 +110,7 @@ function indexRenderedWidgets(
 
       const annot = resolve(item);
 
-      if (!(annot instanceof PdfDict) || annot.getName("Subtype", resolve)?.text !== "Widget") {
+      if (!(annot instanceof PdfDict) || annot.getName("Subtype", resolve)?.value !== "Widget") {
         continue;
       }
 
@@ -158,7 +158,7 @@ function pruneDuplicateWidgets(
     const page = dict.getRef("P");
 
     if (
-      dict.getName("Subtype", resolve)?.text === "Widget" &&
+      dict.getName("Subtype", resolve)?.value === "Widget" &&
       !dict.has("Kids") &&
       !(page && rendered.pages.has(page)) &&
       rendered.names.has(qualifiedName(dict, registry))

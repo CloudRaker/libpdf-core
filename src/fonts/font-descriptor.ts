@@ -137,7 +137,7 @@ export class FontDescriptor {
     }
 
     return new FontDescriptor({
-      fontName: dict.getName("FontName")?.text ?? "",
+      fontName: dict.getName("FontName")?.value ?? "",
       flags: dict.getNumber("Flags")?.value ?? 0,
       fontBBox,
       italicAngle: dict.getNumber("ItalicAngle")?.value ?? 0,

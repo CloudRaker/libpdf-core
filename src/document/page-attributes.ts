@@ -183,7 +183,7 @@ function findResourceName(dict: PdfDict, ref: PdfRef): string | null {
       value.objectNumber === ref.objectNumber &&
       value.generation === ref.generation
     ) {
-      return name.text;
+      return name.value;
     }
   }
 

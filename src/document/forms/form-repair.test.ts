@@ -49,7 +49,7 @@ function widgetCount(pdf: PDF): number {
     for (const item of page.dict.getArray("Annots", resolve) ?? []) {
       const annot = item instanceof PdfRef ? resolve(item) : item;
 
-      if (annot instanceof PdfDict && annot.getName("Subtype")?.text === "Widget") {
+      if (annot instanceof PdfDict && annot.getName("Subtype")?.value === "Widget") {
         count++;
       }
     }
