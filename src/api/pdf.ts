@@ -1609,6 +1609,30 @@ export class PDF {
   }
 
   /**
+   * Get the reference of a registered object, or null if it is not registered.
+   */
+  getRef(obj: PdfObject): PdfRef | null {
+    return this.ctx.registry.getRef(obj);
+  }
+
+  /**
+   * Iterate over the objects that the document has loaded or created.
+   *
+   * Objects load lazily. An object that nothing has read yet may not appear.
+   */
+  *objects(): IterableIterator<[PdfRef, PdfObject]> {
+    yield* this.ctx.registry.entries();
+  }
+
+  /**
+   * The object number that the next new object gets. It is one above the
+   * highest object number that the document uses.
+   */
+  get nextObjectNumber(): number {
+    return this.ctx.registry.nextObjectNumber;
+  }
+
+  /**
    * Get the document catalog dictionary.
    *
    * Note: For internal use, prefer accessing the catalog via context which

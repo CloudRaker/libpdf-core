@@ -336,6 +336,40 @@ for (const page of pdf.getPages()) {
 
 ---
 
+## Object Methods
+
+### getObject(ref)
+
+Get an object by reference. Returns `null` if the object does not exist.
+
+**Returns**: `PdfObject | null`
+
+---
+
+### getRef(obj)
+
+Get the reference of a registered object. Returns `null` if the object is not registered.
+
+**Returns**: `PdfRef | null`
+
+---
+
+### objects()
+
+Iterate over `[ref, object]` pairs of the objects that the document has loaded or created. Objects load lazily, so an object that nothing has read yet may not appear.
+
+**Returns**: `IterableIterator<[PdfRef, PdfObject]>`
+
+---
+
+### nextObjectNumber
+
+The object number that the next new object gets. It is one above the highest object number that the document uses.
+
+**Type**: `number` (readonly)
+
+---
+
 ## Form Methods
 
 ### getForm()
