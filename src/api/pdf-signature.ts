@@ -14,12 +14,14 @@ import { SignatureField } from "#src/document/forms/fields";
 import { hexToBytes } from "#src/helpers/buffer.ts";
 import { rethrowIfFatal } from "#src/helpers/errors";
 import { formatPdfDate } from "#src/helpers/format.ts";
+import { normalizeRect } from "#src/helpers/rect";
 import { generateUniqueName } from "#src/helpers/strings";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfName } from "#src/objects/pdf-name";
 import { PdfNumber } from "#src/objects/pdf-number";
 import { PdfRef } from "#src/objects/pdf-ref";
+import { PdfStream } from "#src/objects/pdf-stream";
 import { PdfString } from "#src/objects/pdf-string";
 import { CAdESDetachedBuilder } from "#src/signatures/formats/cades-detached";
 import { PKCS7DetachedBuilder } from "#src/signatures/formats/pkcs7-detached";
@@ -46,6 +48,7 @@ import {
   type PrepareSignatureOptions,
   type RevocationProvider,
   SignatureError,
+  type SignatureAppearance,
   type SignOptions,
   type SignResult,
   type SignWarning,
@@ -69,6 +72,21 @@ function textString(value: string | PdfString): PdfString {
   return value instanceof PdfString ? value : PdfString.fromString(value);
 }
 
+function validateAppearance(appearance: SignatureAppearance): void {
+  const { page, rect } = appearance;
+
+  if (page !== undefined && !(Number.isInteger(page) && page >= 0)) {
+    throw new SignatureError(
+      "INVALID_OPTIONS",
+      "appearance.page must be a page index of 0 or more",
+    );
+  }
+
+  if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(n => Number.isFinite(n))) {
+    throw new SignatureError("INVALID_OPTIONS", "appearance.rect must be four finite numbers");
+  }
+}
+
 /**
  * Resolved and validated sign options.
  */
@@ -83,6 +101,7 @@ interface ResolvedSignOptions {
   contactInfo?: string | PdfString;
   fieldName?: string;
   sigFlags: "set" | "keep";
+  appearance?: SignatureAppearance;
   timestampAuthority?: SignOptions["timestampAuthority"];
   longTermValidation: boolean;
   revocationProvider?: RevocationProvider;
@@ -92,7 +111,14 @@ interface ResolvedSignOptions {
 /** The options that decide the signature dictionary and field, not the CMS. */
 type PlacementOptions = Pick<
   ResolvedSignOptions,
-  "estimatedSize" | "signingTime" | "reason" | "location" | "contactInfo" | "fieldName" | "sigFlags"
+  | "estimatedSize"
+  | "signingTime"
+  | "reason"
+  | "location"
+  | "contactInfo"
+  | "fieldName"
+  | "sigFlags"
+  | "appearance"
 > & { subFilter: string };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -276,6 +302,7 @@ export class PDFSignature {
         contactInfo: options.contactInfo,
         fieldName: options.fieldName,
         sigFlags: options.sigFlags ?? "set",
+        appearance: options.appearance,
       },
       "prepareSignature()",
     );
@@ -298,12 +325,7 @@ export class PDFSignature {
       this.ensureIncrementalSave(operation);
     }
 
-    // Get first page reference (for widget annotation placement)
-    const firstPageRef = this.pdf.context.pages.getPage(0);
-
-    if (!firstPageRef) {
-      throw new SignatureError("NO_PAGES", "Document has no pages - cannot create signature field");
-    }
+    const pageRef = this.resolveWidgetPage(resolved.appearance, "signature field");
 
     // Create signature dictionary with placeholders
     const signatureDict = PdfDict.of({
@@ -335,7 +357,8 @@ export class PDFSignature {
     // Find or create signature field
     this.prepareSignatureField({
       fieldName: resolved.fieldName,
-      pageRef: firstPageRef,
+      pageRef,
+      appearance: resolved.appearance,
       valueRef: signatureRef,
       namePrefix: "Signature_",
       reuseFirstEmpty: true,
@@ -373,12 +396,14 @@ export class PDFSignature {
   private prepareSignatureField(options: {
     fieldName?: string;
     pageRef: PdfRef;
+    appearance?: SignatureAppearance;
     valueRef: PdfRef;
     namePrefix: string;
     reuseFirstEmpty: boolean;
     keepSigFlags?: boolean;
   }): void {
-    const { fieldName, pageRef, valueRef, namePrefix, reuseFirstEmpty, keepSigFlags } = options;
+    const { fieldName, pageRef, appearance, valueRef, namePrefix, reuseFirstEmpty, keepSigFlags } =
+      options;
 
     const form = this.pdf.getOrCreateForm();
 
@@ -387,6 +412,8 @@ export class PDFSignature {
     const existingNames = new Set<string>();
 
     let fieldDict: PdfDict | undefined;
+    let fieldRef: PdfRef | null = null;
+    let existing: SignatureField | undefined;
 
     for (const field of form.getFields()) {
       existingNames.add(field.name);
@@ -408,26 +435,31 @@ export class PDFSignature {
         }
 
         fieldDict = field.getDict(); // Use existing unsigned field
+        fieldRef = field.getRef();
+        existing = field;
         break;
       }
 
       // If no name requested, optionally reuse the first empty signature field
       if (!fieldName && reuseFirstEmpty && field instanceof SignatureField && !field.isSigned()) {
         fieldDict = field.getDict();
+        fieldRef = field.getRef();
+        existing = field;
         break;
       }
     }
-
-    const isExistingField = fieldDict !== undefined;
 
     if (!fieldDict) {
       const acroFormDict = form.acroForm().getDict();
       const oldSigFlags = acroFormDict.get("SigFlags");
 
       // PDFForm handles registry registration, /Fields, and /SigFlags 3.
-      fieldDict = form
-        .createSignatureField(fieldName ?? generateUniqueName(existingNames, namePrefix))
-        .getDict();
+      const created = form.createSignatureField(
+        fieldName ?? generateUniqueName(existingNames, namePrefix),
+      );
+
+      fieldDict = created.getDict();
+      fieldRef = created.getRef();
 
       if (keepSigFlags) {
         if (oldSigFlags) {
@@ -438,14 +470,23 @@ export class PDFSignature {
       }
     }
 
-    // Set signature value
-    fieldDict.set("V", valueRef);
+    // An existing field with a widget keeps it: its /Rect, /F, /P and /AP
+    // are the choice of the tool that made it. A field with widget kids
+    // stays split, so /V goes on the field and the kids stay as they are.
+    if (existing && existing.getWidgets().length > 0) {
+      if (appearance) {
+        throw new SignatureError(
+          "INVALID_OPTIONS",
+          "appearance cannot be used with a field that already has a widget",
+        );
+      }
 
-    // An existing field that is its own widget keeps its entries: its
-    // /Rect, /F and /P are the choice of the tool that made it.
-    if (isExistingField && fieldDict.getName("Subtype")?.value === "Widget") {
+      fieldDict.set("V", valueRef);
+
       return;
     }
+
+    fieldDict.set("V", valueRef);
 
     // Convert to merged field+widget model (common for invisible signatures).
     // If the field carried widget kids (e.g. pre-allocated by an external
@@ -459,10 +500,59 @@ export class PDFSignature {
     fieldDict.set("Subtype", PdfName.of("Widget"));
     fieldDict.set("F", PdfNumber.of(132)); // Print + Locked (4 + 128)
     fieldDict.set("P", pageRef);
-    fieldDict.set(
-      "Rect",
-      new PdfArray([PdfNumber.of(0), PdfNumber.of(0), PdfNumber.of(0), PdfNumber.of(0)]),
-    );
+
+    if (!appearance) {
+      fieldDict.set(
+        "Rect",
+        new PdfArray([PdfNumber.of(0), PdfNumber.of(0), PdfNumber.of(0), PdfNumber.of(0)]),
+      );
+
+      return;
+    }
+
+    const [x1, y1, x2, y2] = normalizeRect(...appearance.rect);
+
+    fieldDict.set("Rect", new PdfArray([x1, y1, x2, y2].map(n => PdfNumber.of(n))));
+    // F 4 (Print) only: Locked would stop a viewer from editing a visible box
+    fieldDict.set("F", PdfNumber.of(4));
+
+    if (appearance.xobject) {
+      fieldDict.set("AP", PdfDict.of({ N: appearance.xobject.ref }));
+    }
+
+    // A widget that no page lists is never drawn
+    const registry = this.pdf.context.registry;
+    const pageDict = registry.resolve(pageRef);
+
+    if (fieldRef && pageDict instanceof PdfDict) {
+      let list = pageDict.getArray("Annots", registry.resolve.bind(registry));
+
+      if (!list) {
+        list = new PdfArray([]);
+        pageDict.set("Annots", list);
+      }
+
+      list.push(fieldRef);
+    }
+  }
+
+  /** The page ref of a new widget. Throws before the PDF changes. */
+  private resolveWidgetPage(appearance: SignatureAppearance | undefined, what: string): PdfRef {
+    const index = appearance?.page ?? 0;
+
+    if (appearance) {
+      validateAppearance(appearance);
+    }
+
+    const pageRef = this.pdf.context.pages.getPage(index);
+
+    if (!pageRef) {
+      throw appearance?.page === undefined || this.pdf.getPageCount() === 0
+        ? new SignatureError("NO_PAGES", `Document has no pages - cannot create ${what}`)
+        : new SignatureError("INVALID_OPTIONS", `appearance.page ${index} is not a page`);
+    }
+
+    return pageRef;
   }
 
   /**
@@ -672,6 +762,7 @@ export class PDFSignature {
       digestAlgorithm,
       estimatedSize,
       fieldName: options.fieldName,
+      appearance: options.appearance,
     });
 
     // Optionally embed LTV data for the timestamp's certificate chain so the
@@ -924,14 +1015,11 @@ export class PDFSignature {
     digestAlgorithm: DigestAlgorithm;
     estimatedSize: number;
     fieldName?: string;
+    appearance?: SignatureAppearance;
   }): Promise<Uint8Array> {
-    const { timestampAuthority, digestAlgorithm, estimatedSize, fieldName } = options;
+    const { timestampAuthority, digestAlgorithm, estimatedSize, fieldName, appearance } = options;
 
-    const firstPageRef = this.pdf.context.pages.getPage(0);
-
-    if (!firstPageRef) {
-      throw new SignatureError("NO_PAGES", "Document has no pages - cannot create timestamp field");
-    }
+    const pageRef = this.resolveWidgetPage(appearance, "timestamp field");
 
     // Build the /Type /DocTimeStamp dictionary with placeholders.
     const timestampDict = PdfDict.of({
@@ -955,7 +1043,8 @@ export class PDFSignature {
     // those for actual signers, not timestamps.
     this.prepareSignatureField({
       fieldName,
-      pageRef: firstPageRef,
+      pageRef,
+      appearance,
       valueRef: timestampRef,
       namePrefix: "Timestamp_",
       reuseFirstEmpty: false,
@@ -1090,6 +1179,7 @@ export class PDFSignature {
       contactInfo: options.contactInfo,
       fieldName: options.fieldName,
       sigFlags: options.sigFlags ?? "set",
+      appearance: options.appearance,
       timestampAuthority: options.timestampAuthority,
       longTermValidation: options.longTermValidation ?? false,
       revocationProvider: options.revocationProvider,

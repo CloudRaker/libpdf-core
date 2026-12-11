@@ -182,9 +182,34 @@ const keyPair = await crypto.subtle.generateKey(
 
 ## Visible Signatures
 
-Visible signature appearances are not yet implemented. Currently, all signatures are invisible (the signature is embedded in the PDF but doesn't appear visually on any page).
+By default, a new signature field has an invisible widget (`/Rect [0 0 0 0]`).
+Pass `appearance` to place it on a page. `page` is a zero-based index. `rect` is
+`[x1, y1, x2, y2]` in default user space.
 
-For now, you can add visual elements like text or images separately using the drawing API, then sign the document.
+```ts
+const xobject = pdf.createFormXObject({
+  bbox: { x: 0, y: 0, width: 200, height: 50 },
+  operators: [ops.setNonStrokingGray(0.9), ops.rectangle(0, 0, 200, 50), ops.fill()],
+});
+
+await pdf.sign({
+  signer,
+  fieldName: "Approval",
+  appearance: { page: 1, rect: [50, 50, 250, 100], xobject }, // xobject is optional
+});
+```
+
+`xobject` becomes the widget appearance (`/AP /N`). Make it with
+`pdf.createFormXObject()`, or use a page from `pdf.embedPage()`. Viewers scale
+its bounding box into `rect`. Without `xobject`, the widget has no `/AP` and
+viewers draw nothing in the box.
+
+<Callout type="warn">
+  Make `xobject` on the same `PDF` instance that signs. The library does not check this. An
+  `xobject` from another instance points to the wrong object.
+</Callout>
+
+`appearance` also works with `prepareSignature()` and `addTimestamp()`.
 
 ## Signature Fields
 
@@ -199,6 +224,13 @@ await pdf.sign({
   fieldName: "SignatureField1",
 });
 ```
+
+An existing field that already has a widget keeps it. The widget is the field
+itself, or one of its `/Kids`. Signing sets `/V` and nothing else: the `/Rect`,
+`/F`, `/P` and `/AP` of the widget stay as they are, so a visible signature box
+stays visible. This also holds for `addTimestamp()`. `appearance` throws for
+such a field. A field with no widget gets an invisible one, or the one that
+`appearance` describes.
 
 ### Create New Signature Field
 
