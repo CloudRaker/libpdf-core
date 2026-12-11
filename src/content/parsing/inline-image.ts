@@ -5,6 +5,7 @@
  * Handles filter-specific detection and heuristic fallback.
  */
 
+import { resolveFilterName } from "#src/filters/filter-pipeline";
 import {
   CHAR_MINUS,
   CHAR_PERIOD,
@@ -65,9 +66,9 @@ export function extractInlineImageData(
   const filter = params.get("F") ?? params.get("Filter");
 
   if (filter?.type === "name") {
-    const filterName = filter.value;
+    const filterName = resolveFilterName(filter.value);
 
-    if (filterName === "DCT" || filterName === "DCTDecode") {
+    if (filterName === "DCTDecode") {
       const result = findDCTDecodeEnd(scanner, startPos);
 
       if (result !== null) {
@@ -81,7 +82,7 @@ export function extractInlineImageData(
       scanner.moveTo(startPos);
     }
 
-    if (filterName === "A85" || filterName === "ASCII85Decode") {
+    if (filterName === "ASCII85Decode") {
       const result = findASCII85DecodeEnd(scanner, startPos);
 
       if (result !== null) {
@@ -95,7 +96,7 @@ export function extractInlineImageData(
       scanner.moveTo(startPos);
     }
 
-    if (filterName === "AHx" || filterName === "ASCIIHexDecode") {
+    if (filterName === "ASCIIHexDecode") {
       const result = findASCIIHexDecodeEnd(scanner, startPos);
 
       if (result !== null) {
