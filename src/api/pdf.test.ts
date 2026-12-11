@@ -1667,6 +1667,34 @@ describe("PDF", () => {
       });
     });
 
+    describe("Info dictionary inside the trailer", () => {
+      const load = async () =>
+        PDF.load(await loadFixture("text", "variety/sample_fonts_solidconvertor.pdf"));
+
+      it("reads the entries without a change to the document", async () => {
+        const pdf = await load();
+
+        expect(pdf.getProducer()).toBe("Solid Converter PDF");
+        expect(pdf.hasChanges()).toBe(false);
+      });
+
+      it.each([false, true])(
+        "keeps an edit and the other entries (incremental: %s)",
+        async incremental => {
+          const pdf = await load();
+
+          pdf.setTitle("Edited");
+
+          expect(pdf.hasChanges()).toBe(true);
+
+          const saved = await PDF.load(await pdf.save({ incremental }));
+
+          expect(saved.getTitle()).toBe("Edited");
+          expect(saved.getProducer()).toBe("Solid Converter PDF");
+        },
+      );
+    });
+
     describe("setTitle with showInWindowTitleBar", () => {
       it("sets DisplayDocTitle in ViewerPreferences", async () => {
         const pdf = PDF.create();

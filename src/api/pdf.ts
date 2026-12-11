@@ -1020,6 +1020,11 @@ export class PDF {
     const existing = this.findInfoDict();
 
     if (existing) {
+      // An inline dictionary must become an object, or the edit is not seen as a change
+      if (!this.ctx.info.trailer.getRef("Info")) {
+        return this.createInfoDict(existing);
+      }
+
       return existing;
     }
 
