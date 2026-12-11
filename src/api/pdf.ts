@@ -30,6 +30,7 @@ import {
   type TilingPatternOptions,
 } from "#src/drawing/resources/index";
 import { serializeOperators } from "#src/drawing/serialize";
+import { createDecodeState, type DecodeState } from "#src/filters/decode-limit";
 import type { EmbeddedFont, EmbedFontOptions } from "#src/fonts/embedded-font";
 import { LIBRARY_NAME } from "#src/helpers/constants";
 import { formatPdfDate, parsePdfDate } from "#src/helpers/format";
@@ -299,7 +300,7 @@ export class PDF {
   private readonly hexKeywordStrings: boolean;
 
   /** The decode limit and count of the document, kept by `reload()`. */
-  private readonly maxDecodedBytes: number | undefined;
+  private readonly decodeState: DecodeState;
 
   private originalBytes: Uint8Array;
   private originalXRefOffset: number;
@@ -315,6 +316,15 @@ export class PDF {
 
   /** Whether this document was recovered via brute-force parsing */
   private _recoveredViaBruteForce: boolean;
+
+  /**
+   * The bytes that the streams of this document decoded, summed over each
+   * decode (a stream decoded twice counts twice). It enforces nothing: a
+   * caller with a total budget checks it between operations.
+   */
+  get decodedBytes(): number {
+    return this.decodeState.decodedBytes;
+  }
 
   /** Whether this document was recovered via brute-force parsing */
   get recoveredViaBruteForce(): boolean {
@@ -373,12 +383,12 @@ export class PDF {
       isLinearized: boolean;
       usesXRefStreams: boolean;
       hexKeywordStrings?: boolean;
-      maxDecodedBytes?: number;
+      decodeState?: DecodeState;
     },
   ) {
     this.ctx = ctx;
     this.hexKeywordStrings = options.hexKeywordStrings ?? false;
-    this.maxDecodedBytes = options.maxDecodedBytes;
+    this.decodeState = options.decodeState ?? createDecodeState();
     this.originalBytes = originalBytes;
     this.originalXRefOffset = originalXRefOffset;
     this._isNewlyCreated = options.isNewlyCreated;
@@ -481,7 +491,7 @@ export class PDF {
       isLinearized,
       usesXRefStreams,
       hexKeywordStrings: options?.hexKeywordStrings,
-      maxDecodedBytes: parser.maxDecodedBytes,
+      decodeState: parser.decodeState,
     });
   }
 
@@ -497,7 +507,7 @@ export class PDF {
   // oxlint-disable-next-line typescript/require-await
   async reload(bytes: Uint8Array): Promise<void> {
     const scanner = new Scanner(bytes);
-    const parser = new DocumentParser(scanner, { maxDecodedStreamBytes: this.maxDecodedBytes });
+    const parser = new DocumentParser(scanner, {}, this.decodeState);
 
     const parsed = parser.parse();
 

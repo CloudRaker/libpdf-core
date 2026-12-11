@@ -1,3 +1,4 @@
+import type { DecodeState } from "#src/filters/decode-limit";
 import { CR, DIGIT_0, DIGIT_9, isWhitespace, LF, SPACE, TAB } from "#src/helpers/chars";
 import type { Scanner } from "#src/io/scanner";
 import type { PdfDict } from "#src/objects/pdf-dict";
@@ -39,7 +40,7 @@ const CHAR_n = 0x6e;
 export class XRefParser {
   constructor(
     private scanner: Scanner,
-    private maxDecodedBytes?: number,
+    private decodeState?: DecodeState,
   ) {}
 
   /**
@@ -198,7 +199,7 @@ export class XRefParser {
   parseStream(): XRefData {
     // Parse the indirect object containing the xref stream
     const parser = new IndirectObjectParser(this.scanner, undefined, {
-      maxDecodedBytes: this.maxDecodedBytes,
+      decodeState: this.decodeState,
     });
     const indirectObj = parser.parseObject();
 
