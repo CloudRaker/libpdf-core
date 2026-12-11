@@ -67,3 +67,22 @@ describe("LoadOptions.maxDecodedStreamBytes", () => {
     await expect(PDF.load(bombFile, { maxDecodedStreamBytes: -1 })).rejects.toThrow(RangeError);
   });
 });
+
+describe("PDF.decodedBytes", () => {
+  it("adds the output of each decode, for each document", async () => {
+    const [a, b] = await Promise.all([PDF.load(bombFile), PDF.load(bombFile)]);
+    const start = a.decodedBytes;
+
+    bomb(a).getDecodedData();
+    bomb(a).getDecodedData();
+
+    expect(a.decodedBytes - start).toBe(8 * MB);
+    expect(b.decodedBytes).toBe(start);
+  });
+
+  it("counts the cross-reference and object streams of a load", async () => {
+    const doc = await PDF.load(xrefStreamFile);
+
+    expect(doc.decodedBytes).toBeGreaterThan(0);
+  });
+});

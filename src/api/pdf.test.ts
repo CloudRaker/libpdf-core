@@ -2,6 +2,7 @@ import { LIBRARY_NAME } from "#src/helpers/constants";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfName } from "#src/objects/pdf-name";
 import { PdfNumber } from "#src/objects/pdf-number";
+import { PdfStream } from "#src/objects/pdf-stream";
 import { PdfString } from "#src/objects/pdf-string";
 import { loadFixture, saveTestOutput } from "#src/test-utils";
 import { describe, expect, it } from "vitest";
@@ -1667,6 +1668,52 @@ describe("PDF", () => {
       });
     });
 
+    describe("Info dictionary inside the trailer", () => {
+      const load = async () =>
+        PDF.load(await loadFixture("text", "variety/sample_fonts_solidconvertor.pdf"));
+
+      it("reads the entries without a change to the document", async () => {
+        const pdf = await load();
+
+        expect(pdf.getProducer()).toBe("Solid Converter PDF");
+        expect(pdf.hasChanges()).toBe(false);
+      });
+
+      it.each([false, true])(
+        "keeps an edit and the other entries (incremental: %s)",
+        async incremental => {
+          const pdf = await load();
+
+          pdf.setTitle("Edited");
+
+          expect(pdf.hasChanges()).toBe(true);
+
+          const saved = await PDF.load(await pdf.save({ incremental }));
+
+          expect(saved.getTitle()).toBe("Edited");
+          expect(saved.getProducer()).toBe("Solid Converter PDF");
+        },
+      );
+
+      it.each([false, true])(
+        "keeps a custom entry from setInfoEntry (incremental: %s)",
+        async incremental => {
+          const pdf = await load();
+
+          pdf.setInfoEntry("InvoiceNumber", "1");
+
+          expect(pdf.hasChanges()).toBe(true);
+
+          const saved = await PDF.load(await pdf.save({ incremental }));
+
+          expect(saved.getInfoEntry("InvoiceNumber")).toBe("1");
+          expect(saved.getProducer()).toBe("Solid Converter PDF");
+          // No default entries of a new dictionary (Title "Untitled") replace the old ones.
+          expect(saved.getTitle()).toBe("");
+        },
+      );
+    });
+
     describe("setTitle with showInWindowTitleBar", () => {
       it("sets DisplayDocTitle in ViewerPreferences", async () => {
         const pdf = PDF.create();
@@ -2009,6 +2056,46 @@ describe("PDF", () => {
 
         expect(pdf.getKeywords()).toEqual(["word1", "word2", "word3"]);
       });
+    });
+  });
+
+  describe("object access", () => {
+    it("returns the reference of a registered object", async () => {
+      const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
+      const catalog = pdf.getCatalog();
+      const ref = pdf.getRef(catalog);
+
+      expect(ref).not.toBeNull();
+      expect(pdf.getObject(ref!)).toBe(catalog);
+      expect(pdf.getRef(PdfDict.of({}))).toBeNull();
+    });
+
+    it("exposes the page reference and the raw stream bytes", async () => {
+      const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
+      const page = pdf.getPage(0)!;
+
+      expect(page.ref.objectNumber).toBeGreaterThan(0);
+
+      const bytes = new Uint8Array([1, 2, 3]);
+
+      expect(new PdfStream(PdfDict.of({}), bytes).data).toBe(bytes);
+    });
+
+    it("lists the loaded objects", async () => {
+      const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
+      const catalog = pdf.getCatalog();
+      const listed = [...pdf.objects()];
+
+      expect(listed.some(([, obj]) => obj === catalog)).toBe(true);
+    });
+
+    it("reports the next object number above every listed object", async () => {
+      const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
+      pdf.getPage(0);
+
+      for (const [ref] of pdf.objects()) {
+        expect(pdf.nextObjectNumber).toBeGreaterThan(ref.objectNumber);
+      }
     });
   });
 });

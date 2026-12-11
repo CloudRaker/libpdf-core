@@ -107,10 +107,35 @@ export class WidgetAnnotation {
   }
 
   /**
+   * @internal The state name whose text is `state`. An existing appearance
+   * state keeps its bytes, also when they are not UTF-8.
+   */
+  stateName(state: string): PdfName {
+    const resolve = this.registry.resolve.bind(this.registry);
+    const ap = this.dict.getDict("AP", resolve);
+
+    for (const kind of ["N", "D", "R"]) {
+      const entry = ap?.get(kind, resolve);
+
+      if (entry instanceof PdfDict && !(entry instanceof PdfStream)) {
+        for (const key of entry.keys()) {
+          if (key.value === state) {
+            return key;
+          }
+        }
+      }
+    }
+
+    const as = this.dict.get("AS");
+
+    return as instanceof PdfName && as.value === state ? as : PdfName.of(state);
+  }
+
+  /**
    * Set the appearance state (/AS).
    */
   setAppearanceState(state: string): void {
-    this.dict.set("AS", PdfName.of(state));
+    this.dict.set("AS", this.stateName(state));
   }
 
   /**
@@ -142,7 +167,7 @@ export class WidgetAnnotation {
       }
 
       const streamRef = this.registry.register(stream);
-      nDict.set(state, streamRef);
+      nDict.set(this.stateName(state), streamRef);
     } else {
       // Stateless: AP.N is the stream directly
       const streamRef = this.registry.register(stream);
@@ -224,7 +249,7 @@ export class WidgetAnnotation {
     // If N is a dict (not a stream), check for each state
     if (n instanceof PdfDict && !(n instanceof PdfStream)) {
       for (const state of states) {
-        if (!n.has(state)) {
+        if (!n.has(this.stateName(state))) {
           return false;
         }
       }
@@ -276,7 +301,7 @@ export class WidgetAnnotation {
 
     if (n instanceof PdfDict) {
       const stateKey = state ?? this.appearanceState ?? "Off";
-      const stateEntry = n.get(stateKey, resolve);
+      const stateEntry = n.get(this.stateName(stateKey), resolve);
 
       if (stateEntry instanceof PdfStream) {
         return stateEntry;
@@ -311,7 +336,7 @@ export class WidgetAnnotation {
 
     if (r instanceof PdfDict) {
       const stateKey = state ?? this.appearanceState ?? "Off";
-      const stateEntry = r.get(stateKey, resolve);
+      const stateEntry = r.get(this.stateName(stateKey), resolve);
 
       if (stateEntry instanceof PdfStream) {
         return stateEntry;
@@ -346,7 +371,7 @@ export class WidgetAnnotation {
 
     if (d instanceof PdfDict) {
       const stateKey = state ?? this.appearanceState ?? "Off";
-      const stateEntry = d.get(stateKey, resolve);
+      const stateEntry = d.get(this.stateName(stateKey), resolve);
 
       if (stateEntry instanceof PdfStream) {
         return stateEntry;

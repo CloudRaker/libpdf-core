@@ -14,6 +14,7 @@ import { Matrix } from "#src/helpers/matrix";
 import type { RefResolver } from "#src/helpers/types";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
+import { PdfName } from "#src/objects/pdf-name";
 import { PdfNumber } from "#src/objects/pdf-number";
 import { PdfStream } from "#src/objects/pdf-stream";
 
@@ -26,7 +27,7 @@ export interface FormXObject {
 }
 
 export class TextResources {
-  private readonly forms = new Map<string, FormXObject | null>();
+  private readonly forms = new Map<PdfName, FormXObject | null>();
 
   constructor(
     private readonly dict: PdfDict | null,
@@ -34,7 +35,7 @@ export class TextResources {
     private readonly fontCache: Map<PdfDict, PdfFont> = new Map(),
   ) {}
 
-  getFont(name: string): PdfFont | null {
+  getFont(name: PdfName): PdfFont | null {
     const entry = this.lookup("Font", name);
 
     if (!(entry instanceof PdfDict)) {
@@ -55,7 +56,7 @@ export class TextResources {
   }
 
   /** Null for image XObjects and unknown names. */
-  getForm(name: string): FormXObject | null {
+  getForm(name: PdfName): FormXObject | null {
     let form = this.forms.get(name);
 
     if (form === undefined) {
@@ -66,7 +67,7 @@ export class TextResources {
     return form;
   }
 
-  private loadForm(name: string): FormXObject | null {
+  private loadForm(name: PdfName): FormXObject | null {
     const stream = this.lookup("XObject", name);
 
     if (!(stream instanceof PdfStream)) {
@@ -99,7 +100,7 @@ export class TextResources {
     };
   }
 
-  private lookup(category: string, name: string) {
+  private lookup(category: string, name: PdfName) {
     return this.dict?.getDict(category, this.resolve)?.get(name, this.resolve);
   }
 

@@ -211,6 +211,17 @@ await pdf.sign({
 });
 ```
 
+### Keep the Form's /SigFlags
+
+When signing adds a field, it sets `/SigFlags` in the AcroForm to 3
+(SignaturesExist and AppendOnly). Some forms need their old value. An example
+is a form with `/XFA`. Pass `sigFlags: "keep"` to leave `/SigFlags` as it is,
+even when the entry is absent:
+
+```ts
+await pdf.sign({ signer, sigFlags: "keep" });
+```
+
 ## Sign Outside the Library
 
 `sign()` builds the CMS itself and supports RSA and ECDSA keys. For other keys, such as a hardware module, a remote service or a post-quantum algorithm, use deferred signing. Prepare the PDF, build the CMS yourself, then embed it.
@@ -234,7 +245,7 @@ const signed = prepared.embed(cms);
 
 `prepared.byteRange` holds the `/ByteRange` values. `signedBytes()` returns the covered bytes: the whole file except the `/Contents` value. `embed()` throws a `PlaceholderError` when the CMS is larger than `prepared.contentsSize`. Set `estimatedSize` for the largest CMS you expect, with certificates and timestamps.
 
-`prepareSignature()` does not reload the PDF instance. Use `prepared.bytes` and drop the instance. To prepare and embed in different processes, store `prepared.bytes` and call `embedSignature(bytes, cms)` later.
+`prepareSignature()` takes the `sigFlags` option of `sign()`. It does not reload the PDF instance. Use `prepared.bytes` and drop the instance. To prepare and embed in different processes, store `prepared.bytes` and call `embedSignature(bytes, cms)` later.
 
 This path builds no timestamp, validation data or document timestamp. Add them to the CMS yourself, or call `pdf.addTimestamp()` and `pdf.addValidationData()` on the signed bytes.
 

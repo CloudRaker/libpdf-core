@@ -122,7 +122,10 @@ export class ContentTokenizer {
         return { type: "number", value: token.value };
 
       case "name":
-        return { type: "name", value: token.value };
+        // A name that is not UTF-8 text carries its bytes, so that it is written back as it was
+        return token.name.isText
+          ? { type: "name", value: token.name.value }
+          : { type: "name", value: token.name.value, name: token.name };
 
       case "string":
         return {

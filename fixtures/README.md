@@ -79,6 +79,21 @@ Text extraction tests.
 
 **Use for**: Phase 8 (text extraction)
 
+### `text/names/` and `forms/names/`
+
+Names that are not plain ASCII. Written by hand (not from PDFBox): each file is a few objects with a classic xref table.
+
+| File                                    | Content                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------ |
+| `text/names/font-key-gbk.pdf`           | "Hello" in Helvetica, font resource name `/#CB#CE#CC#E5` (SimSun in GBK)       |
+| `text/names/font-key-latin1.pdf`        | Same, name `/F#E9` in the resources and raw byte `E9` in the content           |
+| `text/names/font-key-delimiter.pdf`     | Same, name `/F#28` (an opening parenthesis)                                    |
+| `text/names/font-key-utf8.pdf`          | Same, name `/F#E5#AE#8B` (UTF-8), raw in the content; `/BaseFont` is UTF-8 too |
+| `forms/names/checkbox-state-utf8.pdf`   | One checkbox `c`, on-state `/Caf#C3#A9` (UTF-8)                                |
+| `forms/names/checkbox-state-latin1.pdf` | One checkbox `c`, on-state `/#E9` (not UTF-8)                                  |
+
+**Use for**: name bytes through load, save, text extraction, drawing and form filling
+
 ## Feature Coverage Matrix
 
 | Feature                 | Test File(s)                                   |

@@ -28,6 +28,7 @@ import {
 } from "#src/helpers/chars";
 import { formatPdfNumber } from "#src/helpers/format";
 import type { Scanner } from "#src/io/scanner";
+import { PdfName } from "#src/objects/pdf-name";
 
 import type {
   DelimiterToken,
@@ -320,9 +321,8 @@ export class TokenReader {
     }
 
     if (!hasEscape) {
-      // Common case: pure ASCII name with no escapes.
-      // Build string directly from byte range — no intermediate array,
-      // no Uint8Array allocation, no TextDecoder.
+      // Common case: no escapes. One character for each byte, as in the
+      // slow path below.
       this.scanner.moveTo(pos);
 
       let value = "";
@@ -331,7 +331,7 @@ export class TokenReader {
         value += String.fromCharCode(data[i]);
       }
 
-      return { type: "name", value, position };
+      return { type: "name", name: PdfName.ofBytes(value), position };
     }
 
     // Slow path: name contains # escapes, need byte-by-byte processing.
@@ -381,9 +381,14 @@ export class TokenReader {
       bytes.push(byte);
     }
 
-    const value = sharedTextDecoder.decode(new Uint8Array(bytes));
+    // One character for each byte: a name is bytes, not text (ISO 32000-1, 7.3.5).
+    let value = "";
 
-    return { type: "name", value, position };
+    for (const byte of bytes) {
+      value += String.fromCharCode(byte);
+    }
+
+    return { type: "name", name: PdfName.ofBytes(value), position };
   }
 
   private readLiteralString(position: number): StringToken {

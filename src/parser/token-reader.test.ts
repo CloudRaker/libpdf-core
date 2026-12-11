@@ -1,4 +1,5 @@
 import { Scanner } from "#src/io/scanner";
+import { PdfName } from "#src/objects/pdf-name";
 import { describe, expect, it } from "vitest";
 
 import { TokenReader } from "./token-reader";
@@ -256,14 +257,14 @@ describe("TokenReader", () => {
       const token = r.nextToken();
 
       expect(token.type).toBe("name");
-      expect(token).toMatchObject({ value: "Type" });
+      expect(token).toMatchObject({ name: PdfName.of("Type") });
     });
 
     it("parses name without leading slash in value", () => {
       const r = reader("/Name");
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "Name" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("Name") });
     });
 
     it("parses empty name", () => {
@@ -271,91 +272,91 @@ describe("TokenReader", () => {
       const token = r.nextToken();
 
       expect(token.type).toBe("name");
-      expect(token).toMatchObject({ value: "" });
+      expect(token).toMatchObject({ name: PdfName.of("") });
     });
 
     it("parses name with digits", () => {
       const r = reader("/Font1");
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "Font1" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("Font1") });
     });
 
     it("parses name with mixed case", () => {
       const r = reader("/MediaBox");
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "MediaBox" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("MediaBox") });
     });
 
     it("parses name with underscore", () => {
       const r = reader("/My_Name");
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "My_Name" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("My_Name") });
     });
 
     it("decodes #XX hex escape", () => {
       const r = reader("/F#6Fo"); // #6F = 'o'
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "Foo" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("Foo") });
     });
 
     it("decodes multiple hex escapes", () => {
       const r = reader("/#48#65#6C#6C#6F"); // Hello
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "Hello" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("Hello") });
     });
 
     it("treats lone # literally", () => {
       const r = reader("/Test# ");
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "Test#" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("Test#") });
     });
 
     it("treats # followed by one hex digit literally", () => {
       const r = reader("/Test#5 ");
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "Test#5" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("Test#5") });
     });
 
     it("uses fast path for plain ASCII name", () => {
       const r = reader("/Type");
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "Type" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("Type") });
     });
 
     it("falls back to slow path when # is first char", () => {
       const r = reader("/#48ello"); // #48 = 'H'
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "Hello" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("Hello") });
     });
 
     it("falls back to slow path when # appears mid-name", () => {
       const r = reader("/Type#20Name"); // #20 = space
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "Type Name" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("Type Name") });
     });
 
     it("stops at whitespace", () => {
       const r = reader("/Type /Page");
 
-      expect(r.nextToken()).toMatchObject({ type: "name", value: "Type" });
-      expect(r.nextToken()).toMatchObject({ type: "name", value: "Page" });
+      expect(r.nextToken()).toMatchObject({ type: "name", name: PdfName.of("Type") });
+      expect(r.nextToken()).toMatchObject({ type: "name", name: PdfName.of("Page") });
     });
 
     it("stops at delimiter", () => {
       const r = reader("/Type[");
       const token = r.nextToken();
 
-      expect(token).toMatchObject({ type: "name", value: "Type" });
+      expect(token).toMatchObject({ type: "name", name: PdfName.of("Type") });
     });
 
     it("records position", () => {

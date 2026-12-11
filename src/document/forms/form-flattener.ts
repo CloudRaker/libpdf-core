@@ -368,7 +368,7 @@ export class FormFlattener {
       content.add(
         pushGraphicsState(),
         concatMatrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f),
-        drawXObject(`/${xObjectName}`),
+        drawXObject(xObjectName),
         popGraphicsState(),
       );
 

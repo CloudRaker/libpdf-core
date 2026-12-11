@@ -403,9 +403,31 @@ function num(token?: ContentToken): number {
   return 0;
 }
 
+/** The text of a name as a /DA string spells it: `#xx` is one byte, as in a file. */
+function daNameText(spelled: string): string {
+  if (!spelled.includes("#")) {
+    return spelled;
+  }
+
+  const bytes: number[] = [];
+
+  for (let i = 0; i < spelled.length; i++) {
+    const hex = spelled[i] === "#" ? spelled.slice(i + 1, i + 3) : "";
+
+    if (/^[0-9a-fA-F]{2}$/.test(hex)) {
+      bytes.push(Number.parseInt(hex, 16));
+      i += 2;
+    } else {
+      bytes.push(spelled.charCodeAt(i) & 0xff);
+    }
+  }
+
+  return PdfName.fromBytes(Uint8Array.from(bytes)).value;
+}
+
 /** Extract name string from a content token operand (strips leading slash). */
 function nameStr(token: ContentToken): string {
-  if (token && token.type === "name" && typeof token.value === "string") {
+  if (token && token.type === "name") {
     return token.value;
   }
 
@@ -431,7 +453,7 @@ export function parseDAString(da: string): ParsedDA {
   const fontMatch = da.match(/\/(\S+)\s+([\d.]+)\s+Tf/);
 
   if (fontMatch) {
-    result.fontName = `/${fontMatch[1]}`;
+    result.fontName = `/${daNameText(fontMatch[1])}`;
     result.fontSize = Number.parseFloat(fontMatch[2]);
   }
 

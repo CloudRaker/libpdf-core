@@ -123,7 +123,9 @@ export class RadioField extends TerminalField {
     }
 
     // Set /V
-    this.dict.set("V", PdfName.of(value));
+    // An existing on-state keeps its bytes
+    const onWidget = this.getWidgets().find(widget => widget.getOnValue() === value);
+    this.dict.set("V", onWidget?.stateName(value) ?? PdfName.of(value));
 
     // Update /AS on each widget
     for (const widget of this.getWidgets()) {

@@ -20,12 +20,13 @@ console.log(`${pdf.getPageCount()} pages`);
 
 Load a PDF from bytes.
 
-| Param                   | Type          | Default  | Description                               |
-| ----------------------- | ------------- | -------- | ----------------------------------------- |
-| `bytes`                 | `Uint8Array`  | required | PDF file bytes                            |
-| `[options]`             | `LoadOptions` |          |                                           |
-| `[options.credentials]` | `string`      |          | User or owner password                    |
-| `[options.lenient]`     | `boolean`     | `true`   | Enable lenient parsing for malformed PDFs |
+| Param                   | Type          | Default  | Description                                                                                   |
+| ----------------------- | ------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `bytes`                 | `Uint8Array`  | required | PDF file bytes                                                                                |
+| `[options]`             | `LoadOptions` |          |                                                                                               |
+| `[options.credentials]` | `string`      |          | User or owner password                                                                        |
+| `[options.lenient]`     | `boolean`     | `true`   | Enable lenient parsing for malformed PDFs                                                     |
+| `[options.decrypt]`     | `boolean`     | `true`   | Set `false` to read stored bytes, with no decryption. Read methods then return encrypted data |
 
 **Returns**: `Promise<PDF>`
 
@@ -43,6 +44,9 @@ const encrypted = await PDF.load(bytes, { credentials: "secret" });
 
 // Strict parsing (throws on malformed PDFs)
 const strict = await PDF.load(bytes, { lenient: false });
+
+// Stored bytes, no password: reads return encrypted data, a changing save throws
+const raw = await PDF.load(bytes, { decrypt: false });
 ```
 
 ---
@@ -333,6 +337,40 @@ for (const page of pdf.getPages()) {
   page.drawPage(embedded, { opacity: 0.5 });
 }
 ```
+
+---
+
+## Object Methods
+
+### getObject(ref)
+
+Get an object by reference. Returns `null` if the object does not exist.
+
+**Returns**: `PdfObject | null`
+
+---
+
+### getRef(obj)
+
+Get the reference of a registered object. Returns `null` if the object is not registered.
+
+**Returns**: `PdfRef | null`
+
+---
+
+### objects()
+
+Iterate over `[ref, object]` pairs of the objects that the document has loaded or created. Objects load lazily, so an object that nothing has read yet may not appear.
+
+**Returns**: `IterableIterator<[PdfRef, PdfObject]>`
+
+---
+
+### nextObjectNumber
+
+The object number that the next new object gets. It is one above the highest object number that the document uses.
+
+**Type**: `number` (readonly)
 
 ---
 
@@ -871,13 +909,14 @@ page.drawOperators([ops.concatMatrix(1, 0, 0, 1, 200, 700), ops.paintXObject(xob
 
 Sign the document with a digital signature.
 
-| Param                       | Type          | Default  | Description                  |
-| --------------------------- | ------------- | -------- | ---------------------------- |
-| `options`                   | `SignOptions` | required |                              |
-| `options.signer`            | `Signer`      | required | P12Signer or CryptoKeySigner |
-| `[options.level]`           | `PAdESLevel`  | `"B-B"`  | PAdES conformance level      |
-| `[options.timestampServer]` | `string`      |          | RFC 3161 timestamp URL       |
-| `[options.fieldName]`       | `string`      | auto     | Signature field name         |
+| Param                       | Type              | Default  | Description                          |
+| --------------------------- | ----------------- | -------- | ------------------------------------ |
+| `options`                   | `SignOptions`     | required |                                      |
+| `options.signer`            | `Signer`          | required | P12Signer or CryptoKeySigner         |
+| `[options.level]`           | `PAdESLevel`      | `"B-B"`  | PAdES conformance level              |
+| `[options.timestampServer]` | `string`          |          | RFC 3161 timestamp URL               |
+| `[options.fieldName]`       | `string`          | auto     | Signature field name                 |
+| `[options.sigFlags]`        | `"set" \| "keep"` | `"set"`  | `"keep"` leaves `/SigFlags` as it is |
 
 **Returns**: `Promise<SignResult>`
 

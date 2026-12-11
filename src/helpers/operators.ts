@@ -7,20 +7,21 @@
 import { Op, Operator } from "#src/content/operators";
 import type { PdfArray } from "#src/objects/pdf-array";
 import type { PdfDict } from "#src/objects/pdf-dict";
+import { PdfName } from "#src/objects/pdf-name";
 import { PdfString } from "#src/objects/pdf-string";
 
 import { Matrix } from "./matrix";
 
 /**
- * Normalize a resource name to ensure it has a leading slash.
- * Both "/F1" and "F1" are accepted, normalized to "/F1".
+ * The name operand for a resource name. Text may have a leading slash
+ * ("/F1" and "F1" are the same); it is written with the escapes it needs.
  */
-function normalizeName(name: string): string {
-  if (name.startsWith("/")) {
+function normalizeName(name: string | PdfName): PdfName {
+  if (typeof name !== "string") {
     return name;
   }
 
-  return `/${name}`;
+  return PdfName.of(name.startsWith("/") ? name.slice(1) : name);
 }
 
 // ============= Graphics State =============
@@ -173,7 +174,7 @@ export const setDashPattern = (array: PdfArray, phase: number): Operator =>
  *
  * @param name - Resource name (e.g., "GS0"); normalized to have leading slash
  */
-export const setGraphicsState = (name: string): Operator =>
+export const setGraphicsState = (name: string | PdfName): Operator =>
   Operator.of(Op.SetGraphicsState, normalizeName(name));
 
 // ============= Path Construction =============
@@ -426,7 +427,7 @@ export const setLeading = (leading: number): Operator => Operator.of(Op.SetLeadi
  * @param name - Font resource name (e.g., "F0"); normalized to have leading slash
  * @param size - Font size in text space units
  */
-export const setFont = (name: string, size: number): Operator =>
+export const setFont = (name: string | PdfName, size: number): Operator =>
   Operator.of(Op.SetFont, normalizeName(name), size);
 
 /**
@@ -583,7 +584,7 @@ export const moveSetSpacingShowText = (
  *
  * @param name - Color space name (e.g., "DeviceRGB", "Pattern"); normalized to have leading slash
  */
-export const setStrokingColorSpace = (name: string): Operator =>
+export const setStrokingColorSpace = (name: string | PdfName): Operator =>
   Operator.of(Op.SetStrokingColorSpace, normalizeName(name));
 
 /**
@@ -591,7 +592,7 @@ export const setStrokingColorSpace = (name: string): Operator =>
  *
  * @param name - Color space name (e.g., "DeviceRGB", "Pattern"); normalized to have leading slash
  */
-export const setNonStrokingColorSpace = (name: string): Operator =>
+export const setNonStrokingColorSpace = (name: string | PdfName): Operator =>
   Operator.of(Op.SetNonStrokingColorSpace, normalizeName(name));
 
 /**
@@ -710,7 +711,7 @@ export const setNonStrokingCMYK = (c: number, m: number, y: number, k: number): 
 /**
  * @deprecated Use paintXObject instead. This alias exists for backwards compatibility.
  */
-export const drawXObject = (name: string): Operator => paintXObject(name);
+export const drawXObject = (name: string | PdfName): Operator => paintXObject(name);
 
 /**
  * Paint an XObject (image or Form XObject).
@@ -743,7 +744,7 @@ export const drawXObject = (name: string): Operator => paintXObject(name);
  * ]);
  * ```
  */
-export const paintXObject = (name: string): Operator =>
+export const paintXObject = (name: string | PdfName): Operator =>
   Operator.of(Op.DrawXObject, normalizeName(name));
 
 // ============= Shading =============
@@ -766,7 +767,7 @@ export const paintXObject = (name: string): Operator =>
  * ]);
  * ```
  */
-export const paintShading = (name: string): Operator =>
+export const paintShading = (name: string | PdfName): Operator =>
   Operator.of(Op.PaintShading, normalizeName(name));
 
 // ============= Marked Content =============
