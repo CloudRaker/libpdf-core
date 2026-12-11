@@ -3,6 +3,7 @@
  */
 
 import type { PdfDict } from "#src/objects/pdf-dict";
+import { nameToText } from "#src/objects/pdf-name";
 import { PdfNumber } from "#src/objects/pdf-number.ts";
 
 /**
@@ -137,7 +138,7 @@ export class FontDescriptor {
     }
 
     return new FontDescriptor({
-      fontName: dict.getName("FontName")?.value ?? "",
+      fontName: nameToText(dict.getName("FontName")?.value ?? ""),
       flags: dict.getNumber("Flags")?.value ?? 0,
       fontBBox,
       italicAngle: dict.getNumber("ItalicAngle")?.value ?? 0,

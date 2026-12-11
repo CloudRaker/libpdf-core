@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { PdfDict } from "./pdf-dict";
 import { nameToText, PdfName } from "./pdf-name";
 import { PdfRef } from "./pdf-ref";
+import { PdfStream } from "./pdf-stream";
 
 const latin1 = (text: string) => Uint8Array.from(text, char => char.charCodeAt(0));
 const asLatin1 = (bytes: Uint8Array) => String.fromCharCode(...bytes);
@@ -138,6 +139,37 @@ describe("name bytes", () => {
 
       expect(fonts?.has(gbk)).toBe(true);
     }
+  });
+
+  it("reports a UTF-8 font name as text", async () => {
+    const pdf = PDF.create();
+    const page = pdf.addPage();
+
+    page.dict.set(
+      "Resources",
+      PdfDict.of({
+        Font: PdfDict.of({
+          F1: PdfDict.of({
+            Type: PdfName.of("Font"),
+            Subtype: PdfName.of("Type1"),
+            BaseFont: PdfName.of("宋体"),
+            Encoding: PdfName.of("WinAnsiEncoding"),
+          }),
+        }),
+      }),
+    );
+    page.dict.set(
+      "Contents",
+      pdf.context.registry.register(
+        new PdfStream(new PdfDict(), latin1("BT /F1 12 Tf 50 700 Td (Hi) Tj ET")),
+      ),
+    );
+
+    const reloaded = await PDF.load(await pdf.save());
+    const span = reloaded.getPage(0)?.extractText().lines[0]?.spans[0];
+
+    expect(span?.text).toBe("Hi");
+    expect(span?.fontName).toBe("宋体");
   });
 
   it("finds a font with a GBK resource name for text extraction", async () => {

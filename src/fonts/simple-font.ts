@@ -21,7 +21,7 @@
 import type { RefResolver } from "#src/helpers/types.ts";
 import { unicodeToGlyphName } from "#src/helpers/unicode";
 import { PdfDict } from "#src/objects/pdf-dict";
-import { PdfName } from "#src/objects/pdf-name.ts";
+import { nameToText, PdfName } from "#src/objects/pdf-name.ts";
 import { PdfNumber } from "#src/objects/pdf-number.ts";
 
 import { parseEmbeddedProgram } from "./embedded-parser";
@@ -273,7 +273,7 @@ export function parseSimpleFont(
   const subtypeName = dict.getName("Subtype", options.resolver);
   const subtype = isSimpleFontSubtype(subtypeName?.value) ? subtypeName.value : "TrueType";
 
-  const baseFontName = dict.getName("BaseFont", options.resolver)?.value ?? "Unknown";
+  const baseFontName = nameToText(dict.getName("BaseFont", options.resolver)?.value ?? "Unknown");
   const firstChar = dict.getNumber("FirstChar", options.resolver)?.value ?? 0;
   const lastChar = dict.getNumber("LastChar", options.resolver)?.value ?? 255;
   // Parse widths array (can be inline or a ref)
@@ -332,7 +332,7 @@ function parseEncoding(dict: PdfDict, resolver?: RefResolver): FontEncoding {
 
   if (!encodingValue) {
     // Default encoding based on font type
-    const baseFontName = dict.getName("BaseFont", resolver)?.value ?? "";
+    const baseFontName = nameToText(dict.getName("BaseFont", resolver)?.value ?? "");
 
     if (baseFontName === "Symbol") {
       return SymbolEncoding.instance;

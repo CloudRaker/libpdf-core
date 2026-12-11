@@ -22,6 +22,7 @@ import type { RefResolver } from "#src/helpers/types.ts";
 import { PdfName } from "#src/index.ts";
 import { PdfArray } from "#src/objects/pdf-array";
 import type { PdfDict } from "#src/objects/pdf-dict";
+import { nameToText } from "#src/objects/pdf-name";
 import { PdfRef } from "#src/objects/pdf-ref.ts";
 import { PdfStream } from "#src/objects/pdf-stream.ts";
 
@@ -385,7 +386,7 @@ export function parseCIDFont(
 ): CIDFont {
   const subtypeName = dict.getName("Subtype");
   const subtype = isCIDFontSubtype(subtypeName?.value) ? subtypeName.value : "CIDFontType2";
-  const baseFontName = dict.getName("BaseFont")?.value ?? "Unknown";
+  const baseFontName = nameToText(dict.getName("BaseFont")?.value ?? "Unknown");
 
   // Parse CIDSystemInfo
   let cidSystemInfo: CIDSystemInfo = {
