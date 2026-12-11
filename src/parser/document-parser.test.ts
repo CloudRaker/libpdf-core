@@ -490,6 +490,66 @@ describe("DocumentParser", () => {
     });
   });
 
+  // ISO 32000-1, 7.5.8.4: a hybrid section has a table and a /XRefStm stream.
+  describe("hybrid xref precedence", () => {
+    function hybrid(): Uint8Array {
+      const parts: string[] = ["%PDF-1.5\n"];
+      const offsets: Record<string, number> = {};
+      const add = (key: string, text: string) => {
+        offsets[key] = parts.join("").length;
+        parts.push(text);
+      };
+      add("1", "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+      add("2", "2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n");
+      add("3t", "3 0 obj\n(table)\nendobj\n");
+      add("3s", "3 0 obj\n(stream)\nendobj\n");
+      add("4s", "4 0 obj\n(stream)\nendobj\n");
+      // Uncompressed /W [1 4 2] entries of objects 3 and 4.
+      const entry = (offset: number) =>
+        String.fromCharCode(1, ...[24, 16, 8, 0].map(b => (offset >> b) & 0xff), 0, 0);
+      const data = entry(offsets["3s"]) + entry(offsets["4s"]);
+      add(
+        "stm",
+        `5 0 obj\n<< /Type /XRef /Size 6 /W [1 4 2] /Index [3 2] /Length ${data.length} >>\nstream\n${data}\nendstream\nendobj\n`,
+      );
+      const row = (offset: number, gen: number, kind: string) =>
+        `${String(offset).padStart(10, "0")} ${String(gen).padStart(5, "0")} ${kind} \n`;
+      add(
+        "xref",
+        "xref\n0 5\n" +
+          row(0, 65535, "f") +
+          row(offsets["1"], 0, "n") +
+          row(offsets["2"], 0, "n") +
+          row(offsets["3t"], 0, "n") +
+          row(0, 0, "f") +
+          `trailer\n<< /Size 6 /Root 1 0 R /XRefStm ${offsets["stm"]} >>\n`,
+      );
+      parts.push(`startxref\n${offsets["xref"]}\n%%EOF\n`);
+
+      const all = parts.join("");
+
+      return Uint8Array.from({ length: all.length }, (_, i) => all.charCodeAt(i));
+    }
+
+    function text(doc: ReturnType<DocumentParser["parse"]>, objNum: number): string {
+      const obj = doc.getObject(PdfRef.of(objNum, 0));
+
+      return obj?.type === "string" ? obj.asString() : "";
+    }
+
+    it("takes an in-use entry of the table before the entry of the stream", () => {
+      const doc = new DocumentParser(new Scanner(hybrid())).parse();
+
+      expect(text(doc, 3)).toBe("table");
+    });
+
+    it("takes the entry of the stream before a free entry of the table", () => {
+      const doc = new DocumentParser(new Scanner(hybrid())).parse();
+
+      expect(text(doc, 4)).toBe("stream");
+    });
+  });
+
   describe("fixtures: text", () => {
     it("parses text/rot0.pdf - text extraction source", async () => {
       const bytes = await loadFixture("text", "rot0.pdf");
