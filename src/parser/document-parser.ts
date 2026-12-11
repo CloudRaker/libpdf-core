@@ -44,6 +44,17 @@ export interface ParseOptions {
   credentials?: CredentialInput;
 
   /**
+   * Read the objects as stored, without decryption. Default: true.
+   *
+   * With `false`, no password is needed and `credentials` is ignored. Each
+   * string and each stream keeps its stored (encrypted) bytes. The document
+   * still reports `isEncrypted: true`, and `isAuthenticated` is false.
+   * Objects inside an object stream cannot be read, as the stream itself
+   * is encrypted. A save that would change the file throws.
+   */
+  decrypt?: boolean;
+
+  /**
    * The largest decoded size of one stream, in bytes. A decode that passes
    * it stops as its output reaches the limit, and throws DecodeLimitError.
    * The library does not recover from that error, so a lenient load fails
@@ -163,6 +174,7 @@ export class DocumentParser {
     this.options = {
       lenient: options.lenient ?? true,
       credentials: options.credentials,
+      decrypt: options.decrypt ?? true,
     };
     this.decodeState = decodeState ?? createDecodeState(options.maxDecodedStreamBytes);
   }
@@ -472,7 +484,7 @@ export class DocumentParser {
 
     const isEncrypted = isEncryptedTrailer(trailer);
 
-    if (isEncrypted) {
+    if (isEncrypted && this.options.decrypt !== false) {
       try {
         // Get /Encrypt dictionary
         const encryptRef = trailer.getRef("Encrypt");

@@ -94,7 +94,7 @@ import { PDFSignature } from "./pdf-signature";
  * Options for loading a PDF.
  */
 export interface LoadOptions extends ParseOptions {
-  // Inherits credentials, lenient from ParseOptions
+  // Inherits credentials, decrypt, lenient from ParseOptions
 
   /**
    * In each save of the document, write a string whose bytes hold `obj`,
@@ -299,6 +299,9 @@ export class PDF {
   /** From `LoadOptions.hexKeywordStrings`. */
   private readonly hexKeywordStrings: boolean;
 
+  /** True when `LoadOptions.decrypt` is false and the file is encrypted. */
+  private readonly storedBytesOnly: boolean;
+
   /** The decode limit and count of the document, kept by `reload()`. */
   private readonly decodeState: DecodeState;
 
@@ -384,9 +387,11 @@ export class PDF {
       usesXRefStreams: boolean;
       hexKeywordStrings?: boolean;
       decodeState?: DecodeState;
+      storedBytesOnly?: boolean;
     },
   ) {
     this.ctx = ctx;
+    this.storedBytesOnly = options.storedBytesOnly ?? false;
     this.hexKeywordStrings = options.hexKeywordStrings ?? false;
     this.decodeState = options.decodeState ?? createDecodeState();
     this.originalBytes = originalBytes;
@@ -411,7 +416,7 @@ export class PDF {
    * Load a PDF from bytes.
    *
    * @param bytes - The PDF file bytes
-   * @param options - Load options (credentials, lenient mode)
+   * @param options - Load options (credentials, lenient mode, decrypt)
    * @returns The loaded PDF document
    * @throws {Error} If the document has no catalog (missing /Root in trailer)
    * @throws {Error} If parsing fails and lenient mode is disabled
@@ -492,6 +497,7 @@ export class PDF {
       usesXRefStreams,
       hexKeywordStrings: options?.hexKeywordStrings,
       decodeState: parser.decodeState,
+      storedBytesOnly: options?.decrypt === false && parsed.isEncrypted,
     });
   }
 
@@ -958,6 +964,8 @@ export class PDF {
     if (!this.isEncrypted) {
       return;
     }
+
+    this.assertNotStoredBytesOnly();
 
     const handler = this.ctx.info.securityHandler;
 
@@ -1776,6 +1784,8 @@ export class PDF {
     indices: number[],
     options: CopyPagesOptions = {},
   ): Promise<PDFPage[]> {
+    source.assertNotStoredBytesOnly();
+
     const copier = new ObjectCopier(source, this, {
       includeAnnotations: options.includeAnnotations ?? true,
       includeBeads: options.includeBeads ?? false,
@@ -1901,6 +1911,8 @@ export class PDF {
    */
   // oxlint-disable-next-line typescript/require-await -- Public async API kept for backward compat; ObjectCopier is sync.
   async embedPage(source: PDF, pageIndex: number): Promise<PDFEmbeddedPage> {
+    source.assertNotStoredBytesOnly();
+
     const srcPage = source.getPage(pageIndex);
 
     if (!srcPage) {
@@ -3233,6 +3245,15 @@ export class PDF {
   // Change tracking
   // ─────────────────────────────────────────────────────────────────────────────
 
+  /** Copies and saves would write the stored (encrypted) bytes as plain data. */
+  private assertNotStoredBytesOnly(): void {
+    if (this.storedBytesOnly) {
+      throw new Error(
+        "Cannot copy from or save an encrypted document that was loaded with decrypt: false.",
+      );
+    }
+  }
+
   /**
    * Check if the document has unsaved changes.
    */
@@ -3304,6 +3325,8 @@ export class PDF {
         xrefOffset: this.originalXRefOffset,
       };
     }
+
+    this.assertNotStoredBytesOnly();
 
     // Get root reference from trailer
     const root = this.ctx.info.trailer.getRef("Root");
