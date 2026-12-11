@@ -1,5 +1,9 @@
 import { PDF } from "#src/api/pdf";
+import { PKCS7DetachedBuilder } from "#src/signatures/formats/pkcs7-detached";
+import { embedSignature } from "#src/signatures/prepared";
 import { P12Signer } from "#src/signatures/signers";
+import { PlaceholderError } from "#src/signatures/types";
+import { hashData } from "#src/signatures/utils";
 import { PinnedKeyVerifier } from "#src/signatures/verifiers";
 import { loadFixture } from "#src/test-utils";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -85,5 +89,107 @@ describe("sign() when an incremental save is not possible", () => {
     const { bytes } = await pdf.sign({ signer: rsaSigner });
 
     expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(bytes)).not.toBeNull();
+  });
+});
+
+describe("prepareSignature()", () => {
+  const blob = new Uint8Array([0x30, 0x03, 0x02, 0x01, 0x00]);
+  const find = (bytes: Uint8Array, text: string) =>
+    new TextDecoder("latin1").decode(bytes).indexOf(text);
+
+  async function prepare(estimatedSize = 512) {
+    const pdf = await PDF.load(linearized);
+
+    return pdf.prepareSignature({ fieldName: "Approval", estimatedSize });
+  }
+
+  it("keeps the original bytes and reserves /Contents", async () => {
+    const prepared = await prepare();
+
+    expect(prepared.bytes.subarray(0, linearized.length)).toEqual(linearized);
+    expect(prepared.contentsSize).toBe(512);
+    expect(find(prepared.bytes, "Approval")).not.toBe(-1);
+  });
+
+  it("/ByteRange covers everything except /Contents", async () => {
+    const { bytes, byteRange } = await prepare();
+    const [offset1, length1, offset2, length2] = byteRange;
+    const text = new TextDecoder("latin1").decode(bytes);
+    const stored = /\/ByteRange\s*\[(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/.exec(text);
+
+    expect(stored?.slice(1).map(Number)).toEqual([...byteRange]);
+    expect(offset1).toBe(0);
+    expect(bytes[length1]).toBe(0x3c);
+    expect(bytes[offset2 - 1]).toBe(0x3e);
+    expect(offset2 + length2).toBe(bytes.length);
+    // The gap is the hex string and nothing else: 2 hex chars per byte
+    expect(offset2 - 1 - (length1 + 1)).toBe(1024);
+  });
+
+  it("signedBytes() equals the covered ranges", async () => {
+    const prepared = await prepare();
+    const [, length1, offset2] = prepared.byteRange;
+    const expected = new Uint8Array([
+      ...prepared.bytes.subarray(0, length1),
+      ...prepared.bytes.subarray(offset2),
+    ]);
+
+    expect(prepared.signedBytes()).toEqual(expected);
+  });
+
+  it("embeds an arbitrary DER blob, padded with zeros", async () => {
+    const prepared = await prepare();
+    const signed = prepared.embed(blob);
+    const [, length1] = prepared.byteRange;
+    const hex = new TextDecoder().decode(signed.subarray(length1 + 1, length1 + 1 + 1024));
+
+    expect(hex.startsWith("3003020100")).toBe(true);
+    expect(/^0+$/.test(hex.slice(10))).toBe(true);
+    expect(signed.length).toBe(prepared.bytes.length);
+    // The covered bytes do not change
+    expect(await hashData(signed.subarray(0, length1), "SHA-256")).toEqual(
+      await hashData(prepared.bytes.subarray(0, length1), "SHA-256"),
+    );
+    // The prepared bytes stay unchanged
+    expect(prepared.bytes[length1 + 1]).toBe(0x30);
+  });
+
+  it("throws when the CMS is larger than the reserved space", async () => {
+    const prepared = await prepare(16);
+
+    expect(() => prepared.embed(new Uint8Array(17))).toThrow(PlaceholderError);
+    expect(() => prepared.embed(new Uint8Array(16))).not.toThrow();
+  });
+
+  it("embedSignature() works on the bytes alone", async () => {
+    const prepared = await prepare();
+
+    expect(embedSignature(prepared.bytes, blob)).toEqual(prepared.embed(blob));
+    expect(() => embedSignature(prepared.bytes, new Uint8Array(600))).toThrow(PlaceholderError);
+  });
+
+  it("produces a signature that verifies, with a CMS built outside the library", async () => {
+    const pdf = await PDF.load(linearized);
+    const prepared = await pdf.prepareSignature({
+      subFilter: "adbe.pkcs7.detached",
+      estimatedSize: 8192,
+    });
+    const signedData = await new PKCS7DetachedBuilder().create({
+      signer: rsaSigner,
+      documentHash: await hashData(prepared.signedBytes(), "SHA-256"),
+      digestAlgorithm: "SHA-256",
+      signingTime: new Date(),
+    });
+    const signed = prepared.embed(signedData.toDER());
+    const result = await new PinnedKeyVerifier([rsaSigner.certificate]).verify(signed);
+
+    expect(result).not.toBeNull();
+  });
+
+  it("adds a second signature after an embedded one", async () => {
+    const first = (await prepare()).embed(blob);
+    const second = await (await PDF.load(first)).prepareSignature({ fieldName: "Second" });
+
+    expect(second.bytes.subarray(0, first.length)).toEqual(first);
   });
 });

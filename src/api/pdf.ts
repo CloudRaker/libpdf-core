@@ -56,9 +56,11 @@ import { generateEncryption, reconstructEncryptDict } from "#src/security/encryp
 import { PermissionDeniedError } from "#src/security/errors";
 import { DEFAULT_PERMISSIONS, type Permissions } from "#src/security/permissions";
 import type { StandardSecurityHandler } from "#src/security/standard-handler.ts";
+import type { PreparedSignature } from "#src/signatures/prepared";
 import type {
   ArchivalDataOptions,
   ArchivalDataResult,
+  PrepareSignatureOptions,
   SignOptions,
   SignResult,
   TimestampOptions,
@@ -2878,6 +2880,28 @@ export class PDF {
     const signature = new PDFSignature(this);
 
     return signature.sign(options);
+  }
+
+  /**
+   * Prepare a signature for external signing (deferred signing).
+   *
+   * Adds the signature field and dictionary, reserves `/Contents` and fixes
+   * `/ByteRange`, but builds no CMS. Sign the covered bytes with any key, then
+   * embed the CMS with `prepared.embed()`. Use this for keys or algorithms that
+   * `sign()` does not support.
+   *
+   * This instance is not reloaded. Use `prepared.bytes` and drop the instance.
+   * `estimatedSize` must cover the final CMS: `embed()` throws when it does not.
+   *
+   * @example
+   * ```typescript
+   * const prepared = await pdf.prepareSignature({ fieldName: "Approval" });
+   * const cms = await buildCms(prepared.signedBytes());
+   * const signed = prepared.embed(cms);
+   * ```
+   */
+  async prepareSignature(options: PrepareSignatureOptions = {}): Promise<PreparedSignature> {
+    return new PDFSignature(this).prepare(options);
   }
 
   /**

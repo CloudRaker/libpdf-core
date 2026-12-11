@@ -211,6 +211,33 @@ await pdf.sign({
 });
 ```
 
+## Sign Outside the Library
+
+`sign()` builds the CMS itself and supports RSA and ECDSA keys. For other keys, such as a hardware module, a remote service or a post-quantum algorithm, use deferred signing. Prepare the PDF, build the CMS yourself, then embed it.
+
+```ts
+const pdf = await PDF.load(bytes);
+
+// 1. Lay out the field, reserve /Contents and fix /ByteRange
+const prepared = await pdf.prepareSignature({
+  fieldName: "Approval",
+  subFilter: "ETSI.CAdES.detached",
+  estimatedSize: 16384, // bytes the final CMS may use
+});
+
+// 2. Build a detached CMS over the covered bytes with any key
+const cms: Uint8Array = await buildCms(prepared.signedBytes());
+
+// 3. Write the CMS into /Contents
+const signed = prepared.embed(cms);
+```
+
+`prepared.byteRange` holds the `/ByteRange` values. `signedBytes()` returns the covered bytes: the whole file except the `/Contents` value. `embed()` throws a `PlaceholderError` when the CMS is larger than `prepared.contentsSize`. Set `estimatedSize` for the largest CMS you expect, with certificates and timestamps.
+
+`prepareSignature()` does not reload the PDF instance. Use `prepared.bytes` and drop the instance. To prepare and embed in different processes, store `prepared.bytes` and call `embedSignature(bytes, cms)` later.
+
+This path builds no timestamp, validation data or document timestamp. Add them to the CMS yourself, or call `pdf.addTimestamp()` and `pdf.addValidationData()` on the signed bytes.
+
 ## Multiple Signatures
 
 PDFs can have multiple signatures. Each subsequent signature must use incremental saving:
