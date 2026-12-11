@@ -41,16 +41,15 @@ import { assertWellFormedTimestampToken } from "#src/signatures/timestamp";
 import {
   type ArchivalDataOptions,
   type ArchivalDataResult,
-  type CmsSignOptions,
   type DigestAlgorithm,
   type PAdESLevel,
   type PrepareSignatureOptions,
   type RevocationProvider,
   SignatureError,
-  type SignerSignOptions,
   type SignOptions,
   type SignResult,
   type SignWarning,
+  type SubFilter,
   type TimestampAuthority,
   type TimestampOptions,
   type TimestampResult,
@@ -75,26 +74,26 @@ function textString(value: string | PdfString): PdfString {
  */
 interface ResolvedSignOptions {
   digestAlgorithm: DigestAlgorithm;
-  subFilter: string;
+  subFilter: SubFilter;
   estimatedSize: number;
   signingTime: Date;
-  signer: SignerSignOptions["signer"];
+  signer: SignOptions["signer"];
   reason?: string | PdfString;
   location?: string | PdfString;
   contactInfo?: string | PdfString;
   fieldName?: string;
   sigFlags: "set" | "keep";
-  timestampAuthority?: SignerSignOptions["timestampAuthority"];
+  timestampAuthority?: SignOptions["timestampAuthority"];
   longTermValidation: boolean;
   revocationProvider?: RevocationProvider;
   archivalTimestamp: boolean;
 }
 
 /** The options that decide the signature dictionary and field, not the CMS. */
-type PlacementOptions = { subFilter: string } & Pick<
+type PlacementOptions = Pick<
   ResolvedSignOptions,
   "estimatedSize" | "signingTime" | "reason" | "location" | "contactInfo" | "fieldName" | "sigFlags"
->;
+> & { subFilter: string };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PDFSignature class
@@ -140,20 +139,10 @@ export class PDFSignature {
    * @returns Sign result with warnings (bytes are in the PDF instance)
    */
   async sign(options: SignOptions): Promise<SignResult> {
-    if (options.cms !== undefined) {
-      return this.signWithCallback(options);
-    }
-
-    if (!options.signer) {
-      throw new SignatureError("INVALID_OPTIONS", "sign() needs a signer or a cms callback");
-    }
-
     const warnings: SignWarning[] = [];
 
     // Resolve and validate options
     const resolved = this.resolveOptions(options);
-    // Before placeSignature: an unknown subFilter must not change the instance
-    const formatBuilder = this.getFormatBuilder(resolved.subFilter);
 
     // Check for MDP violations
     const mdpWarning = this.checkMdpViolation();
@@ -169,6 +158,8 @@ export class PDFSignature {
     const documentHash = await hashData(signedBytes, resolved.digestAlgorithm);
 
     // Build CMS signature
+    const formatBuilder = this.getFormatBuilder(resolved.subFilter);
+
     // Create the CMS structure (signs the document)
     const signedData = await formatBuilder.create({
       signer: resolved.signer,
@@ -268,47 +259,6 @@ export class PDFSignature {
    * returned bytes and drop the instance.
    */
   async prepare(options: PrepareSignatureOptions): Promise<PreparedSignature> {
-    const { pdfBytes, placeholders, byteRange, warnings } = await this.place(
-      options,
-      "prepareSignature()",
-    );
-
-    return new PreparedSignature(pdfBytes, placeholders, byteRange, warnings);
-  }
-
-  /**
-   * Sign with a CMS that the caller builds from the covered bytes. Same flow
-   * and result as `sign()` with a signer, without digest, timestamp or LTV.
-   */
-  private async signWithCallback(options: CmsSignOptions): Promise<SignResult> {
-    const { cms, ...rest } = options;
-    // `never` in the types: a JS caller or a cast can still pass them
-    const unsupported = [
-      "signer",
-      "digestAlgorithm",
-      "timestampAuthority",
-      "level",
-      "longTermValidation",
-      "revocationProvider",
-      "archivalTimestamp",
-    ].filter(key => (rest as Record<string, unknown>)[key] !== undefined);
-
-    if (unsupported.length > 0) {
-      throw new SignatureError(
-        "INVALID_OPTIONS",
-        `${unsupported.join(", ")} cannot be used with a cms callback`,
-      );
-    }
-
-    const { pdfBytes, placeholders, byteRange, warnings } = await this.place(rest, "sign()");
-
-    patchContents(pdfBytes, placeholders, await cms(extractSignedBytes(pdfBytes, byteRange)));
-    await this.pdf.reload(pdfBytes);
-
-    return { bytes: await this.pdf.save({ incremental: true }), warnings };
-  }
-
-  private async place(options: PrepareSignatureOptions, operation: string) {
     const warnings: SignWarning[] = [];
     const mdpWarning = this.checkMdpViolation();
 
@@ -316,7 +266,7 @@ export class PDFSignature {
       warnings.push(mdpWarning);
     }
 
-    const placed = await this.placeSignature(
+    const { pdfBytes, placeholders, byteRange } = await this.placeSignature(
       {
         subFilter: options.subFilter ?? "ETSI.CAdES.detached",
         estimatedSize: options.estimatedSize ?? DEFAULT_PLACEHOLDER_SIZE,
@@ -327,10 +277,10 @@ export class PDFSignature {
         fieldName: options.fieldName,
         sigFlags: options.sigFlags ?? "set",
       },
-      operation,
+      "prepareSignature()",
     );
 
-    return { ...placed, warnings };
+    return new PreparedSignature(pdfBytes, placeholders, byteRange, warnings);
   }
 
   /**
@@ -1100,7 +1050,7 @@ export class PDFSignature {
   /**
    * Validate and resolve sign options.
    */
-  private resolveOptions(options: SignerSignOptions): ResolvedSignOptions {
+  private resolveOptions(options: SignOptions): ResolvedSignOptions {
     // Apply PAdES level defaults
     if (options.level) {
       const levelDefaults = this.resolvePAdESLevel(options.level);
@@ -1150,24 +1100,19 @@ export class PDFSignature {
   /**
    * Get the CMS format builder for the given subFilter.
    */
-  private getFormatBuilder(subFilter: string): CMSFormatBuilder {
+  private getFormatBuilder(subFilter: SubFilter): CMSFormatBuilder {
     switch (subFilter) {
       case "adbe.pkcs7.detached":
         return new PKCS7DetachedBuilder();
       case "ETSI.CAdES.detached":
         return new CAdESDetachedBuilder();
-      default:
-        throw new SignatureError(
-          "INVALID_OPTIONS",
-          `Unknown subFilter "${subFilter}": sign() with a signer supports adbe.pkcs7.detached and ETSI.CAdES.detached. Use a cms callback or prepareSignature() for another value`,
-        );
     }
   }
 
   /**
    * Resolve PAdES level to individual options.
    */
-  private resolvePAdESLevel(level: PAdESLevel): Partial<SignerSignOptions> {
+  private resolvePAdESLevel(level: PAdESLevel): Partial<SignOptions> {
     switch (level) {
       case "B-B":
         return {};

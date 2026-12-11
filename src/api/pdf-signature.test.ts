@@ -188,6 +188,13 @@ describe("prepareSignature()", () => {
     expect(result).not.toBeNull();
   });
 
+  it("accepts a /SubFilter that sign() does not know", async () => {
+    const pdf = await PDF.load(linearized);
+    const prepared = await pdf.prepareSignature({ subFilter: "ETSI.CAdES.example" });
+
+    expect(find(prepared.bytes, "/SubFilter /ETSI.CAdES.example")).not.toBe(-1);
+  });
+
   it("adds a second signature after an embedded one", async () => {
     const first = (await prepare()).embed(blob);
     const second = await (await PDF.load(first)).prepareSignature({ fieldName: "Second" });
@@ -243,117 +250,5 @@ describe("sign() and /SigFlags", () => {
 
     expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(bytes)).not.toBeNull();
     expect((await PDF.load(bytes)).getForm()?.getSignatureFields()).toHaveLength(1);
-  });
-});
-
-describe("sign() with a cms callback", () => {
-  const buildCms = async (signedBytes: Uint8Array) =>
-    (
-      await new PKCS7DetachedBuilder().create({
-        signer: rsaSigner,
-        documentHash: await hashData(signedBytes, "SHA-256"),
-        digestAlgorithm: "SHA-256",
-        signingTime: new Date(),
-      })
-    ).toDER();
-
-  it("passes the covered bytes and produces a verifiable signature", async () => {
-    let received: Uint8Array | undefined;
-    const { bytes } = await (
-      await PDF.load(linearized)
-    ).sign({
-      fieldName: "Approval",
-      subFilter: "adbe.pkcs7.detached",
-      estimatedSize: 8192,
-      signingTime: new Date(),
-      cms: signedBytes => {
-        received = signedBytes;
-
-        return buildCms(signedBytes);
-      },
-    });
-
-    expect(received).toBeDefined();
-    expect(bytes.subarray(0, linearized.length)).toEqual(linearized);
-    expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(bytes)).not.toBeNull();
-    expect((await PDF.load(bytes)).getForm()?.getSignatureFields()).toHaveLength(1);
-  });
-
-  it("receives exactly the covered bytes", async () => {
-    let received: Uint8Array | undefined;
-    const { bytes } = await (
-      await PDF.load(linearized)
-    ).sign({
-      estimatedSize: 512,
-      cms: signedBytes => {
-        received = signedBytes;
-
-        return new Uint8Array([0x30, 0x03, 0x02, 0x01, 0x00]);
-      },
-    });
-    const text = new TextDecoder("latin1").decode(bytes);
-    const [, , l1, o2, l2] = /\/ByteRange\s*\[(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/
-      .exec(text)!
-      .map(Number);
-    const expected = new Uint8Array([...bytes.subarray(0, l1), ...bytes.subarray(o2, o2 + l2)]);
-
-    expect(received).toEqual(expected);
-  });
-
-  it("accepts an unknown subFilter", async () => {
-    const { bytes } = await (
-      await PDF.load(linearized)
-    ).sign({ subFilter: "vendor.pq.detached", estimatedSize: 512, cms: () => new Uint8Array(3) });
-
-    expect(new TextDecoder("latin1").decode(bytes)).toContain("/vendor.pq.detached");
-  });
-
-  it("throws PlaceholderError when the CMS is too large", async () => {
-    await expect(
-      (await PDF.load(linearized)).sign({ estimatedSize: 16, cms: () => new Uint8Array(17) }),
-    ).rejects.toThrow(PlaceholderError);
-  });
-
-  it("rejects signer and cms together", async () => {
-    const pdf = await PDF.load(linearized);
-
-    // @ts-expect-error signer and cms exclude each other
-    const call = pdf.sign({ signer: rsaSigner, cms: buildCms });
-
-    await expect(call).rejects.toThrow(/cannot be used with a cms callback/);
-  });
-
-  it("rejects options that need the library's CMS", async () => {
-    const pdf = await PDF.load(linearized);
-
-    // @ts-expect-error digestAlgorithm needs the library's CMS
-    const call = pdf.sign({ cms: buildCms, digestAlgorithm: "SHA-512" });
-
-    await expect(call).rejects.toThrow(/digestAlgorithm/);
-  });
-
-  it("throws on an unknown subFilter with a signer, before it changes the instance", async () => {
-    const pdf = await PDF.load(linearized);
-
-    // @ts-expect-error a signer supports the two known subFilters only
-    const call = pdf.sign({ signer: rsaSigner, subFilter: "vendor.pq.detached" });
-
-    await expect(call).rejects.toThrow(/Unknown subFilter/);
-    expect(pdf.getForm()?.getSignatureFields() ?? []).toHaveLength(0);
-  });
-
-  it("keeps /SigFlags with sigFlags keep", async () => {
-    const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
-    const dict = pdf.getOrCreateForm().acroForm().getDict();
-
-    dict.set("XFA", new PdfArray([]));
-
-    const { bytes } = await (
-      await PDF.load(await pdf.save())
-    ).sign({ sigFlags: "keep", cms: buildCms });
-    const reloaded = await PDF.load(bytes);
-
-    expect(reloaded.getOrCreateForm().acroForm().getDict().getNumber("SigFlags")).toBeUndefined();
-    expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(bytes)).not.toBeNull();
   });
 });
