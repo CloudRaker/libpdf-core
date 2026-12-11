@@ -289,8 +289,8 @@ describe("TextResources", () => {
     const inner = form("", { resources: resourcesDict({ F9: fontRef }) });
     const res = resources(resourcesDict({ F1: fontRef }, { Fm1: inner }), table);
 
-    const fromPage = res.getFont("F1");
-    const fromForm = res.getForm("Fm1")!.resources.getFont("F9");
+    const fromPage = res.getFont(PdfName.of("F1"));
+    const fromForm = res.getForm(PdfName.of("Fm1"))!.resources.getFont(PdfName.of("F9"));
 
     expect(fromPage).not.toBeNull();
     expect(fromForm).toBe(fromPage);
@@ -299,15 +299,15 @@ describe("TextResources", () => {
   it("returns null for unknown or non-font entries", () => {
     const res = resources(resourcesDict({ Bad: PdfNumber.of(1) }));
 
-    expect(res.getFont("Bad")).toBeNull();
-    expect(res.getFont("Nope")).toBeNull();
-    expect(res.getForm("Nope")).toBeNull();
+    expect(res.getFont(PdfName.of("Bad"))).toBeNull();
+    expect(res.getFont(PdfName.of("Nope"))).toBeNull();
+    expect(res.getForm(PdfName.of("Nope"))).toBeNull();
   });
 
   it("handles a missing resources dictionary", () => {
     const res = new TextResources(null, () => null);
 
-    expect(res.getFont("F1")).toBeNull();
-    expect(res.getForm("Fm1")).toBeNull();
+    expect(res.getFont(PdfName.of("F1"))).toBeNull();
+    expect(res.getForm(PdfName.of("Fm1"))).toBeNull();
   });
 });

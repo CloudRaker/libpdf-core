@@ -2360,7 +2360,7 @@ export class PDFPage {
    * Add an XObject reference to the page's resources.
    * Returns the name assigned to the XObject.
    */
-  private addXObjectResource(ref: PdfRef): string {
+  private addXObjectResource(ref: PdfRef): PdfName {
     return addResource({
       resources: this.getResources(),
       category: "XObject",
@@ -2394,7 +2394,8 @@ export class PDFPage {
       ref,
       prefix,
       resolve: this.ctx.resolve.bind(this.ctx),
-    });
+      textOnly: true,
+    }).value;
 
     this._resourceCache.set(ref, name);
 
@@ -2668,7 +2669,7 @@ export class PDFPage {
         if (value instanceof PdfDict) {
           const baseFont = value.get("BaseFont", this.ctx.resolve.bind(this.ctx));
 
-          if (baseFont instanceof PdfName && baseFont.value === font) {
+          if (existingName.isText && baseFont instanceof PdfName && baseFont.value === font) {
             return existingName.value;
           }
         }
@@ -2703,6 +2704,7 @@ export class PDFPage {
       // Check if we already have this font reference
       for (const [existingName, value] of fonts) {
         if (
+          existingName.isText &&
           value instanceof PdfRef &&
           value.objectNumber === fontRef.objectNumber &&
           value.generation === fontRef.generation

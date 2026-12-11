@@ -8,6 +8,8 @@
 /**
  * A token from a content stream.
  */
+import type { PdfName } from "#src/objects/pdf-name";
+
 export type ContentToken =
   | NumberToken
   | NameToken
@@ -24,7 +26,10 @@ export interface NumberToken {
 
 export interface NameToken {
   type: "name";
+  /** The name as text. */
   value: string;
+  /** Set by the parser for a name that is not UTF-8 text: its exact bytes, written in place of `value`. */
+  name?: PdfName;
 }
 
 export interface StringToken {

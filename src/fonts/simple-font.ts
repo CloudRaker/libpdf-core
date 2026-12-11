@@ -383,7 +383,7 @@ function parseEncodingDict(dict: PdfDict, resolver?: RefResolver): FontEncoding 
 
     if (item) {
       if (item instanceof PdfNumber || item instanceof PdfName) {
-        items.push(item.value);
+        items.push(item instanceof PdfName ? item.value : item.value);
       }
     }
   }

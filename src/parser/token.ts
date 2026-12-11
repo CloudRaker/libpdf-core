@@ -1,3 +1,5 @@
+import type { PdfName } from "#src/objects/pdf-name";
+
 /**
  * PDF token types returned by TokenReader.
  */
@@ -24,7 +26,7 @@ export interface NumberToken {
 
 export interface NameToken {
   type: "name";
-  value: string; // Without leading /
+  name: PdfName;
   position: number;
 }
 
