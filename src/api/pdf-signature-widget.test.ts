@@ -1,4 +1,5 @@
 import { PDF } from "#src/api/pdf";
+import { ops } from "#src/index";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfName } from "#src/objects/pdf-name";
@@ -166,10 +167,14 @@ describe("a new field with an appearance", () => {
 
   it("sign() puts the widget on the page with the rect and the appearance", async () => {
     const pdf = await twoPages();
+    const xobject = pdf.createFormXObject({
+      bbox: { x: 0, y: 0, width: 100, height: 40 },
+      operators: [ops.setNonStrokingGray(0), ops.rectangle(0, 0, 100, 40), ops.fill()],
+    });
     const { bytes } = await pdf.sign({
       signer,
       fieldName: "Seal",
-      appearance: { page: 1, rect: [110, 60, 10, 20], content: "0 g 0 0 100 40 re f" },
+      appearance: { page: 1, rect: [110, 60, 10, 20], xobject },
     });
     const signed = await PDF.load(bytes);
     const widget = widgetOf(signed, "Seal");
@@ -188,8 +193,8 @@ describe("a new field with an appearance", () => {
     expect((stream as PdfStream).getArray("BBox")?.toArray()).toEqual(
       [0, 0, 100, 40].map(n => PdfNumber.of(n)),
     );
-    expect(new TextDecoder().decode((stream as PdfStream).getDecodedData())).toBe(
-      "0 g 0 0 100 40 re f",
+    expect(new TextDecoder().decode((stream as PdfStream).getDecodedData())).toContain(
+      "0 0 100 40 re",
     );
     expect(await new PinnedKeyVerifier([signer.certificate]).verify(bytes)).not.toBeNull();
   });
@@ -204,7 +209,7 @@ describe("a new field with an appearance", () => {
     expect(widget.has("AP")).toBe(false);
   });
 
-  it("without content it writes no /AP", async () => {
+  it("without an xobject it writes no /AP", async () => {
     const { bytes } = await (
       await twoPages()
     ).sign({

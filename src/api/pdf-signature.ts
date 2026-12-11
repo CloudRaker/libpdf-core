@@ -516,17 +516,8 @@ export class PDFSignature {
     // F 4 (Print) only: Locked would stop a viewer from editing a visible box
     fieldDict.set("F", PdfNumber.of(4));
 
-    if (appearance.content !== undefined) {
-      const stream = PdfStream.fromDict(
-        {
-          Type: PdfName.of("XObject"),
-          Subtype: PdfName.of("Form"),
-          BBox: new PdfArray([0, 0, x2 - x1, y2 - y1].map(n => PdfNumber.of(n))),
-        },
-        new TextEncoder().encode(appearance.content),
-      );
-
-      fieldDict.set("AP", PdfDict.of({ N: this.pdf.context.registry.register(stream) }));
+    if (appearance.xobject) {
+      fieldDict.set("AP", PdfDict.of({ N: appearance.xobject.ref }));
     }
 
     // A widget that no page lists is never drawn

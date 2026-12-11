@@ -5,6 +5,8 @@
  * ETSI EN 319 142-1 (PAdES)
  */
 
+import type { PDFEmbeddedPage } from "#src/api/pdf-embedded-page";
+import type { PDFFormXObject } from "#src/drawing/resources/index";
 import type { PdfString } from "#src/objects/pdf-string";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -185,11 +187,11 @@ export interface SignatureAppearance {
   rect: [number, number, number, number];
 
   /**
-   * Content stream of the widget appearance (/AP /N), drawn in a box that is
-   * as large as `rect` with its origin at the lower left. It has no resources:
-   * use paths and colours only. Without it, viewers draw nothing in the box.
+   * The widget appearance (/AP /N), from `pdf.createFormXObject()` or
+   * `pdf.embedPage()`. Viewers scale its bounding box into `rect`. Without it,
+   * viewers draw nothing in the box.
    */
-  content?: string;
+  xobject?: PDFFormXObject | PDFEmbeddedPage;
 }
 
 /**
