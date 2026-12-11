@@ -158,6 +158,7 @@ export { PdfNumber } from "./objects/pdf-number";
 export type { PdfObject } from "./objects/pdf-object";
 export { PdfRef } from "./objects/pdf-ref";
 export { PdfStream } from "./objects/pdf-stream";
+export { DecodeLimitError } from "./filters/decode-limit";
 export { PdfString } from "./objects/pdf-string";
 
 // ─────────────────────────────────────────────────────────────────────────────

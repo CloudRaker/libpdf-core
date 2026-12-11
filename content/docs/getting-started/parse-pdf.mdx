@@ -49,6 +49,25 @@ const pdf = await PDF.load(bytes, {
 
 Both user and owner passwords work. If you provide the owner password, you get full access to the document regardless of permission restrictions.
 
+### Untrusted PDFs
+
+A small PDF can hold a stream that decodes to gigabytes. When you read PDFs from other people, limit the decoded size of each stream. A filter then stops as its output reaches the limit. By default, nothing is limited.
+
+```ts
+import { DecodeLimitError, PDF } from "@cloudraker/libpdf";
+
+try {
+  const pdf = await PDF.load(bytes, { maxDecodedStreamBytes: 32 * 1024 * 1024 });
+  const text = pdf.getPage(0)?.extractText();
+} catch (error) {
+  if (error instanceof DecodeLimitError) {
+    // A stream decodes to more than you allow.
+  }
+}
+```
+
+A load, a text extraction or a `getDecodedData()` call stops with `DecodeLimitError`: lenient parsing does not recover from it.
+
 ## Inspect the Document
 
 ### Page Count

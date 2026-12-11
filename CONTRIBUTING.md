@@ -20,7 +20,7 @@ Thanks for your interest in contributing to LibPDF! This document covers how to 
 3. **Initialize reference submodules** (optional, for cross-referencing)
 
    ```bash
-   git submodule update --init --recursive
+   git submodule update --init --depth 1
    ```
 
 ## Commands

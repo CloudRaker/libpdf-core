@@ -216,6 +216,15 @@ export interface SignOptions {
    */
   fieldName?: string;
 
+  /**
+   * How signing treats `/SigFlags` in the AcroForm when it adds a field.
+   *
+   * - `"set"`: set `/SigFlags` to 3 (SignaturesExist + AppendOnly). Default.
+   * - `"keep"`: leave `/SigFlags` as it was, including absent. Use this for
+   *   a form with `/XFA`, where a changed flag can break the XFA layer.
+   */
+  sigFlags?: "set" | "keep";
+
   // ─── Signature Format ────────────────────────────────────────────────────
 
   /**

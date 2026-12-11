@@ -26,7 +26,11 @@ export interface Filter {
    * @param params - Filter-specific parameters from /DecodeParms
    * @returns Decoded bytes
    */
-  decode(data: Uint8Array, params?: PdfDict): Uint8Array;
+  /**
+   * @param maxOutput - The largest output, in bytes. A filter that grows its
+   *   input stops at it: a ByteWriter with `maxSize`, or its own check.
+   */
+  decode(data: Uint8Array, params?: PdfDict, maxOutput?: number): Uint8Array;
 
   /**
    * Encode (compress) data through this filter.

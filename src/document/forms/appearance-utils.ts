@@ -6,6 +6,7 @@ import type { Operator } from "#src/content/operators";
 import { ContentStreamParser } from "#src/content/parsing/content-stream-parser";
 import { isParsedOperation, type ContentToken } from "#src/content/parsing/types";
 import { isWinAnsiStandard14 } from "#src/fonts/standard-14";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import {
   closePath,
   curveTo,
@@ -305,7 +306,8 @@ export function extractAppearanceStyle(stream: PdfStream): ExtractedAppearanceSt
         style.fontSize = fontSize;
       }
     }
-  } catch {
+  } catch (error) {
+    rethrowIfFatal(error);
     // If parsing fails, return empty style
   }
 

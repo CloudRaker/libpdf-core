@@ -908,4 +908,22 @@ describe("removeField", () => {
     expect(form2!.hasField("keep")).toBe(true);
     expect(form2!.hasField("remove")).toBe(false);
   });
+
+  describe("raw access", () => {
+    it("exposes the AcroForm dictionary", async () => {
+      const pdf = await PDF.load(await loadFixture("forms", "sample_form.pdf"));
+      const form = pdf.getForm();
+
+      expect(form!.acroForm().getDict().has("Fields")).toBe(true);
+    });
+
+    it("exposes the dictionary and reference of a field", async () => {
+      const pdf = await PDF.load(await loadFixture("forms", "sample_form.pdf"));
+      const field = pdf.getForm()!.getFields()[0];
+      const ref = field.getRef();
+
+      expect(ref).not.toBeNull();
+      expect(pdf.getObject(ref!)).toBe(field.getDict());
+    });
+  });
 });

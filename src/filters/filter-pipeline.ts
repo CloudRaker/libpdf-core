@@ -1,9 +1,12 @@
 /** biome-ignore-all lint/complexity/noStaticOnlyClass: utility class */
 
+import { ByteWriterSizeError } from "#src/io/byte-writer";
+
 import { ASCIIHexFilter } from "./ascii-hex-filter";
 import { ASCII85Filter } from "./ascii85-filter";
 import { CCITTFaxFilter } from "./ccitt-fax-filter";
 import { DCTFilter } from "./dct-filter";
+import { DecodeLimitError } from "./decode-limit";
 import type { Filter, FilterSpec } from "./filter";
 import { FlateFilter } from "./flate-filter";
 import { JBIG2Filter } from "./jbig2-filter";
@@ -64,10 +67,16 @@ export class FilterPipeline {
    *
    * @param data - Raw stream data
    * @param filters - Single filter spec or array of filter specs
+   * @param maxOutput - The largest output of each filter, in bytes. Default: no limit.
    * @returns Decoded data
    * @throws {Error} if a filter is not registered
+   * @throws {DecodeLimitError} if the output of a filter passes `maxOutput`
    */
-  static decode(data: Uint8Array, filters: FilterSpec | FilterSpec[]): Uint8Array {
+  static decode(
+    data: Uint8Array,
+    filters: FilterSpec | FilterSpec[],
+    maxOutput = Infinity,
+  ): Uint8Array {
     const filterList = Array.isArray(filters) ? filters : [filters];
 
     if (filterList.length === 0) {
@@ -83,7 +92,16 @@ export class FilterPipeline {
         throw new Error(`Unknown filter: ${spec.name}`);
       }
 
-      result = filter.decode(result, spec.params);
+      try {
+        result = filter.decode(result, spec.params, maxOutput);
+      } catch (error) {
+        throw error instanceof ByteWriterSizeError ? new DecodeLimitError(maxOutput) : error;
+      }
+
+      // Also covers a filter that writes no ByteWriter (DCT, JPX, JBIG2).
+      if (result.length > maxOutput) {
+        throw new DecodeLimitError(maxOutput);
+      }
     }
 
     return result;

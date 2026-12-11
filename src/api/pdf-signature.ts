@@ -12,6 +12,7 @@
 
 import { SignatureField } from "#src/document/forms/fields";
 import { hexToBytes } from "#src/helpers/buffer.ts";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import { formatPdfDate } from "#src/helpers/format.ts";
 import { generateUniqueName } from "#src/helpers/strings";
 import { PdfArray } from "#src/objects/pdf-array";
@@ -79,6 +80,7 @@ interface ResolvedSignOptions {
   location?: string | PdfString;
   contactInfo?: string | PdfString;
   fieldName?: string;
+  sigFlags: "set" | "keep";
   timestampAuthority?: SignOptions["timestampAuthority"];
   longTermValidation: boolean;
   revocationProvider?: RevocationProvider;
@@ -192,6 +194,7 @@ export class PDFSignature {
       valueRef: signatureRef,
       namePrefix: "Signature_",
       reuseFirstEmpty: true,
+      keepSigFlags: resolved.sigFlags === "keep",
     });
 
     // Save incrementally to get bytes with placeholders
@@ -322,8 +325,9 @@ export class PDFSignature {
     valueRef: PdfRef;
     namePrefix: string;
     reuseFirstEmpty: boolean;
+    keepSigFlags?: boolean;
   }): void {
-    const { fieldName, pageRef, valueRef, namePrefix, reuseFirstEmpty } = options;
+    const { fieldName, pageRef, valueRef, namePrefix, reuseFirstEmpty, keepSigFlags } = options;
 
     const form = this.pdf.getOrCreateForm();
 
@@ -366,10 +370,21 @@ export class PDFSignature {
     const isExistingField = fieldDict !== undefined;
 
     if (!fieldDict) {
+      const acroFormDict = form.acroForm().getDict();
+      const oldSigFlags = acroFormDict.get("SigFlags");
+
       // PDFForm handles registry registration, /Fields, and /SigFlags 3.
       fieldDict = form
         .createSignatureField(fieldName ?? generateUniqueName(existingNames, namePrefix))
         .getDict();
+
+      if (keepSigFlags) {
+        if (oldSigFlags) {
+          acroFormDict.set("SigFlags", oldSigFlags);
+        } else {
+          acroFormDict.delete("SigFlags");
+        }
+      }
     }
 
     // Set signature value
@@ -736,6 +751,7 @@ export class PDFSignature {
         await builder.addLtvData(ltvData);
         processed += 1;
       } catch (error) {
+        rethrowIfFatal(error);
         warnings.push({
           code: "LTV_GATHER_FAILED",
           message: `Could not gather LTV for "${field.name}": ${
@@ -970,6 +986,7 @@ export class PDFSignature {
 
       return ltvData;
     } catch (error) {
+      rethrowIfFatal(error);
       warnings.push({
         code: "DOC_TS_LTV_FAILED",
         message: `Could not gather LTV data for document timestamp: ${error instanceof Error ? error.message : String(error)}`,
@@ -1021,6 +1038,7 @@ export class PDFSignature {
       location: options.location,
       contactInfo: options.contactInfo,
       fieldName: options.fieldName,
+      sigFlags: options.sigFlags ?? "set",
       timestampAuthority: options.timestampAuthority,
       longTermValidation: options.longTermValidation ?? false,
       revocationProvider: options.revocationProvider,

@@ -18,6 +18,7 @@ import type { PDF } from "#src/api/pdf";
 import { getInheritedPageAttribute, INHERITABLE_PAGE_ATTRS } from "#src/document/page-attributes";
 import type { FilterSpec } from "#src/filters/filter";
 import { FilterPipeline } from "#src/filters/filter-pipeline";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfName } from "#src/objects/pdf-name";
@@ -272,6 +273,7 @@ export class ObjectCopier {
 
             clonedDict.set("Length", PdfNumber.of(streamData.length));
           } catch (error) {
+            rethrowIfFatal(error);
             console.warn(`Could not re-encode stream ${key}, will use uncompressed data`);
             console.warn(error);
 
@@ -288,6 +290,7 @@ export class ObjectCopier {
           clonedDict.set("Length", PdfNumber.of(streamData.length));
         }
       } catch (error) {
+        rethrowIfFatal(error);
         console.warn(`Could not decode stream ${key}, will use raw data`);
         console.warn(error);
 
@@ -394,6 +397,7 @@ export class ObjectCopier {
 
           return new PdfStream(clonedDict, encodedData);
         } catch (error) {
+          rethrowIfFatal(error);
           console.warn(`Could not re-encode stream, will use uncompressed data`);
           console.warn(error);
 
@@ -411,6 +415,7 @@ export class ObjectCopier {
 
       return new PdfStream(clonedDict, decodedData);
     } catch (error) {
+      rethrowIfFatal(error);
       console.warn(`Could not decode stream, will use raw data`);
       console.warn(error);
 

@@ -9,6 +9,7 @@
 import { parseFont } from "#src/fonts/font-factory";
 import type { PdfFont } from "#src/fonts/pdf-font";
 import { parseToUnicode, type ToUnicodeMap } from "#src/fonts/to-unicode";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import { Matrix } from "#src/helpers/matrix";
 import type { RefResolver } from "#src/helpers/types";
 import { PdfArray } from "#src/objects/pdf-array";
@@ -81,7 +82,8 @@ export class TextResources {
 
     try {
       content = stream.getDecodedData();
-    } catch {
+    } catch (error) {
+      rethrowIfFatal(error);
       // Undecodable form: treat as absent rather than losing the page
       return null;
     }
@@ -111,7 +113,8 @@ export class TextResources {
 
     try {
       return parseToUnicode(stream.getDecodedData());
-    } catch {
+    } catch (error) {
+      rethrowIfFatal(error);
       return null;
     }
   }

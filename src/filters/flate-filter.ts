@@ -1,11 +1,17 @@
 import { concatBytes } from "#src/helpers/buffer";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import type { PdfDict } from "#src/objects/pdf-dict";
 import { Inflate, Unzlib, unzlibSync, zlibSync } from "fflate";
 
+import { DecodeLimitError } from "./decode-limit";
 import type { Filter } from "./filter";
 import { applyPredictor } from "./predictor";
 
 const RECOVERY_SLICE = 16_384;
+
+// Deflate expands a slice at most about 1032 times, so a limited decode
+// allocates at most about 1 MB past its limit before it stops.
+const LIMITED_SLICE = 1024;
 
 /**
  * FlateDecode filter - zlib/deflate compression.
@@ -23,8 +29,8 @@ const RECOVERY_SLICE = 16_384;
 export class FlateFilter implements Filter {
   readonly name = "FlateDecode";
 
-  decode(data: Uint8Array, params?: PdfDict): Uint8Array {
-    const decompressed = this.inflate(data);
+  decode(data: Uint8Array, params?: PdfDict, maxOutput = Infinity): Uint8Array {
+    const decompressed = this.inflate(data, maxOutput);
 
     // Apply predictor if specified
     if (params) {
@@ -42,11 +48,13 @@ export class FlateFilter implements Filter {
     return zlibSync(data);
   }
 
-  private inflate(data: Uint8Array): Uint8Array {
+  private inflate(data: Uint8Array, maxOutput: number): Uint8Array {
     // Fast path: well-formed streams. fflate does not verify the Adler-32.
+    // With a limit, inflate in slices and stop at the limit.
     try {
-      return unzlibSync(data);
-    } catch {
+      return Number.isFinite(maxOutput) ? this.inflateLimited(data, maxOutput) : unzlibSync(data);
+    } catch (error) {
+      rethrowIfFatal(error);
       // Fall through to the recovery path below.
     }
 
@@ -56,14 +64,14 @@ export class FlateFilter implements Filter {
     //    with 00 00 FF FF and no final block.
     // 2. Truncated data, or corrupt data part way through.
     // 3. A corrupt zlib header: retry as raw deflate, as PDFBox does.
-    const recovered = this.inflatePartial(data, false);
+    const recovered = this.inflatePartial(data, false, maxOutput);
 
     if (recovered.length > 0) {
       return recovered;
     }
 
     if (data.length > 2) {
-      const raw = this.inflatePartial(data.subarray(2), true);
+      const raw = this.inflatePartial(data.subarray(2), true, maxOutput);
 
       if (raw.length > 0) {
         return raw;
@@ -80,21 +88,57 @@ export class FlateFilter implements Filter {
    * Inflate without finalization and return everything produced before the
    * data ran out or an error stopped the decoder.
    */
-  private inflatePartial(data: Uint8Array, raw: boolean): Uint8Array {
+  private inflatePartial(data: Uint8Array, raw: boolean, maxOutput: number): Uint8Array {
     const chunks: Uint8Array[] = [];
-    const onData = (chunk: Uint8Array) => chunks.push(chunk);
+    const onData = collect(chunks, maxOutput);
     const stream = raw ? new Inflate(onData) : new Unzlib(onData);
+    const slice = Number.isFinite(maxOutput) ? LIMITED_SLICE : RECOVERY_SLICE;
 
     try {
       // fflate calls onData only after a push returns, so an error would
       // drop everything decoded in that push. Slices limit the loss.
-      for (let offset = 0; offset < data.length; offset += RECOVERY_SLICE) {
-        stream.push(data.subarray(offset, offset + RECOVERY_SLICE), false);
+      for (let offset = 0; offset < data.length; offset += slice) {
+        stream.push(data.subarray(offset, offset + slice), false);
       }
-    } catch {
+    } catch (error) {
+      rethrowIfFatal(error);
       // Keep whatever was produced
     }
 
     return concatBytes(chunks);
   }
+
+  /** The fast path with a limit: the output of unzlibSync, in slices. */
+  private inflateLimited(data: Uint8Array, maxOutput: number): Uint8Array {
+    const chunks: Uint8Array[] = [];
+    const stream = new Unzlib(collect(chunks, maxOutput));
+
+    for (let offset = 0; offset < data.length; offset += LIMITED_SLICE) {
+      stream.push(
+        data.subarray(offset, offset + LIMITED_SLICE),
+        offset + LIMITED_SLICE >= data.length,
+      );
+    }
+
+    if (data.length === 0) {
+      stream.push(data, true);
+    }
+
+    return concatBytes(chunks);
+  }
+}
+
+/** An fflate data handler that keeps each chunk, and stops when the output passes `maxOutput`. */
+function collect(chunks: Uint8Array[], maxOutput: number): (chunk: Uint8Array) => void {
+  let length = 0;
+
+  return chunk => {
+    length += chunk.length;
+
+    if (length > maxOutput) {
+      throw new DecodeLimitError(maxOutput);
+    }
+
+    chunks.push(chunk);
+  };
 }
