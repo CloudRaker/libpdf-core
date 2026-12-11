@@ -211,6 +211,17 @@ await pdf.sign({
 });
 ```
 
+### Keep the Form's /SigFlags
+
+When signing adds a field, it sets `/SigFlags` in the AcroForm to 3
+(SignaturesExist and AppendOnly). Some forms need their old value. An example
+is a form with `/XFA`. Pass `sigFlags: "keep"` to leave `/SigFlags` as it is,
+even when the entry is absent:
+
+```ts
+await pdf.sign({ signer, sigFlags: "keep" });
+```
+
 ## Multiple Signatures
 
 PDFs can have multiple signatures. Each subsequent signature must use incremental saving:

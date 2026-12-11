@@ -871,13 +871,14 @@ page.drawOperators([ops.concatMatrix(1, 0, 0, 1, 200, 700), ops.paintXObject(xob
 
 Sign the document with a digital signature.
 
-| Param                       | Type          | Default  | Description                  |
-| --------------------------- | ------------- | -------- | ---------------------------- |
-| `options`                   | `SignOptions` | required |                              |
-| `options.signer`            | `Signer`      | required | P12Signer or CryptoKeySigner |
-| `[options.level]`           | `PAdESLevel`  | `"B-B"`  | PAdES conformance level      |
-| `[options.timestampServer]` | `string`      |          | RFC 3161 timestamp URL       |
-| `[options.fieldName]`       | `string`      | auto     | Signature field name         |
+| Param                       | Type              | Default  | Description                          |
+| --------------------------- | ----------------- | -------- | ------------------------------------ |
+| `options`                   | `SignOptions`     | required |                                      |
+| `options.signer`            | `Signer`          | required | P12Signer or CryptoKeySigner         |
+| `[options.level]`           | `PAdESLevel`      | `"B-B"`  | PAdES conformance level              |
+| `[options.timestampServer]` | `string`          |          | RFC 3161 timestamp URL               |
+| `[options.fieldName]`       | `string`          | auto     | Signature field name                 |
+| `[options.sigFlags]`        | `"set" \| "keep"` | `"set"`  | `"keep"` leaves `/SigFlags` as it is |
 
 **Returns**: `Promise<SignResult>`
 
