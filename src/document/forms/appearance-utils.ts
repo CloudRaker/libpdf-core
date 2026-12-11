@@ -429,7 +429,12 @@ export function parseDAString(da: string): ParsedDA {
   const fontMatch = da.match(/\/(\S+)\s+([\d.]+)\s+Tf/);
 
   if (fontMatch) {
-    result.fontName = `/${fontMatch[1]}`;
+    // The /DA text spells the name as in a file: decode #xx to its byte
+    const name = fontMatch[1].replace(/#([0-9a-fA-F]{2})/g, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    );
+
+    result.fontName = `/${name}`;
     result.fontSize = Number.parseFloat(fontMatch[2]);
   }
 
@@ -773,11 +778,11 @@ export function buildFontResources(font: FormFont, fontName: string): PdfDict {
   const cleanName = fontName.startsWith("/") ? fontName.slice(1) : fontName;
 
   if (isEmbeddedFont(font)) {
-    fonts.set(cleanName, font.ref);
+    fonts.set(PdfName.ofBytes(cleanName), font.ref);
   } else if (font.ref) {
-    fonts.set(cleanName, font.ref);
+    fonts.set(PdfName.ofBytes(cleanName), font.ref);
   } else if (font.dict) {
-    fonts.set(cleanName, font.dict);
+    fonts.set(PdfName.ofBytes(cleanName), font.dict);
   } else {
     const standardFont = mapToStandardFont(cleanName);
     const fontDict = new PdfDict();
@@ -791,7 +796,7 @@ export function buildFontResources(font: FormFont, fontName: string): PdfDict {
       fontDict.set("Encoding", PdfName.of("WinAnsiEncoding"));
     }
 
-    fonts.set(cleanName, fontDict);
+    fonts.set(PdfName.ofBytes(cleanName), fontDict);
   }
 
   resources.set("Font", fonts);

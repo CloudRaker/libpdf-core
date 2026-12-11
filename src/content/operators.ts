@@ -19,7 +19,7 @@ import { formatPdfNumber } from "#src/helpers/format";
 import { ByteWriter } from "#src/io/byte-writer";
 import type { PdfArray } from "#src/objects/pdf-array";
 import type { PdfDict } from "#src/objects/pdf-dict";
-import type { PdfName } from "#src/objects/pdf-name";
+import { escapeName, type PdfName } from "#src/objects/pdf-name";
 import type { PdfString } from "#src/objects/pdf-string";
 
 /** Valid operand types */
@@ -192,8 +192,8 @@ function writeOperand(writer: ByteWriter, operand: Operand): void {
   }
 
   if (typeof operand === "string") {
-    // Assume already formatted (e.g., "/FontName")
-    writer.writeAscii(operand);
+    // "/Name": the name holds one character for each byte, as PdfName.value
+    writer.writeAscii(operand.startsWith("/") ? `/${escapeName(operand.slice(1))}` : operand);
     return;
   }
 
