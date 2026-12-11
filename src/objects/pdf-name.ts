@@ -191,22 +191,16 @@ export class PdfName implements PdfPrimitive {
    */
   readonly value: string;
 
-  /** The bytes, one character for each byte: the key the names are interned by. */
-  private constructor(private readonly key: string) {
-    this.value = nameToText(key);
-  }
-
   /**
    * True when the bytes are UTF-8, so that `PdfName.of(name.value)` is this
    * name. Only such a name can be handed out as text and used again.
    */
-  get isText(): boolean {
-    return textToNameBytes(this.value) === this.key;
-  }
+  readonly isText: boolean;
 
-  /** The name as PDF syntax without the leading `/`, each special byte as `#xx`. */
-  get escaped(): string {
-    return escapeName(this.key);
+  /** The bytes, one character for each byte: the key the names are interned by. */
+  private constructor(private readonly key: string) {
+    this.value = nameToText(key);
+    this.isText = textToNameBytes(this.value) === key;
   }
 
   /**
@@ -289,7 +283,7 @@ export class PdfName implements PdfPrimitive {
     let bytes = this.cachedBytes;
 
     if (bytes === null) {
-      bytes = textEncoder.encode(`/${this.escaped}`);
+      bytes = textEncoder.encode(`/${escapeName(this.key)}`);
 
       this.cachedBytes = bytes;
     }

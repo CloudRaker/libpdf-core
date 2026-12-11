@@ -69,11 +69,9 @@ describe("name bytes", () => {
     expect(PdfName.fromBytes(latin1("Yes")).value).toBe("Yes");
   });
 
-  it("gives the escaped form to write into content, for any name", () => {
-    expect(PdfName.of("F1").escaped).toBe("F1");
-    expect(PdfName.of("A B").escaped).toBe("A#20B");
-    expect(PdfName.of("Café").escaped).toBe("Caf#C3#A9");
-    expect(PdfName.fromBytes(latin1("\xcb\xce")).escaped).toBe("#CB#CE");
+  it("escapes delimiters and bytes that are not UTF-8 when written", () => {
+    expect(write(PdfName.of("A B"))).toBe("/A#20B");
+    expect(write(PdfName.fromBytes(latin1("\xcb\xce")))).toBe("/#CB#CE");
   });
 
   it("keeps the value of a name made from text, and writes its UTF-8 bytes", () => {
