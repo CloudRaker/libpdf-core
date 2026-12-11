@@ -1804,6 +1804,8 @@ export class PDF {
     indices: number[],
     options: CopyPagesOptions = {},
   ): Promise<PDFPage[]> {
+    source.assertNotStoredBytesOnly();
+
     const copier = new ObjectCopier(source, this, {
       includeAnnotations: options.includeAnnotations ?? true,
       includeBeads: options.includeBeads ?? false,
@@ -1929,6 +1931,8 @@ export class PDF {
    */
   // oxlint-disable-next-line typescript/require-await -- Public async API kept for backward compat; ObjectCopier is sync.
   async embedPage(source: PDF, pageIndex: number): Promise<PDFEmbeddedPage> {
+    source.assertNotStoredBytesOnly();
+
     const srcPage = source.getPage(pageIndex);
 
     if (!srcPage) {
@@ -3261,6 +3265,13 @@ export class PDF {
   // Change tracking
   // ─────────────────────────────────────────────────────────────────────────────
 
+  /** Copies and saves would write the stored (encrypted) bytes as plain data. */
+  private assertNotStoredBytesOnly(): void {
+    if (this.storedBytesOnly) {
+      throw new Error("Cannot copy from or save a document that was loaded with decrypt: false.");
+    }
+  }
+
   /**
    * Check if the document has unsaved changes.
    */
@@ -3333,12 +3344,7 @@ export class PDF {
       };
     }
 
-    // Objects hold stored bytes: a save would write them as plain data into an encrypted file.
-    if (this.storedBytesOnly) {
-      throw new Error(
-        "Cannot save a document that was loaded with decrypt: false. Load it again to change it.",
-      );
-    }
+    this.assertNotStoredBytesOnly();
 
     // Get root reference from trailer
     const root = this.ctx.info.trailer.getRef("Root");

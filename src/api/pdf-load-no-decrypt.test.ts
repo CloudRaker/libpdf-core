@@ -116,6 +116,16 @@ describe("PDF.load with decrypt: false", () => {
     await expect(pdf.save({ incremental: true })).rejects.toThrow(/decrypt: false/);
   });
 
+  it("refuses to copy pages out of the document", async () => {
+    const bytes = await loadFixture("encryption", "PasswordSample-128bit.pdf");
+    const source = await PDF.load(bytes, { decrypt: false });
+
+    await expect(source.extractPages([0])).rejects.toThrow(/decrypt: false/);
+    await expect(PDF.create().copyPagesFrom(source, [0])).rejects.toThrow(/decrypt: false/);
+    await expect(PDF.create().embedPage(source, 0)).rejects.toThrow(/decrypt: false/);
+    await expect(PDF.merge([bytes, bytes], { decrypt: false })).rejects.toThrow(/decrypt: false/);
+  });
+
   it("does not change the default load", async () => {
     const bytes = await loadFixture("encryption", "PasswordSample-128bit.pdf");
     const pdf = await PDF.load(bytes, { credentials: "user" });
