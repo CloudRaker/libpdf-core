@@ -175,6 +175,29 @@ export interface RevocationProvider {
  */
 export type SignOptions = SignerSignOptions | CmsSignOptions;
 
+/**
+ * Where and how a new signature field shows on a page. Without it, a new
+ * field gets an invisible widget (`/Rect [0 0 0 0]`).
+ *
+ * It applies to a new field, or to an existing field with no widget. An
+ * existing field that has a widget keeps its own /Rect, /F, /P and /AP, and
+ * `appearance` then throws.
+ */
+export interface SignatureAppearance {
+  /** Zero-based page index of the widget. Default 0. */
+  page?: number;
+
+  /** Widget rectangle in default user space: `[x1, y1, x2, y2]`. */
+  rect: [number, number, number, number];
+
+  /**
+   * Content stream of the widget appearance (/AP /N), drawn in a box that is
+   * as large as `rect` with its origin at the lower left. It has no resources:
+   * use paths and colours only. Without it, viewers draw nothing in the box.
+   */
+  content?: string;
+}
+
 /** Sign with a `Signer`. The library builds the CMS. */
 export interface SignerSignOptions {
   /** The signer providing certificate and signing capability */
@@ -231,6 +254,9 @@ export interface SignerSignOptions {
    *   a form with `/XFA`, where a changed flag can break the XFA layer.
    */
   sigFlags?: "set" | "keep";
+
+  /** Show a new signature field on a page. See `SignatureAppearance`. */
+  appearance?: SignatureAppearance;
 
   // ─── Signature Format ────────────────────────────────────────────────────
 
@@ -296,7 +322,14 @@ export interface SignerSignOptions {
  */
 export type PrepareSignatureOptions = Pick<
   SignerSignOptions,
-  "reason" | "location" | "contactInfo" | "signingTime" | "fieldName" | "estimatedSize" | "sigFlags"
+  | "reason"
+  | "location"
+  | "contactInfo"
+  | "signingTime"
+  | "fieldName"
+  | "estimatedSize"
+  | "sigFlags"
+  | "appearance"
 > & {
   subFilter?: SubFilter | (string & {});
 };
@@ -367,6 +400,9 @@ export interface TimestampOptions {
    * - If the name doesn't match any existing field, a new field is created.
    */
   fieldName?: string;
+
+  /** Show a new timestamp field on a page. See `SignatureAppearance`. */
+  appearance?: SignatureAppearance;
 
   /**
    * Embed long-term validation data (certificates, OCSP responses, CRLs)

@@ -59,6 +59,7 @@ export type {
   PAdESLevel,
   CmsCallback,
   CmsSignOptions,
+  SignatureAppearance,
   PrepareSignatureOptions,
   RevocationProvider,
   SignatureAlgorithm,

@@ -909,17 +909,20 @@ page.drawOperators([ops.concatMatrix(1, 0, 0, 1, 200, 700), ops.paintXObject(xob
 
 Sign the document with a digital signature.
 
-| Param                       | Type              | Default  | Description                          |
-| --------------------------- | ----------------- | -------- | ------------------------------------ |
-| `options`                   | `SignOptions`     | required |                                      |
-| `options.signer`            | `Signer`          | required | P12Signer or CryptoKeySigner         |
-| `options.cms`               | `(bytes) => CMS`  |          | Builds the CMS. Replaces `signer`    |
-| `[options.level]`           | `PAdESLevel`      | `"B-B"`  | PAdES conformance level              |
-| `[options.timestampServer]` | `string`          |          | RFC 3161 timestamp URL               |
-| `[options.fieldName]`       | `string`          | auto     | Signature field name                 |
-| `[options.sigFlags]`        | `"set" \| "keep"` | `"set"`  | `"keep"` leaves `/SigFlags` as it is |
+| Param                       | Type                  | Default  | Description                                    |
+| --------------------------- | --------------------- | -------- | ---------------------------------------------- |
+| `options`                   | `SignOptions`         | required |                                                |
+| `options.signer`            | `Signer`              | required | P12Signer or CryptoKeySigner                   |
+| `options.cms`               | `(bytes) => CMS`      |          | Builds the CMS. Replaces `signer`              |
+| `[options.level]`           | `PAdESLevel`          | `"B-B"`  | PAdES conformance level                        |
+| `[options.timestampServer]` | `string`              |          | RFC 3161 timestamp URL                         |
+| `[options.fieldName]`       | `string`              | auto     | Signature field name                           |
+| `[options.sigFlags]`        | `"set" \| "keep"`     | `"set"`  | `"keep"` leaves `/SigFlags` as it is           |
+| `[options.appearance]`      | `SignatureAppearance` |          | Shows a new field: `{ page?, rect, content? }` |
 
 Pass `signer` or `cms`, not both. With `cms`, the options that need the library's CMS (`digestAlgorithm`, `timestampAuthority`, `level`, `longTermValidation`, `revocationProvider`, `archivalTimestamp`) throw. `subFilter` takes any string with `cms`.
+
+`appearance.page` is a zero-based index (default 0). `appearance.rect` is `[x1, y1, x2, y2]`. `appearance.content` is an optional content stream for `/AP /N`, with no resources. `prepareSignature()` and `addTimestamp()` take the same `appearance` option. An existing field with a widget keeps its `/Rect`, `/F`, `/P` and `/AP`, and `appearance` throws for it.
 
 **Returns**: `Promise<SignResult>`
 
