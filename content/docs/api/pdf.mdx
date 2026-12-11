@@ -919,7 +919,7 @@ Sign the document with a digital signature.
 | `[options.sigFlags]`        | `"set" \| "keep"`     | `"set"`  | `"keep"` leaves `/SigFlags` as it is           |
 | `[options.appearance]`      | `SignatureAppearance` |          | Shows a new field: `{ page?, rect, xobject? }` |
 
-`appearance.page` is a zero-based index (default 0). `appearance.rect` is `[x1, y1, x2, y2]`. `appearance.xobject` is an optional `PDFFormXObject` or `PDFEmbeddedPage` for `/AP /N`. `prepareSignature()` and `addTimestamp()` take the same `appearance` option. An existing field with a widget keeps its `/Rect`, `/F`, `/P` and `/AP`, and `appearance` throws for it.
+`appearance.page` is a zero-based index (default 0). `appearance.rect` is `[x1, y1, x2, y2]`. `appearance.xobject` is an optional `PDFFormXObject` or `PDFEmbeddedPage` for `/AP /N`. It must come from the same `PDF` instance: the library does not check this. `prepareSignature()` and `addTimestamp()` take the same `appearance` option. An existing field with a widget keeps its `/Rect`, `/F`, `/P` and `/AP`, and `appearance` throws for it.
 
 **Returns**: `Promise<SignResult>`
 

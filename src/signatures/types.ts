@@ -189,7 +189,8 @@ export interface SignatureAppearance {
   /**
    * The widget appearance (/AP /N), from `pdf.createFormXObject()` or
    * `pdf.embedPage()`. Viewers scale its bounding box into `rect`. Without it,
-   * viewers draw nothing in the box.
+   * viewers draw nothing in the box. Make it on the same `PDF` that signs:
+   * it is not checked, and one from another `PDF` points to the wrong object.
    */
   xobject?: PDFFormXObject | PDFEmbeddedPage;
 }

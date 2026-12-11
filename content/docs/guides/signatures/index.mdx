@@ -204,6 +204,11 @@ await pdf.sign({
 its bounding box into `rect`. Without `xobject`, the widget has no `/AP` and
 viewers draw nothing in the box.
 
+<Callout type="warn">
+  Make `xobject` on the same `PDF` instance that signs. The library does not check this. An
+  `xobject` from another instance points to the wrong object.
+</Callout>
+
 `appearance` also works with `prepareSignature()` and `addTimestamp()`.
 
 ## Signature Fields
