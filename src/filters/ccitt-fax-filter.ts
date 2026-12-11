@@ -2,6 +2,7 @@ import { SINGLE_BYTE_MASK } from "#src/helpers/chars";
 import { ByteWriter } from "#src/io/byte-writer";
 import type { PdfDict } from "#src/objects/pdf-dict";
 
+import { DecodeLimitError } from "./decode-limit";
 import type { Filter } from "./filter";
 
 /**
@@ -28,7 +29,7 @@ import type { Filter } from "./filter";
 export class CCITTFaxFilter implements Filter {
   readonly name = "CCITTFaxDecode";
 
-  decode(data: Uint8Array, params?: PdfDict): Uint8Array {
+  decode(data: Uint8Array, params?: PdfDict, maxOutput = Infinity): Uint8Array {
     // Extract parameters
     const k = params?.getNumber("K")?.value ?? 0;
     const columns = params?.getNumber("Columns")?.value ?? 1728; // Standard fax width
@@ -41,7 +42,7 @@ export class CCITTFaxFilter implements Filter {
 
     if (k < 0) {
       // Group 4 (2D) encoding
-      result = this.decodeGroup4(data, columns, rows, encodedByteAlign, endOfBlock);
+      result = this.decodeGroup4(data, columns, rows, encodedByteAlign, endOfBlock, maxOutput);
     } else if (k === 0) {
       // Group 3 (1D) encoding
       result = this.decodeGroup3_1D(data, columns, rows, encodedByteAlign, endOfBlock);
@@ -73,9 +74,15 @@ export class CCITTFaxFilter implements Filter {
     rows: number,
     _encodedByteAlign: boolean,
     _endOfBlock: boolean,
+    maxOutput: number,
   ): Uint8Array {
+    // The two row buffers take /Columns bytes each, before any output.
+    if (columns > maxOutput) {
+      throw new DecodeLimitError(maxOutput);
+    }
+
     const bytesPerRow = Math.ceil(columns / 8);
-    const output = new ByteWriter();
+    const output = new ByteWriter(undefined, { maxSize: maxOutput });
 
     // Bit reading state
     let bitPos = 0;

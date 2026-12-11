@@ -43,6 +43,9 @@ export class PdfStream extends PdfDict {
 
   private _data: Uint8Array;
 
+  /** @internal The decode limit of the document that parsed the stream (`LoadOptions.maxDecodedStreamBytes`). */
+  maxDecodedBytes?: number;
+
   /**
    * Create a new PdfStream.
    *
@@ -120,8 +123,7 @@ export class PdfStream extends PdfDict {
       return this._data;
     }
 
-    // Decode through filter pipeline
-    return FilterPipeline.decode(this._data, filterSpecs);
+    return FilterPipeline.decode(this._data, filterSpecs, this.maxDecodedBytes);
   }
 
   /**

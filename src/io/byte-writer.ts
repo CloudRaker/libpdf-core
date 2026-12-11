@@ -13,6 +13,17 @@ export interface ByteWriterOptions {
   maxSize?: number;
 }
 
+/** Thrown when a ByteWriter would grow past its `maxSize`. */
+export class ByteWriterSizeError extends Error {
+  readonly maxSize: number;
+
+  constructor(maxSize: number) {
+    super(`ByteWriter exceeded maximum size of ${maxSize} bytes`);
+    this.name = "ByteWriterSizeError";
+    this.maxSize = maxSize;
+  }
+}
+
 export class ByteWriter {
   /** When true, a PdfString whose bytes hold a structure keyword is written in hexadecimal form. */
   hexKeywordStrings = false;
@@ -40,7 +51,7 @@ export class ByteWriter {
 
       this.offset = existingBytes.length;
     } else {
-      this.buffer = new Uint8Array(options.initialSize ?? 65536);
+      this.buffer = new Uint8Array(Math.min(options.initialSize ?? 65536, this.maxSize));
     }
   }
 
@@ -53,14 +64,14 @@ export class ByteWriter {
 
     // Check maxSize first, even if no growth needed
     if (requiredSize > this.maxSize) {
-      throw new Error(`ByteWriter exceeded maximum size of ${this.maxSize} bytes`);
+      throw new ByteWriterSizeError(this.maxSize);
     }
 
     if (requiredSize <= this.buffer.length) {
       return;
     }
 
-    let newSize = this.buffer.length;
+    let newSize = Math.max(this.buffer.length, 1);
     while (newSize < requiredSize) {
       newSize *= 2;
     }

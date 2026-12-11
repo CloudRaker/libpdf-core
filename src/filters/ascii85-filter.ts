@@ -24,9 +24,10 @@ export class ASCII85Filter implements Filter {
 
   private static readonly ZERO_SHORTCUT = 0x7a;
 
-  decode(data: Uint8Array, _params?: PdfDict): Uint8Array {
+  decode(data: Uint8Array, _params?: PdfDict, maxOutput?: number): Uint8Array {
     const output = new ByteWriter(undefined, {
       initialSize: Math.ceil((data.length * 4) / 5), // Estimate output size
+      maxSize: maxOutput,
     });
 
     let buffer = 0;

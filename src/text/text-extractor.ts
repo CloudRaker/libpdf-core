@@ -11,6 +11,7 @@ import {
   type AnyOperation,
   type ContentToken,
 } from "#src/content/parsing/types";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import type { PdfStream } from "#src/objects/pdf-stream";
 
 import type { TextResources } from "./text-resources";
@@ -191,7 +192,8 @@ export class TextExtractor {
 
     try {
       this.run(form.content, form.resources);
-    } catch {
+    } catch (error) {
+      rethrowIfFatal(error);
       // A broken form must not take the page's own text with it
     } finally {
       this.state.restoreGraphicsStateTo(depth);
