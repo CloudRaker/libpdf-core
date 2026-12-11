@@ -14,6 +14,7 @@ import { SignatureField } from "#src/document/forms/fields";
 import { hexToBytes } from "#src/helpers/buffer.ts";
 import { rethrowIfFatal } from "#src/helpers/errors";
 import { formatPdfDate } from "#src/helpers/format.ts";
+import { normalizeRect } from "#src/helpers/rect";
 import { generateUniqueName } from "#src/helpers/strings";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
@@ -84,16 +85,6 @@ function validateAppearance(appearance: SignatureAppearance): void {
   if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(n => Number.isFinite(n))) {
     throw new SignatureError("INVALID_OPTIONS", "appearance.rect must be four finite numbers");
   }
-}
-
-/** The spec allows any corner order. BBox and the box size need lower left first. */
-function normalizeRect([a, b, c, d]: [number, number, number, number]): [
-  number,
-  number,
-  number,
-  number,
-] {
-  return [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)];
 }
 
 /**
@@ -422,6 +413,7 @@ export class PDFSignature {
 
     let fieldDict: PdfDict | undefined;
     let fieldRef: PdfRef | null = null;
+    let existing: SignatureField | undefined;
 
     for (const field of form.getFields()) {
       existingNames.add(field.name);
@@ -444,6 +436,7 @@ export class PDFSignature {
 
         fieldDict = field.getDict(); // Use existing unsigned field
         fieldRef = field.getRef();
+        existing = field;
         break;
       }
 
@@ -451,11 +444,10 @@ export class PDFSignature {
       if (!fieldName && reuseFirstEmpty && field instanceof SignatureField && !field.isSigned()) {
         fieldDict = field.getDict();
         fieldRef = field.getRef();
+        existing = field;
         break;
       }
     }
-
-    const isExistingField = fieldDict !== undefined;
 
     if (!fieldDict) {
       const acroFormDict = form.acroForm().getDict();
@@ -481,7 +473,7 @@ export class PDFSignature {
     // An existing field with a widget keeps it: its /Rect, /F, /P and /AP
     // are the choice of the tool that made it. A field with widget kids
     // stays split, so /V goes on the field and the kids stay as they are.
-    if (isExistingField && this.hasWidget(fieldDict)) {
+    if (existing && existing.getWidgets().length > 0) {
       if (appearance) {
         throw new SignatureError(
           "INVALID_OPTIONS",
@@ -518,7 +510,7 @@ export class PDFSignature {
       return;
     }
 
-    const [x1, y1, x2, y2] = normalizeRect(appearance.rect);
+    const [x1, y1, x2, y2] = normalizeRect(...appearance.rect);
 
     fieldDict.set("Rect", new PdfArray([x1, y1, x2, y2].map(n => PdfNumber.of(n))));
     // F 4 (Print) only: Locked would stop a viewer from editing a visible box
@@ -554,25 +546,6 @@ export class PDFSignature {
   }
 
   /** The widget of a field is the field itself, or one of its /Kids. */
-  private hasWidget(fieldDict: PdfDict): boolean {
-    const registry = this.pdf.context.registry;
-    const isWidget = (dict: PdfDict) => dict.getName("Subtype")?.value === "Widget";
-
-    if (isWidget(fieldDict)) {
-      return true;
-    }
-
-    const kids = fieldDict.getArray("Kids", registry.resolve.bind(registry));
-
-    return (
-      kids?.toArray().some(kid => {
-        const resolved = kid instanceof PdfRef ? registry.resolve(kid) : kid;
-
-        return resolved instanceof PdfDict && isWidget(resolved);
-      }) ?? false
-    );
-  }
-
   /** The page ref of a new widget. Throws before the PDF changes. */
   private resolveWidgetPage(appearance: SignatureAppearance | undefined, what: string): PdfRef {
     const index = appearance?.page ?? 0;
