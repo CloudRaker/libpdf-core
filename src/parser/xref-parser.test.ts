@@ -457,17 +457,17 @@ trailer
         // Type field
         const type = entry.type;
         for (let i = w1 - 1; i >= 0; i--) {
-          data.push((type >> (i * 8)) & 0xff);
+          data.push(Math.floor(type / 256 ** i) % 256);
         }
         // Field 2
         const f2 = entry.field2;
         for (let i = w2 - 1; i >= 0; i--) {
-          data.push((f2 >> (i * 8)) & 0xff);
+          data.push(Math.floor(f2 / 256 ** i) % 256);
         }
         // Field 3
         const f3 = entry.field3;
         for (let i = w3 - 1; i >= 0; i--) {
-          data.push((f3 >> (i * 8)) & 0xff);
+          data.push(Math.floor(f3 / 256 ** i) % 256);
         }
       }
 
@@ -593,6 +593,71 @@ trailer
       if (entry1?.type === "uncompressed") {
         expect(entry1.offset).toBe(0x12345678);
         expect(entry1.generation).toBe(256);
+      }
+    });
+
+    it("reads 8-byte fields (/W [1 8 2])", async () => {
+      const bytes = createXRefStream(
+        [
+          { objNum: 0, type: 0, field2: 0, field3: 65535 },
+          { objNum: 1, type: 1, field2: 0x12345678, field3: 0 },
+          { objNum: 2, type: 1, field2: 2 ** 40 + 5, field3: 1 },
+        ],
+        { w: [1, 8, 2] },
+      );
+
+      const result = new XRefParser(new Scanner(bytes)).parseStream();
+
+      expect(result.entries.get(1)).toEqual({
+        type: "uncompressed",
+        offset: 0x12345678,
+        generation: 0,
+      });
+      expect(result.entries.get(2)).toEqual({
+        type: "uncompressed",
+        offset: 2 ** 40 + 5,
+        generation: 1,
+      });
+    });
+
+    it("rejects a field value above Number.MAX_SAFE_INTEGER", async () => {
+      const bytes = createXRefStream(
+        [
+          { objNum: 0, type: 0, field2: 0, field3: 65535 },
+          { objNum: 1, type: 1, field2: 2 ** 60, field3: 0 },
+        ],
+        { w: [1, 8, 2] },
+      );
+
+      expect(() => new XRefParser(new Scanner(bytes)).parseStream()).toThrow("too large");
+    });
+
+    it("reads a field wider than 8 bytes with leading zero bytes", async () => {
+      const bytes = createXRefStream(
+        [
+          { objNum: 0, type: 0, field2: 0, field3: 65535 },
+          { objNum: 1, type: 1, field2: 2 ** 40 + 5, field3: 0 },
+        ],
+        { w: [1, 12, 2] },
+      );
+
+      expect(new XRefParser(new Scanner(bytes)).parseStream().entries.get(1)).toEqual({
+        type: "uncompressed",
+        offset: 2 ** 40 + 5,
+        generation: 0,
+      });
+    });
+
+    it("rejects a negative or fractional field width", async () => {
+      for (const w of [
+        [1, -1, 2],
+        [1, 2.5, 2],
+      ] as [number, number, number][]) {
+        const bytes = createXRefStream([{ objNum: 0, type: 0, field2: 0, field3: 65535 }], { w });
+
+        expect(() => new XRefParser(new Scanner(bytes)).parseStream()).toThrow(
+          "Invalid XRef stream field width",
+        );
       }
     });
 

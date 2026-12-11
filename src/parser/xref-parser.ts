@@ -223,22 +223,17 @@ export class XRefParser {
     const w2 = w1Val instanceof PdfNumber ? w1Val.value : 0; // Offset field width
     const w3 = w2Val instanceof PdfNumber ? w2Val.value : 0; // Generation field width
 
-    // Validate field widths to prevent integer overflow during parsing.
-    // JavaScript safely handles integers up to 2^53-1, but bitwise operations
-    // are limited to 32 bits. Fields wider than 6 bytes (48 bits) could cause
-    // issues with shift operations. Most PDFs use 1-4 byte widths.
-    const MAX_FIELD_WIDTH = 6;
-
-    if (w1 < 0 || w1 > MAX_FIELD_WIDTH) {
-      throw new XRefParseError(`Invalid XRef stream field width w1=${w1} (max ${MAX_FIELD_WIDTH})`);
-    }
-
-    if (w2 < 0 || w2 > MAX_FIELD_WIDTH) {
-      throw new XRefParseError(`Invalid XRef stream field width w2=${w2} (max ${MAX_FIELD_WIDTH})`);
-    }
-
-    if (w3 < 0 || w3 > MAX_FIELD_WIDTH) {
-      throw new XRefParseError(`Invalid XRef stream field width w3=${w3} (max ${MAX_FIELD_WIDTH})`);
+    // ISO 32000-1 (7.5.8.2, Table 17) sets no maximum width: a wide field
+    // holds leading zero bytes. readField refuses a value above
+    // Number.MAX_SAFE_INTEGER, so any width reads without loss.
+    for (const [name, w] of [
+      ["w1", w1],
+      ["w2", w2],
+      ["w3", w3],
+    ] as const) {
+      if (!Number.isSafeInteger(w) || w < 0) {
+        throw new XRefParseError(`Invalid XRef stream field width ${name}=${w}`);
+      }
     }
 
     const entrySize = w1 + w2 + w3;
@@ -276,32 +271,34 @@ export class XRefParser {
     const entries = new Map<number, XRefEntry>();
     let dataOffset = 0;
 
+    // Multiplication, not shifts: shifts work on 32 bits.
+    const readField = (width: number, value: number): number => {
+      for (let j = 0; j < width; j++) {
+        value = value * 256 + decodedData[dataOffset++];
+      }
+
+      if (!Number.isSafeInteger(value)) {
+        throw new XRefParseError(`XRef stream field value too large at object ${objNum}`);
+      }
+
+      return value;
+    };
+    let objNum = 0;
+
     for (const range of ranges) {
       for (let i = 0; i < range.count; i++) {
-        const objNum = range.first + i;
+        objNum = range.first + i;
 
         if (dataOffset + entrySize > decodedData.length) {
           throw new XRefParseError("XRef stream data truncated");
         }
 
-        // Read type field (default to 1 if width is 0)
-        // Use multiplication instead of bitwise shift to avoid 32-bit overflow
-        let entryType = w1 === 0 ? 1 : 0;
-        for (let j = 0; j < w1; j++) {
-          entryType = entryType * 256 + decodedData[dataOffset++];
-        }
-
-        // Read field 2 (offset or object stream number)
-        let field2 = 0;
-        for (let j = 0; j < w2; j++) {
-          field2 = field2 * 256 + decodedData[dataOffset++];
-        }
-
-        // Read field 3 (generation or index in object stream)
-        let field3 = 0;
-        for (let j = 0; j < w3; j++) {
-          field3 = field3 * 256 + decodedData[dataOffset++];
-        }
+        // The type defaults to 1 when its width is 0.
+        const entryType = readField(w1, w1 === 0 ? 1 : 0);
+        // Offset or object stream number.
+        const field2 = readField(w2, 0);
+        // Generation or index in the object stream.
+        const field3 = readField(w3, 0);
 
         // Create entry based on type
         let entry: XRefEntry;
