@@ -31,6 +31,8 @@ export {
   type LtvGathererOptions,
   type LtvWarning,
 } from "./ltv";
+// External signing
+export { embedSignature, PreparedSignature } from "./prepared";
 // Revocation
 export {
   DefaultRevocationProvider,
@@ -55,6 +57,7 @@ export type {
   KeyType,
   LtvValidationData,
   PAdESLevel,
+  PrepareSignatureOptions,
   RevocationProvider,
   SignatureAlgorithm,
   Signer,

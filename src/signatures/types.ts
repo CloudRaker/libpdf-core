@@ -280,6 +280,18 @@ export interface SignOptions {
   estimatedSize?: number;
 }
 
+/**
+ * Options for `pdf.prepareSignature()`: the `SignOptions` that shape the field
+ * and the signature dictionary. The caller builds the CMS.
+ */
+export type PrepareSignatureOptions = Pick<
+  SignOptions,
+  "reason" | "location" | "contactInfo" | "signingTime" | "fieldName" | "estimatedSize" | "sigFlags"
+> & {
+  /** The caller builds the CMS, so any /SubFilter is allowed. Default: `"ETSI.CAdES.detached"`. */
+  subFilter?: SubFilter | (string & {});
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Timestamp Options
 // ─────────────────────────────────────────────────────────────────────────────

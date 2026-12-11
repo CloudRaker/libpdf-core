@@ -35,6 +35,7 @@ import {
   patchByteRange,
   patchContents,
 } from "#src/signatures/placeholder";
+import { PreparedSignature } from "#src/signatures/prepared";
 import { DefaultRevocationProvider } from "#src/signatures/revocation";
 import { assertWellFormedTimestampToken } from "#src/signatures/timestamp";
 import {
@@ -42,6 +43,7 @@ import {
   type ArchivalDataResult,
   type DigestAlgorithm,
   type PAdESLevel,
+  type PrepareSignatureOptions,
   type RevocationProvider,
   SignatureError,
   type SignOptions,
@@ -86,6 +88,12 @@ interface ResolvedSignOptions {
   revocationProvider?: RevocationProvider;
   archivalTimestamp: boolean;
 }
+
+/** The options that decide the signature dictionary and field, not the CMS. */
+type PlacementOptions = Pick<
+  ResolvedSignOptions,
+  "estimatedSize" | "signingTime" | "reason" | "location" | "contactInfo" | "fieldName" | "sigFlags"
+> & { subFilter: string };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PDFSignature class
@@ -143,69 +151,7 @@ export class PDFSignature {
       warnings.push(mdpWarning);
     }
 
-    // A full rewrite moves every byte and would break the signatures already there
-    if (
-      this.pdf
-        .getForm()
-        ?.getSignatureFields()
-        .some(field => field.isSigned())
-    ) {
-      this.ensureIncrementalSave("sign()");
-    }
-
-    // Get first page reference (for widget annotation placement)
-    const firstPageRef = this.pdf.context.pages.getPage(0);
-
-    if (!firstPageRef) {
-      throw new SignatureError("NO_PAGES", "Document has no pages - cannot create signature field");
-    }
-
-    // Create signature dictionary with placeholders
-    const signatureDict = PdfDict.of({
-      Type: PdfName.of("Sig"),
-      Filter: PdfName.of("Adobe.PPKLite"),
-      SubFilter: PdfName.of(resolved.subFilter),
-      ByteRange: createByteRangePlaceholderObject(),
-      Contents: createContentsPlaceholderObject(resolved.estimatedSize),
-    });
-
-    // Include /M (signing time) - the timestamp provides authoritative proof,
-    // but /M is still useful as a fallback display time.
-    signatureDict.set("M", PdfString.fromString(formatPdfDate(resolved.signingTime)));
-
-    if (resolved.reason) {
-      signatureDict.set("Reason", textString(resolved.reason));
-    }
-
-    if (resolved.location) {
-      signatureDict.set("Location", textString(resolved.location));
-    }
-
-    if (resolved.contactInfo) {
-      signatureDict.set("ContactInfo", textString(resolved.contactInfo));
-    }
-
-    const signatureRef = this.pdf.context.registry.register(signatureDict);
-
-    // Find or create signature field
-    this.prepareSignatureField({
-      fieldName: resolved.fieldName,
-      pageRef: firstPageRef,
-      valueRef: signatureRef,
-      namePrefix: "Signature_",
-      reuseFirstEmpty: true,
-      keepSigFlags: resolved.sigFlags === "keep",
-    });
-
-    // Save incrementally to get bytes with placeholders
-    const pdfBytes = await this.pdf.save({ incremental: true });
-
-    // Find placeholders and calculate ByteRange
-    const placeholders = findPlaceholders(pdfBytes);
-    const byteRange = calculateByteRange(pdfBytes, placeholders);
-
-    // Patch ByteRange
-    patchByteRange(pdfBytes, placeholders, byteRange);
+    const { pdfBytes, placeholders, byteRange } = await this.placeSignature(resolved, "sign()");
 
     // Extract bytes to sign and hash them
     const signedBytes = extractSignedBytes(pdfBytes, byteRange);
@@ -302,6 +248,111 @@ export class PDFSignature {
       bytes: finalBytes,
       warnings,
     };
+  }
+
+  /**
+   * Prepare a signature for external signing (deferred signing).
+   *
+   * Lays out the field and the signature dictionary, reserves /Contents and
+   * fixes /ByteRange. The caller signs the covered bytes elsewhere and then
+   * embeds the CMS with `embed()`. This PDF instance is not reloaded: use the
+   * returned bytes and drop the instance.
+   */
+  async prepare(options: PrepareSignatureOptions): Promise<PreparedSignature> {
+    const warnings: SignWarning[] = [];
+    const mdpWarning = this.checkMdpViolation();
+
+    if (mdpWarning) {
+      warnings.push(mdpWarning);
+    }
+
+    const { pdfBytes, placeholders, byteRange } = await this.placeSignature(
+      {
+        subFilter: options.subFilter ?? "ETSI.CAdES.detached",
+        estimatedSize: options.estimatedSize ?? DEFAULT_PLACEHOLDER_SIZE,
+        signingTime: options.signingTime ?? new Date(),
+        reason: options.reason,
+        location: options.location,
+        contactInfo: options.contactInfo,
+        fieldName: options.fieldName,
+        sigFlags: options.sigFlags ?? "set",
+      },
+      "prepareSignature()",
+    );
+
+    return new PreparedSignature(pdfBytes, placeholders, byteRange, warnings);
+  }
+
+  /**
+   * Add the signature field and dictionary, save incrementally and patch
+   * /ByteRange. /Contents stays a zero placeholder.
+   */
+  private async placeSignature(resolved: PlacementOptions, operation: string) {
+    // A full rewrite moves every byte and would break the signatures already there
+    if (
+      this.pdf
+        .getForm()
+        ?.getSignatureFields()
+        .some(field => field.isSigned())
+    ) {
+      this.ensureIncrementalSave(operation);
+    }
+
+    // Get first page reference (for widget annotation placement)
+    const firstPageRef = this.pdf.context.pages.getPage(0);
+
+    if (!firstPageRef) {
+      throw new SignatureError("NO_PAGES", "Document has no pages - cannot create signature field");
+    }
+
+    // Create signature dictionary with placeholders
+    const signatureDict = PdfDict.of({
+      Type: PdfName.of("Sig"),
+      Filter: PdfName.of("Adobe.PPKLite"),
+      SubFilter: PdfName.of(resolved.subFilter),
+      ByteRange: createByteRangePlaceholderObject(),
+      Contents: createContentsPlaceholderObject(resolved.estimatedSize),
+    });
+
+    // Include /M (signing time) - the timestamp provides authoritative proof,
+    // but /M is still useful as a fallback display time.
+    signatureDict.set("M", PdfString.fromString(formatPdfDate(resolved.signingTime)));
+
+    if (resolved.reason) {
+      signatureDict.set("Reason", textString(resolved.reason));
+    }
+
+    if (resolved.location) {
+      signatureDict.set("Location", textString(resolved.location));
+    }
+
+    if (resolved.contactInfo) {
+      signatureDict.set("ContactInfo", textString(resolved.contactInfo));
+    }
+
+    const signatureRef = this.pdf.context.registry.register(signatureDict);
+
+    // Find or create signature field
+    this.prepareSignatureField({
+      fieldName: resolved.fieldName,
+      pageRef: firstPageRef,
+      valueRef: signatureRef,
+      namePrefix: "Signature_",
+      reuseFirstEmpty: true,
+      keepSigFlags: resolved.sigFlags === "keep",
+    });
+
+    // Save incrementally to get bytes with placeholders
+    const pdfBytes = await this.pdf.save({ incremental: true });
+
+    // Find placeholders and calculate ByteRange
+    const placeholders = findPlaceholders(pdfBytes);
+    const byteRange = calculateByteRange(pdfBytes, placeholders);
+
+    // Patch ByteRange
+    patchByteRange(pdfBytes, placeholders, byteRange);
+
+    return { pdfBytes, placeholders, byteRange };
   }
 
   /**
