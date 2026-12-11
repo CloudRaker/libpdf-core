@@ -955,6 +955,8 @@ export class PDF {
       return;
     }
 
+    this.assertNotStoredBytesOnly();
+
     const handler = this.ctx.info.securityHandler;
 
     if (!handler) {
@@ -3268,7 +3270,9 @@ export class PDF {
   /** Copies and saves would write the stored (encrypted) bytes as plain data. */
   private assertNotStoredBytesOnly(): void {
     if (this.storedBytesOnly) {
-      throw new Error("Cannot copy from or save a document that was loaded with decrypt: false.");
+      throw new Error(
+        "Cannot copy from or save an encrypted document that was loaded with decrypt: false.",
+      );
     }
   }
 

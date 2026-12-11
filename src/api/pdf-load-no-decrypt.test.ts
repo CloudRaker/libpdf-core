@@ -116,6 +116,19 @@ describe("PDF.load with decrypt: false", () => {
     await expect(pdf.save({ incremental: true })).rejects.toThrow(/decrypt: false/);
   });
 
+  it("refuses to change the protection", async () => {
+    const bytes = await loadFixture("encryption", "PasswordSample-128bit.pdf");
+    const pdf = await PDF.load(bytes, { decrypt: false });
+
+    expect(() => pdf.removeProtection()).toThrow(
+      /an encrypted document that was loaded with decrypt: false/,
+    );
+
+    pdf.setProtection({ userPassword: "new" });
+
+    await expect(pdf.save()).rejects.toThrow(/decrypt: false/);
+  });
+
   it("refuses to copy pages out of the document", async () => {
     const bytes = await loadFixture("encryption", "PasswordSample-128bit.pdf");
     const source = await PDF.load(bytes, { decrypt: false });
