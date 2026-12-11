@@ -279,16 +279,18 @@ export class PdfName implements PdfPrimitive {
     return PdfName.cache.size;
   }
 
+  /**
+   * @internal The name as written, with the leading `/`. Cached and shared:
+   * do not modify the result.
+   */
+  serialized(): Uint8Array {
+    this.cachedBytes ??= textEncoder.encode(`/${escapeName(this.key)}`);
+
+    return this.cachedBytes;
+  }
+
   toBytes(writer: ByteWriter): void {
-    let bytes = this.cachedBytes;
-
-    if (bytes === null) {
-      bytes = textEncoder.encode(`/${escapeName(this.key)}`);
-
-      this.cachedBytes = bytes;
-    }
-
-    writer.writeBytes(bytes);
+    writer.writeBytes(this.serialized());
   }
 
   /**

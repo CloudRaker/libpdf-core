@@ -9,7 +9,6 @@ import { Operator } from "#src/content/operators";
 import { concatBytes } from "#src/helpers/buffer";
 import { formatPdfNumber } from "#src/helpers/format";
 import { PdfName } from "#src/objects/pdf-name";
-import { serializeObject } from "#src/writer/serializer";
 
 import {
   type AnyOperation,
@@ -85,7 +84,7 @@ export class ContentStreamSerializer {
 
     // Parameters
     for (const [key, value] of op.params) {
-      parts.push(serializeObject(PdfName.of(key)), SPACE);
+      parts.push(PdfName.of(key).serialized(), SPACE);
       parts.push(ContentStreamSerializer.serializeToken(value));
       parts.push(NEWLINE);
     }
@@ -105,7 +104,7 @@ export class ContentStreamSerializer {
         return encoder.encode(formatPdfNumber(token.value));
 
       case "name":
-        return serializeObject(token.name ?? PdfName.of(token.value));
+        return (token.name ?? PdfName.of(token.value)).serialized();
 
       case "string":
         return token.hex
@@ -149,7 +148,7 @@ export class ContentStreamSerializer {
     const parts: Uint8Array[] = [encoder.encode("<<")];
 
     for (const [key, value] of entries) {
-      parts.push(serializeObject(PdfName.of(key)), SPACE);
+      parts.push(PdfName.of(key).serialized(), SPACE);
       parts.push(ContentStreamSerializer.serializeToken(value));
     }
 
