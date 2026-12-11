@@ -6,6 +6,7 @@
 
 import type { RefResolver } from "#src/helpers/types";
 import { PdfDict } from "#src/objects/pdf-dict";
+import { PdfName } from "#src/objects/pdf-name";
 import type { PdfObject } from "#src/objects/pdf-object";
 import { PdfRef } from "#src/objects/pdf-ref";
 
@@ -120,6 +121,12 @@ export interface AddResourceOptions {
   ref: PdfRef;
   prefix: string;
   resolve: RefResolver;
+  /**
+   * Reuse an existing name only when it is UTF-8 text. Set this when the name
+   * is handed out as a string: the `value` of any other name turns into
+   * different bytes when written again.
+   */
+  textOnly?: boolean;
 }
 
 /**
@@ -152,7 +159,8 @@ export function addResource({
   ref,
   prefix,
   resolve,
-}: AddResourceOptions): string {
+  textOnly = false,
+}: AddResourceOptions): PdfName {
   let dict = resources.get(category, resolve);
 
   if (!(dict instanceof PdfDict)) {
@@ -161,29 +169,28 @@ export function addResource({
     resources.set(category, dict);
   }
 
-  const existing = findResourceName(dict, ref);
+  const existing = findResourceName(dict, ref, textOnly);
 
   if (existing !== null) {
     return existing;
   }
 
-  const name = uniqueResourceName(dict, prefix);
+  const name = PdfName.of(uniqueResourceName(dict, prefix));
 
   dict.set(name, ref);
 
   return name;
 }
 
-function findResourceName(dict: PdfDict, ref: PdfRef): string | null {
+function findResourceName(dict: PdfDict, ref: PdfRef, textOnly: boolean): PdfName | null {
   for (const [name, value] of dict) {
-    // A name that is not UTF-8 cannot be handed out as text: add a new one
     if (
-      name.isText &&
+      (name.isText || !textOnly) &&
       value instanceof PdfRef &&
       value.objectNumber === ref.objectNumber &&
       value.generation === ref.generation
     ) {
-      return name.value;
+      return name;
     }
   }
 

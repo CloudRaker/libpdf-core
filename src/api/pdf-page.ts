@@ -2360,7 +2360,7 @@ export class PDFPage {
    * Add an XObject reference to the page's resources.
    * Returns the name assigned to the XObject.
    */
-  private addXObjectResource(ref: PdfRef): string {
+  private addXObjectResource(ref: PdfRef): PdfName {
     return addResource({
       resources: this.getResources(),
       category: "XObject",
@@ -2394,7 +2394,8 @@ export class PDFPage {
       ref,
       prefix,
       resolve: this.ctx.resolve.bind(this.ctx),
-    });
+      textOnly: true,
+    }).value;
 
     this._resourceCache.set(ref, name);
 

@@ -216,7 +216,7 @@ describe("addResource", () => {
       resolve: noRefs,
     });
 
-    expect(name).toBe("FlatField1");
+    expect(name).toBe(PdfName.of("FlatField1"));
     expect(xobjects.get("FlatField0")).toEqual(PdfRef.of(50));
     expect(xobjects.get("FlatField1")).toEqual(PdfRef.of(51));
   });
@@ -231,8 +231,26 @@ describe("addResource", () => {
         ref: PdfRef.of(50),
         prefix: "Fm",
         resolve: noRefs,
+        textOnly: true,
       }),
-    ).toBe("Im7");
+    ).toBe(PdfName.of("Im7"));
+  });
+
+  it("reuses a name that is not UTF-8, unless the name must be text", () => {
+    const latin1 = PdfName.fromBytes(new Uint8Array([0x46, 0xe9]));
+    const xobjects = new PdfDict();
+    xobjects.set(latin1, PdfRef.of(50));
+    const resources = PdfDict.of({ XObject: xobjects });
+    const options = {
+      resources,
+      category: "XObject",
+      ref: PdfRef.of(50),
+      prefix: "Fm",
+      resolve: noRefs,
+    } as const;
+
+    expect(addResource(options)).toBe(latin1);
+    expect(addResource({ ...options, textOnly: true })).toBe(PdfName.of("Fm0"));
   });
 
   it("adds into an indirect category dict instead of replacing it", () => {
@@ -244,7 +262,7 @@ describe("addResource", () => {
 
     expect(
       addResource({ resources, category: "XObject", ref: PdfRef.of(51), prefix: "Fm", resolve }),
-    ).toBe("Fm1");
+    ).toBe(PdfName.of("Fm1"));
     expect(xobjects.get("Fm1")).toEqual(PdfRef.of(51));
     expect(resources.get("XObject")).toBe(xobjectsRef);
   });
