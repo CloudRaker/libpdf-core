@@ -353,10 +353,11 @@ export class AcroForm implements AcroFormLike {
     }
 
     for (const key of fonts.keys()) {
-      const fontName = key.escaped;
+      const fontName = key.text;
       const fontObj = fonts.get(key);
 
-      if (fontObj) {
+      // A /DA string names its font as text
+      if (fontObj && key.isText) {
         if (fontObj instanceof PdfDict || fontObj instanceof PdfRef) {
           const existingFont = parseExistingFont(fontName, fontObj, this.registry);
 
@@ -723,8 +724,8 @@ export class AcroForm implements AcroFormLike {
     for (const key of fontsDict.keys()) {
       const existing = fontsDict.get(key);
 
-      if (existing instanceof PdfRef && existing === fontRef) {
-        return key.escaped;
+      if (key.isText && existing instanceof PdfRef && existing === fontRef) {
+        return key.text;
       }
     }
 

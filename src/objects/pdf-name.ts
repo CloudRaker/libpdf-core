@@ -215,10 +215,14 @@ export class PdfName implements PdfPrimitive {
   }
 
   /**
-   * The name as PDF syntax without the leading `/`, each special byte as
-   * `#xx`. This is the form to write into a content stream or a default
-   * appearance string: it gives the same bytes back for every name.
+   * True when the bytes are UTF-8, so that `PdfName.of(name.text)` is this
+   * name. Only such a name can be handed out as text and used again.
    */
+  get isText(): boolean {
+    return textToNameBytes(this.text) === this.key;
+  }
+
+  /** The name as PDF syntax without the leading `/`, each special byte as `#xx`. */
   get escaped(): string {
     return escapeName(this.key);
   }

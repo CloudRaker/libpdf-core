@@ -1,15 +1,16 @@
 import { PDF } from "#src/api/pdf";
 import { ContentStreamParser } from "#src/content/parsing/content-stream-parser";
 import { ContentStreamSerializer } from "#src/content/parsing/content-stream-serializer";
+import { ops } from "#src/index";
 import { ByteWriter } from "#src/io/byte-writer";
 import { Scanner } from "#src/io/scanner";
 import { TokenReader } from "#src/parser/token-reader";
+import { loadFixture } from "#src/test-utils";
 import { describe, expect, it } from "vitest";
 
 import { PdfDict } from "./pdf-dict";
 import { PdfName } from "./pdf-name";
 import { PdfRef } from "./pdf-ref";
-import { PdfStream } from "./pdf-stream";
 
 const latin1 = (text: string) => Uint8Array.from(text, char => char.charCodeAt(0));
 const asLatin1 = (bytes: Uint8Array) => String.fromCharCode(...bytes);
@@ -31,36 +32,6 @@ function write(name: PdfName): string {
   name.toBytes(writer);
 
   return asLatin1(writer.toBytes());
-}
-
-/** A one-page file with a checkbox (on-state `onState`) and a font resource `fontName`. */
-function formFile(onState: string, fontName: string): Uint8Array {
-  const content = `BT /${fontName} 12 Tf 10 10 Td (Hello) Tj ET`;
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] >> >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [4 0 R] /Resources << /Font << /${fontName} 6 0 R >> >> /Contents 7 0 R >>`,
-    `<< /FT /Btn /T (c) /Type /Annot /Subtype /Widget /Rect [0 0 10 10] /P 3 0 R /V /Off /AS /Off /AP << /N << /${onState} 5 0 R /Off 5 0 R >> >> >>`,
-    "<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Length 0 >>\nstream\n\nendstream",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-  ];
-
-  let file = "%PDF-1.7\n";
-  const offsets: number[] = [];
-
-  objects.forEach((body, i) => {
-    offsets.push(file.length);
-    file += `${i + 1} 0 obj\n${body}\nendobj\n`;
-  });
-
-  const xref = file.length;
-
-  file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  file += offsets.map(offset => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
-  file += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-
-  return latin1(file);
 }
 
 describe("name bytes", () => {
@@ -128,102 +99,106 @@ describe("name bytes", () => {
     expect(asLatin1(ContentStreamSerializer.serialize(operations)).trim()).toBe("/F#E9 12 Tf");
   });
 
-  it("keeps a GBK font name through load and save", async () => {
-    const gbk = PdfName.fromBytes(latin1("\xcb\xce\xcc\xe5"));
-    const pdf = PDF.create();
-    const page = pdf.addPage();
+  describe("font resource name that is not plain ASCII", () => {
+    // fixtures/text/names: one page, "Hello" in Helvetica under the given resource name
+    const FILES = [
+      ["GBK", "font-key-gbk.pdf", "\xcb\xce\xcc\xe5", "/#CB#CE#CC#E5"],
+      ["Latin-1", "font-key-latin1.pdf", "F\xe9", "/F#E9"],
+      ["delimiter", "font-key-delimiter.pdf", "F(", "/F#28"],
+      ["UTF-8", "font-key-utf8.pdf", "F\xe5\xae\x8b", "/F#E5#AE#8B"],
+    ] as const;
 
-    page.dict.set(
-      "Resources",
-      PdfDict.of({
-        Font: new PdfDict([
-          [
-            gbk,
-            PdfDict.of({
-              Type: PdfName.of("Font"),
-              Subtype: PdfName.of("Type1"),
-              BaseFont: PdfName.of("Helvetica"),
-            }),
-          ],
-        ]),
-      }),
-    );
-
-    for (const incremental of [false, true]) {
-      const saved = await pdf.save({ incremental });
-
-      expect(asLatin1(saved)).toContain("/#CB#CE#CC#E5");
-
-      const reloaded = await PDF.load(saved);
-      const resources = reloaded
+    const fontsOf = (pdf: PDF) =>
+      pdf
         .getPage(0)
-        ?.dict.getDict("Resources", ref => reloaded.getObject(ref));
-      const fonts = resources?.getDict("Font", ref => reloaded.getObject(ref));
+        ?.dict.getDict("Resources", ref => pdf.getObject(ref))
+        ?.getDict("Font", ref => pdf.getObject(ref));
 
-      expect(fonts?.has(gbk)).toBe(true);
-    }
-  });
+    it.each(FILES)("%s: text extraction finds the font", async (_, file) => {
+      const pdf = await PDF.load(await loadFixture("text", `names/${file}`));
 
-  it("reports a UTF-8 font name as text", async () => {
-    const pdf = PDF.create();
-    const page = pdf.addPage();
-
-    page.dict.set(
-      "Resources",
-      PdfDict.of({
-        Font: PdfDict.of({
-          F1: PdfDict.of({
-            Type: PdfName.of("Font"),
-            Subtype: PdfName.of("Type1"),
-            BaseFont: PdfName.of("宋体"),
-            Encoding: PdfName.of("WinAnsiEncoding"),
-          }),
-        }),
-      }),
-    );
-    page.dict.set(
-      "Contents",
-      pdf.context.registry.register(
-        new PdfStream(new PdfDict(), latin1("BT /F1 12 Tf 50 700 Td (Hi) Tj ET")),
-      ),
-    );
-
-    const reloaded = await PDF.load(await pdf.save());
-    const span = reloaded.getPage(0)?.extractText().lines[0]?.spans[0];
-
-    expect(span?.text).toBe("Hi");
-    expect(span?.fontName).toBe("宋体");
-  });
-
-  it("finds a font with a GBK resource name for text extraction", async () => {
-    const pdf = await PDF.load(formFile("Yes", "#CB#CE#CC#E5"));
-
-    expect(pdf.getPage(0)?.extractText().text).toContain("Hello");
-  });
-
-  for (const [label, onState, bytes, text] of [
-    ["a UTF-8", "Caf#C3#A9", "Caf\xc3\xa9", "Café"],
-    ["a non-UTF-8", "#E9", "\xe9", "\xe9"],
-  ] as const) {
-    it(`keeps ${label} checkbox on-state when it checks the box`, async () => {
-      const pdf = await PDF.load(formFile(onState, "F1"));
-      const checkbox = pdf.getForm()?.getCheckbox("c");
-
-      expect(checkbox?.getOnValue()).toBe(text);
-
-      checkbox?.check();
-
-      const reloaded = await PDF.load(await pdf.save());
-      const field = reloaded.getObject(PdfRef.of(4, 0));
-
-      expect(field).toBeInstanceOf(PdfDict);
-      expect((field as PdfDict).getName("V")?.bytes).toEqual(latin1(bytes));
-      expect((field as PdfDict).getName("AS")?.bytes).toEqual(latin1(bytes));
-
-      const reloadedBox = reloaded.getForm()?.getCheckbox("c");
-
-      expect(reloadedBox?.getValue()).toBe(text);
-      expect(reloadedBox?.getWidgets()[0]?.getNormalAppearance()).not.toBeNull();
+      expect(pdf.getPage(0)?.extractText().text).toContain("Hello");
     });
-  }
+
+    it.each(FILES)("%s: a save keeps the bytes of the name", async (_, file, bytes, written) => {
+      for (const incremental of [false, true]) {
+        const pdf = await PDF.load(await loadFixture("text", `names/${file}`));
+        const key = PdfName.fromBytes(latin1(bytes));
+
+        expect(fontsOf(pdf)?.has(key)).toBe(true);
+
+        // Rewrite the page, and with it the font dictionary that holds the name
+        pdf.getPage(0)?.dict.set("Touched", PdfName.of("Yes"));
+
+        const saved = await pdf.save({ incremental });
+        const reloaded = await PDF.load(saved);
+
+        expect(asLatin1(saved)).toContain(`${written} `);
+        expect(fontsOf(reloaded)?.has(key)).toBe(true);
+        expect(reloaded.getPage(0)?.extractText().text).toContain("Hello");
+      }
+    });
+
+    it.each(FILES)("%s: new text in the same font is found again", async (_, file) => {
+      const pdf = await PDF.load(await loadFixture("text", `names/${file}`));
+
+      pdf.getPage(0)?.drawText("World", { font: "Helvetica", x: 20, y: 100, size: 12 });
+
+      const text = (await PDF.load(await pdf.save())).getPage(0)?.extractText().text;
+
+      expect(text).toContain("Hello");
+      expect(text).toContain("World");
+    });
+
+    it("reports a UTF-8 font name as text", async () => {
+      const pdf = await PDF.load(await loadFixture("text", "names/font-key-utf8.pdf"));
+      const span = pdf.getPage(0)?.extractText().lines[0]?.spans[0];
+
+      expect(span?.text).toBe("Hello");
+      expect(span?.fontName).toBe("宋体");
+    });
+  });
+
+  describe("checkbox on-state that is not plain ASCII", () => {
+    // fixtures/forms/names: one checkbox "c" with the given on-state
+    it.each([
+      ["UTF-8", "checkbox-state-utf8.pdf", "Caf\xc3\xa9", "Café"],
+      ["Latin-1", "checkbox-state-latin1.pdf", "\xe9", "\xe9"],
+    ] as const)(
+      "%s: checking the box keeps the bytes of the state",
+      async (_, file, bytes, text) => {
+        const pdf = await PDF.load(await loadFixture("forms", `names/${file}`));
+        const checkbox = pdf.getForm()?.getCheckbox("c");
+
+        expect(checkbox?.getOnValue()).toBe(text);
+
+        checkbox?.check();
+
+        const reloaded = await PDF.load(await pdf.save());
+        const field = reloaded.getObject(PdfRef.of(4, 0));
+
+        expect(field).toBeInstanceOf(PdfDict);
+        expect((field as PdfDict).getName("V")?.bytes).toEqual(latin1(bytes));
+        expect((field as PdfDict).getName("AS")?.bytes).toEqual(latin1(bytes));
+
+        const reloadedBox = reloaded.getForm()?.getCheckbox("c");
+
+        expect(reloadedBox?.getValue()).toBe(text);
+        expect(reloadedBox?.getWidgets()[0]?.getNormalAppearance()).not.toBeNull();
+      },
+    );
+  });
+
+  describe("drawing helpers", () => {
+    it("write a name given as text with the escapes it needs", () => {
+      expect(ops.setFont("F1", 12).toString()).toBe("/F1 12 Tf");
+      expect(ops.setFont("/F1", 12).toString()).toBe("/F1 12 Tf");
+      expect(ops.setFont("My Font", 12).toString()).toBe("/My#20Font 12 Tf");
+      expect(ops.setFont("Café", 12).toString()).toBe("/Caf#C3#A9 12 Tf");
+    });
+
+    it("write a name object with its bytes", () => {
+      expect(ops.setFont(PdfName.fromBytes(latin1("F\xe9")), 12).toString()).toBe("/F#E9 12 Tf");
+    });
+  });
 });

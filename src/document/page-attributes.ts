@@ -176,7 +176,9 @@ export function addResource({
 
 function findResourceName(dict: PdfDict, ref: PdfRef): string | null {
   for (const [name, value] of dict) {
+    // A name that is not UTF-8 cannot be handed out as text: add a new one
     if (
+      name.isText &&
       value instanceof PdfRef &&
       value.objectNumber === ref.objectNumber &&
       value.generation === ref.generation

@@ -2668,8 +2668,8 @@ export class PDFPage {
         if (value instanceof PdfDict) {
           const baseFont = value.get("BaseFont", this.ctx.resolve.bind(this.ctx));
 
-          if (baseFont instanceof PdfName && baseFont.text === font) {
-            return existingName.escaped;
+          if (existingName.isText && baseFont instanceof PdfName && baseFont.text === font) {
+            return existingName.text;
           }
         }
       }
@@ -2703,11 +2703,12 @@ export class PDFPage {
       // Check if we already have this font reference
       for (const [existingName, value] of fonts) {
         if (
+          existingName.isText &&
           value instanceof PdfRef &&
           value.objectNumber === fontRef.objectNumber &&
           value.generation === fontRef.generation
         ) {
-          return existingName.escaped;
+          return existingName.text;
         }
       }
 
