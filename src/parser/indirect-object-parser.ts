@@ -1,4 +1,6 @@
+import type { DecodeState } from "#src/filters/decode-limit";
 import { CR, isWhitespace, LF } from "#src/helpers/chars";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import type { Scanner } from "#src/io/scanner";
 import type { PdfDict } from "#src/objects/pdf-dict";
 import type { PdfObject } from "#src/objects/pdf-object";
@@ -36,6 +38,9 @@ export interface IndirectObjectParserOptions {
 
   /** Callback for warnings emitted during lenient parsing. */
   onWarning?: WarningCallback;
+
+  /** Given to each stream that the parser reads. */
+  decodeState?: DecodeState;
 }
 
 /**
@@ -161,7 +166,8 @@ export class IndirectObjectParser {
 
     try {
       length = this.resolveLength(dict);
-    } catch {
+    } catch (error) {
+      rethrowIfFatal(error);
       length = -1;
     }
 
@@ -196,7 +202,10 @@ export class IndirectObjectParser {
     // Consume "endstream" keyword directly from scanner
     this.expectKeyword("endstream");
 
-    return new PdfStream(dict, data);
+    const stream = new PdfStream(dict, data);
+    stream.decodeState = this.options.decodeState;
+
+    return stream;
   }
 
   /**

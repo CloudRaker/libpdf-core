@@ -1,4 +1,6 @@
+import type { DecodeState } from "#src/filters/decode-limit";
 import { DIGIT_0, DIGIT_9, isDelimiter, isWhitespace } from "#src/helpers/chars";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import type { Scanner } from "#src/io/scanner";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfRef } from "#src/objects/pdf-ref";
@@ -112,7 +114,10 @@ export class BruteForceParser {
   private pos = 0;
   private warnings: string[] = [];
 
-  constructor(private scanner: Scanner) {
+  constructor(
+    private scanner: Scanner,
+    private decodeState?: DecodeState,
+  ) {
     this.data = scanner.bytes;
   }
 
@@ -335,7 +340,8 @@ export class BruteForceParser {
         if (type?.value === "Pages" && pagesRef === null) {
           pagesRef = PdfRef.of(entry.objNum, entry.genNum);
         }
-      } catch {
+      } catch (error) {
+        rethrowIfFatal(error);
         this.warnings.push(`Object ${entry.objNum} ${entry.genNum} appears corrupted or truncated`);
       }
     }
@@ -418,7 +424,9 @@ export class BruteForceParser {
    */
   private parseFullObjectAt(offset: number, objNum: number, genNum: number): PdfStream | null {
     try {
-      const parser = new IndirectObjectParser(this.scanner);
+      const parser = new IndirectObjectParser(this.scanner, undefined, {
+        decodeState: this.decodeState,
+      });
       const result = parser.parseObjectAt(offset);
 
       if (result.value instanceof PdfStream) {
@@ -427,6 +435,7 @@ export class BruteForceParser {
 
       return null;
     } catch (error) {
+      rethrowIfFatal(error);
       const message = error instanceof Error ? error.message : String(error);
       this.warnings.push(`Failed to parse object ${objNum} ${genNum} as stream: ${message}`);
       return null;
@@ -481,13 +490,15 @@ export class BruteForceParser {
               dict: obj instanceof PdfDict ? obj : null,
             });
           } catch (error) {
+            rethrowIfFatal(error);
             const message = error instanceof Error ? error.message : String(error);
             this.warnings.push(
               `Failed to extract object at index ${i} from stream ${entry.objNum}: ${message}`,
             );
           }
         }
-      } catch {
+      } catch (error) {
+        rethrowIfFatal(error);
         // Silently skip objects that can't be parsed as object streams
       }
     }

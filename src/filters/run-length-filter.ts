@@ -18,9 +18,10 @@ import type { Filter } from "./filter";
 export class RunLengthFilter implements Filter {
   readonly name = "RunLengthDecode";
 
-  decode(data: Uint8Array, _params?: PdfDict): Uint8Array {
+  decode(data: Uint8Array, _params?: PdfDict, maxOutput?: number): Uint8Array {
     const output = new ByteWriter(undefined, {
       initialSize: data.length * 4, // Estimate output size (RLE can expand up to 4x)
+      maxSize: maxOutput,
     });
     let i = 0;
 

@@ -1,3 +1,4 @@
+import type { DecodeState } from "#src/filters/decode-limit";
 import { CR, DIGIT_0, DIGIT_9, isWhitespace, LF, SPACE, TAB } from "#src/helpers/chars";
 import type { Scanner } from "#src/io/scanner";
 import type { PdfDict } from "#src/objects/pdf-dict";
@@ -37,7 +38,10 @@ const CHAR_n = 0x6e;
  * Handles incremental updates via /Prev chain.
  */
 export class XRefParser {
-  constructor(private scanner: Scanner) {}
+  constructor(
+    private scanner: Scanner,
+    private decodeState?: DecodeState,
+  ) {}
 
   /**
    * Find the startxref offset by scanning backwards from end of file.
@@ -194,7 +198,9 @@ export class XRefParser {
    */
   parseStream(): XRefData {
     // Parse the indirect object containing the xref stream
-    const parser = new IndirectObjectParser(this.scanner);
+    const parser = new IndirectObjectParser(this.scanner, undefined, {
+      decodeState: this.decodeState,
+    });
     const indirectObj = parser.parseObject();
 
     if (!(indirectObj.value instanceof PdfStream)) {

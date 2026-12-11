@@ -1,3 +1,4 @@
+import type { DecodeState } from "#src/filters/decode-limit";
 import type { FilterSpec } from "#src/filters/filter";
 import { FilterPipeline } from "#src/filters/filter-pipeline";
 import type { ByteWriter } from "#src/io/byte-writer";
@@ -42,6 +43,9 @@ export class PdfStream extends PdfDict {
   }
 
   private _data: Uint8Array;
+
+  /** @internal The decode limit and count of the document that parsed the stream. */
+  decodeState?: DecodeState;
 
   /**
    * Create a new PdfStream.
@@ -120,8 +124,17 @@ export class PdfStream extends PdfDict {
       return this._data;
     }
 
-    // Decode through filter pipeline
-    return FilterPipeline.decode(this._data, filterSpecs);
+    const decoded = FilterPipeline.decode(
+      this._data,
+      filterSpecs,
+      this.decodeState?.maxStreamBytes,
+    );
+
+    if (this.decodeState) {
+      this.decodeState.decodedBytes += decoded.length;
+    }
+
+    return decoded;
   }
 
   /**

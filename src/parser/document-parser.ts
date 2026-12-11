@@ -1,3 +1,5 @@
+import { createDecodeState, DecodeLimitError, type DecodeState } from "#src/filters/decode-limit";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import type { Scanner } from "#src/io/scanner";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
@@ -40,6 +42,14 @@ export interface ParseOptions {
    * If not provided, tries empty password for documents with owner-only encryption.
    */
   credentials?: CredentialInput;
+
+  /**
+   * The largest decoded size of one stream, in bytes. A decode that passes
+   * it stops as its output reaches the limit, and throws DecodeLimitError.
+   * The library does not recover from that error, so a lenient load fails
+   * with it. `reload()` keeps the limit. Default: no limit.
+   */
+  maxDecodedStreamBytes?: number;
 }
 
 /**
@@ -145,12 +155,16 @@ export class DocumentParser {
   private readonly options: ParseOptions;
   private readonly warnings: string[] = [];
 
-  constructor(scanner: Scanner, options: ParseOptions = {}) {
+  /** @internal The decode limit and count of the document. `PDF.reload()` gives the parser the state of the document. */
+  readonly decodeState: DecodeState;
+
+  constructor(scanner: Scanner, options: ParseOptions = {}, decodeState?: DecodeState) {
     this.scanner = scanner;
     this.options = {
       lenient: options.lenient ?? true,
       credentials: options.credentials,
     };
+    this.decodeState = decodeState ?? createDecodeState(options.maxDecodedStreamBytes);
   }
 
   /**
@@ -160,6 +174,7 @@ export class DocumentParser {
     try {
       return this.parseNormal();
     } catch (error) {
+      rethrowIfFatal(error);
       // Only attempt recovery for recoverable parsing errors
       if (this.options.lenient && error instanceof RecoverableParseError) {
         this.warnings.push(`Normal parsing failed: ${error.message}`);
@@ -180,7 +195,7 @@ export class DocumentParser {
     const version = this.parseHeader();
 
     // Phase 2: Find startxref
-    const xrefParser = new XRefParser(this.scanner);
+    const xrefParser = new XRefParser(this.scanner, this.decodeState);
 
     const startXRef = xrefParser.findStartXRef();
 
@@ -205,7 +220,7 @@ export class DocumentParser {
     }
 
     // Use brute-force parser to find objects
-    const bruteForce = new BruteForceParser(this.scanner);
+    const bruteForce = new BruteForceParser(this.scanner, this.decodeState);
 
     const result = bruteForce.recover();
 
@@ -383,6 +398,7 @@ export class DocumentParser {
           try {
             merge(xrefParser.parseAt(xrefStmOffset).entries);
           } catch (error) {
+            rethrowIfFatal(error);
             // Hybrid stream is optional from the legacy table's perspective;
             // if it's malformed, fall back to the table alone with a warning.
             const message = error instanceof Error ? error.message : String(error);
@@ -403,6 +419,7 @@ export class DocumentParser {
           queue.push(xrefData.prev);
         }
       } catch (error) {
+        rethrowIfFatal(error);
         const message = error instanceof Error ? error.message : String(error);
 
         if (this.options.lenient) {
@@ -437,6 +454,7 @@ export class DocumentParser {
 
     const recoveryOptions = {
       recoveryMode: lenient,
+      decodeState: this.decodeState,
       onWarning: (message: string, position: number) => {
         this.warnings.push(`Object parse warning at offset ${position}: ${message}`);
       },
@@ -466,7 +484,9 @@ export class DocumentParser {
           const entry = xref.get(encryptRef.objectNumber);
 
           if (entry?.type === "uncompressed") {
-            const parser = new IndirectObjectParser(this.scanner);
+            const parser = new IndirectObjectParser(this.scanner, undefined, {
+              decodeState: this.decodeState,
+            });
             const result = parser.parseObjectAt(entry.offset);
 
             if (result.value instanceof PdfDict) {
@@ -500,6 +520,7 @@ export class DocumentParser {
           }
         }
       } catch (error) {
+        rethrowIfFatal(error);
         if (error instanceof EncryptionDictError) {
           this.warnings.push(`Encryption error: ${error.message}`);
         } else {
@@ -536,7 +557,9 @@ export class DocumentParser {
         let lengthObj: PdfObject | null = null;
 
         if (entry.type === "uncompressed") {
-          const parser = new IndirectObjectParser(this.scanner);
+          const parser = new IndirectObjectParser(this.scanner, undefined, {
+            decodeState: this.decodeState,
+          });
           lengthObj = parser.parseObjectAt(entry.offset).value;
         } else {
           // Compressed: load from object stream
@@ -548,7 +571,9 @@ export class DocumentParser {
             let objStreamParser = objectStreamCache.get(entry.streamObjNum);
 
             if (!objStreamParser) {
-              const parser = new IndirectObjectParser(this.scanner);
+              const parser = new IndirectObjectParser(this.scanner, undefined, {
+                decodeState: this.decodeState,
+              });
               const streamResult = parser.parseObjectAt(streamEntry.offset);
 
               if (streamResult.value instanceof PdfStream) {
@@ -571,7 +596,8 @@ export class DocumentParser {
 
           return lengthObj.value;
         }
-      } catch {
+      } catch (error) {
+        rethrowIfFatal(error);
         this.scanner.moveTo(savedPosition);
       }
 
@@ -618,6 +644,7 @@ export class DocumentParser {
           // Create new stream with decrypted data
           // Copy dictionary entries (strings in dict will be decrypted when accessed)
           const newStream = new PdfStream(obj, decryptedData);
+          newStream.decodeState = obj.decodeState;
 
           // Decrypt strings in the dictionary entries
           for (const [key, value] of obj) {
@@ -643,6 +670,7 @@ export class DocumentParser {
 
         return obj;
       } catch (error) {
+        rethrowIfFatal(error);
         console.warn(`Failed to decrypt object ${objNum} ${genNum}:`, error);
 
         return obj;
@@ -722,6 +750,7 @@ export class DocumentParser {
           }
         }
       } catch (error) {
+        rethrowIfFatal(error);
         // Error boundary: a single malformed object must not crash reads
         // or saves. In lenient mode, record a warning and treat the object
         // as missing (like pdf.js and PDFBox).
