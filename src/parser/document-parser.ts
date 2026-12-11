@@ -1,4 +1,4 @@
-import { checkMaxDecodedBytes, DecodeLimitError } from "#src/filters/decode-limit";
+import { createDecodeState, DecodeLimitError, type DecodeState } from "#src/filters/decode-limit";
 import { rethrowIfFatal } from "#src/helpers/errors";
 import type { Scanner } from "#src/io/scanner";
 import { PdfArray } from "#src/objects/pdf-array";
@@ -155,16 +155,16 @@ export class DocumentParser {
   private readonly options: ParseOptions;
   private readonly warnings: string[] = [];
 
-  /** @internal The decode limit of the document, given to each stream that the parser reads. */
-  readonly maxDecodedBytes: number | undefined;
+  /** @internal The decode limit and count of the document. `PDF.reload()` gives the parser the state of the document. */
+  readonly decodeState: DecodeState;
 
-  constructor(scanner: Scanner, options: ParseOptions = {}) {
+  constructor(scanner: Scanner, options: ParseOptions = {}, decodeState?: DecodeState) {
     this.scanner = scanner;
     this.options = {
       lenient: options.lenient ?? true,
       credentials: options.credentials,
     };
-    this.maxDecodedBytes = checkMaxDecodedBytes(options.maxDecodedStreamBytes);
+    this.decodeState = decodeState ?? createDecodeState(options.maxDecodedStreamBytes);
   }
 
   /**
@@ -195,7 +195,7 @@ export class DocumentParser {
     const version = this.parseHeader();
 
     // Phase 2: Find startxref
-    const xrefParser = new XRefParser(this.scanner, this.maxDecodedBytes);
+    const xrefParser = new XRefParser(this.scanner, this.decodeState);
 
     const startXRef = xrefParser.findStartXRef();
 
@@ -220,7 +220,7 @@ export class DocumentParser {
     }
 
     // Use brute-force parser to find objects
-    const bruteForce = new BruteForceParser(this.scanner, this.maxDecodedBytes);
+    const bruteForce = new BruteForceParser(this.scanner, this.decodeState);
 
     const result = bruteForce.recover();
 
@@ -454,7 +454,7 @@ export class DocumentParser {
 
     const recoveryOptions = {
       recoveryMode: lenient,
-      maxDecodedBytes: this.maxDecodedBytes,
+      decodeState: this.decodeState,
       onWarning: (message: string, position: number) => {
         this.warnings.push(`Object parse warning at offset ${position}: ${message}`);
       },
@@ -485,7 +485,7 @@ export class DocumentParser {
 
           if (entry?.type === "uncompressed") {
             const parser = new IndirectObjectParser(this.scanner, undefined, {
-              maxDecodedBytes: this.maxDecodedBytes,
+              decodeState: this.decodeState,
             });
             const result = parser.parseObjectAt(entry.offset);
 
@@ -558,7 +558,7 @@ export class DocumentParser {
 
         if (entry.type === "uncompressed") {
           const parser = new IndirectObjectParser(this.scanner, undefined, {
-            maxDecodedBytes: this.maxDecodedBytes,
+            decodeState: this.decodeState,
           });
           lengthObj = parser.parseObjectAt(entry.offset).value;
         } else {
@@ -572,7 +572,7 @@ export class DocumentParser {
 
             if (!objStreamParser) {
               const parser = new IndirectObjectParser(this.scanner, undefined, {
-                maxDecodedBytes: this.maxDecodedBytes,
+                decodeState: this.decodeState,
               });
               const streamResult = parser.parseObjectAt(streamEntry.offset);
 
@@ -644,7 +644,7 @@ export class DocumentParser {
           // Create new stream with decrypted data
           // Copy dictionary entries (strings in dict will be decrypted when accessed)
           const newStream = new PdfStream(obj, decryptedData);
-          newStream.maxDecodedBytes = obj.maxDecodedBytes;
+          newStream.decodeState = obj.decodeState;
 
           // Decrypt strings in the dictionary entries
           for (const [key, value] of obj) {

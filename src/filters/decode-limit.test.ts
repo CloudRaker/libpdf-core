@@ -3,7 +3,7 @@ import { PdfNumber } from "#src/objects/pdf-number";
 import { zlibSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
-import { checkMaxDecodedBytes, DecodeLimitError } from "./decode-limit";
+import { createDecodeState, DecodeLimitError } from "./decode-limit";
 import type { FilterSpec } from "./filter";
 import { FilterPipeline } from "./filter-pipeline";
 
@@ -97,7 +97,7 @@ describe("FilterPipeline.decode with maxOutput", () => {
   });
 
   it("refuses a limit that is not a number of bytes", () => {
-    expect(() => checkMaxDecodedBytes(-1)).toThrow(RangeError);
-    expect(() => checkMaxDecodedBytes(Number.NaN)).toThrow(RangeError);
+    expect(() => createDecodeState(-1)).toThrow(RangeError);
+    expect(() => createDecodeState(Number.NaN)).toThrow(RangeError);
   });
 });
