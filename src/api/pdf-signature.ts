@@ -545,7 +545,6 @@ export class PDFSignature {
     }
   }
 
-  /** The widget of a field is the field itself, or one of its /Kids. */
   /** The page ref of a new widget. Throws before the PDF changes. */
   private resolveWidgetPage(appearance: SignatureAppearance | undefined, what: string): PdfRef {
     const index = appearance?.page ?? 0;
