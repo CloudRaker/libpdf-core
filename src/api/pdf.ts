@@ -2844,7 +2844,14 @@ export class PDF {
    * After signing, this PDF instance is automatically reloaded with the signed
    * bytes. You can continue using it or call save() to get the final bytes.
    *
-   * @param options - Signing options including signer, reason, location, etc.
+   * Pass `signer` to let the library build the CMS, or `cms` to build it
+   * yourself: a function that receives the covered bytes and returns the DER
+   * CMS. `signer` and `cms` exclude each other. With `cms`, the options that
+   * need the library's CMS throw: `digestAlgorithm`, `timestampAuthority`,
+   * `level`, `longTermValidation`, `revocationProvider`, `archivalTimestamp`.
+   * Put the timestamp in the CMS, and call `addValidationData()` afterwards.
+   *
+   * @param options - Signing options including signer or cms, reason, location, etc.
    * @returns The signed PDF bytes and any warnings
    * @throws {Error} If signing fails (invalid certificate, signature creation error)
    *
@@ -2864,6 +2871,9 @@ export class PDF {
    * await pdf.sign({ signer: signer1 });
    * await pdf.sign({ signer: signer2 });
    * const bytes = await pdf.save();
+   *
+   * // Build the CMS outside the library
+   * await pdf.sign({ cms: async signedBytes => buildCms(signedBytes) });
    * ```
    */
   async sign(options: SignOptions): Promise<SignResult> {
@@ -2882,6 +2892,9 @@ export class PDF {
    *
    * This instance is not reloaded. Use `prepared.bytes` and drop the instance.
    * `estimatedSize` must cover the final CMS: `embed()` throws when it does not.
+   * `subFilter` takes any string. `signedBytes()` and `embed()` return copies:
+   * to avoid the copy, read `byteRange` and use `prepared.bytes.subarray()`.
+   * For validation data, call `addValidationData()` after embedding.
    *
    * @example
    * ```typescript

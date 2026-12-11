@@ -913,10 +913,13 @@ Sign the document with a digital signature.
 | --------------------------- | ----------------- | -------- | ------------------------------------ |
 | `options`                   | `SignOptions`     | required |                                      |
 | `options.signer`            | `Signer`          | required | P12Signer or CryptoKeySigner         |
+| `options.cms`               | `(bytes) => CMS`  |          | Builds the CMS. Replaces `signer`    |
 | `[options.level]`           | `PAdESLevel`      | `"B-B"`  | PAdES conformance level              |
 | `[options.timestampServer]` | `string`          |          | RFC 3161 timestamp URL               |
 | `[options.fieldName]`       | `string`          | auto     | Signature field name                 |
 | `[options.sigFlags]`        | `"set" \| "keep"` | `"set"`  | `"keep"` leaves `/SigFlags` as it is |
+
+Pass `signer` or `cms`, not both. With `cms`, the options that need the library's CMS (`digestAlgorithm`, `timestampAuthority`, `level`, `longTermValidation`, `revocationProvider`, `archivalTimestamp`) throw. `subFilter` takes any string with `cms`.
 
 **Returns**: `Promise<SignResult>`
 

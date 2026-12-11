@@ -170,11 +170,18 @@ export interface RevocationProvider {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Options for signing a PDF document.
+ * Options for signing a PDF document: either with a `signer` that the library
+ * uses to build the CMS, or with a `cms` callback that builds it.
  */
-export interface SignOptions {
+export type SignOptions = SignerSignOptions | CmsSignOptions;
+
+/** Sign with a `Signer`. The library builds the CMS. */
+export interface SignerSignOptions {
   /** The signer providing certificate and signing capability */
   signer: Signer;
+
+  /** Not allowed with `signer`. Use one or the other. */
+  cms?: never;
 
   // ─── Metadata ────────────────────────────────────────────────────────────
   //
@@ -281,20 +288,42 @@ export interface SignOptions {
 }
 
 /**
- * Options for `pdf.prepareSignature()`: the `SignOptions` that shape the field
- * and the signature dictionary. The caller builds the CMS.
+ * Options for `pdf.prepareSignature()`: the `SignerSignOptions` that shape the
+ * field and the signature dictionary. The caller builds the CMS.
+ *
+ * `subFilter` takes any string, for a vendor value. The known values stay
+ * available for autocompletion.
  */
 export type PrepareSignatureOptions = Pick<
-  SignOptions,
-  | "reason"
-  | "location"
-  | "contactInfo"
-  | "signingTime"
-  | "fieldName"
-  | "subFilter"
-  | "estimatedSize"
-  | "sigFlags"
->;
+  SignerSignOptions,
+  "reason" | "location" | "contactInfo" | "signingTime" | "fieldName" | "estimatedSize" | "sigFlags"
+> & {
+  subFilter?: SubFilter | (string & {});
+};
+
+/** Receives the covered bytes and returns the DER CMS. */
+export type CmsCallback = (signedBytes: Uint8Array) => Uint8Array | Promise<Uint8Array>;
+
+/**
+ * Sign with a callback that builds the CMS, for a key or an algorithm that
+ * `Signer` does not cover (HSM, remote service, post-quantum).
+ *
+ * The options that need the library's own CMS are not allowed here: build them
+ * into the returned CMS. They are `digestAlgorithm`, `timestampAuthority`,
+ * `level`, `longTermValidation`, `revocationProvider` and `archivalTimestamp`.
+ * Add validation data afterwards with `pdf.addValidationData()`.
+ */
+export type CmsSignOptions = PrepareSignatureOptions & {
+  /** Called once with the covered bytes. The CMS must fit in `estimatedSize`. */
+  cms: CmsCallback;
+  signer?: never;
+  digestAlgorithm?: never;
+  timestampAuthority?: never;
+  level?: never;
+  longTermValidation?: never;
+  revocationProvider?: never;
+  archivalTimestamp?: never;
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Timestamp Options
