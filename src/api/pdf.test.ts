@@ -1693,6 +1693,24 @@ describe("PDF", () => {
           expect(saved.getProducer()).toBe("Solid Converter PDF");
         },
       );
+
+      it.each([false, true])(
+        "keeps a custom entry from setInfoEntry (incremental: %s)",
+        async incremental => {
+          const pdf = await load();
+
+          pdf.setInfoEntry("InvoiceNumber", "1");
+
+          expect(pdf.hasChanges()).toBe(true);
+
+          const saved = await PDF.load(await pdf.save({ incremental }));
+
+          expect(saved.getInfoEntry("InvoiceNumber")).toBe("1");
+          expect(saved.getProducer()).toBe("Solid Converter PDF");
+          // No default entries of a new dictionary (Title "Untitled") replace the old ones.
+          expect(saved.getTitle()).toBe("");
+        },
+      );
     });
 
     describe("setTitle with showInWindowTitleBar", () => {

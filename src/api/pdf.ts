@@ -1017,27 +1017,29 @@ export class PDF {
    * Creates a new Info dictionary if one doesn't exist.
    */
   private getInfoDict(): PdfDict {
+    return this.editableInfoDict(
+      () =>
+        new PdfDict([
+          ["Title", PdfString.fromString("Untitled")],
+          ["Author", PdfString.fromString("Unknown")],
+          ["Creator", PdfString.fromString(LIBRARY_NAME)],
+          ["Producer", PdfString.fromString(LIBRARY_NAME)],
+          ["CreationDate", PdfString.fromString(formatPdfDate(new Date()))],
+          ["ModDate", PdfString.fromString(formatPdfDate(new Date()))],
+        ]),
+    );
+  }
+
+  /** The Info dictionary to edit: `fresh()` when there is none, and an indirect object in every case. */
+  private editableInfoDict(fresh: () => PdfDict): PdfDict {
     const existing = this.findInfoDict();
 
-    if (existing) {
-      // An inline dictionary must become an object, or the edit is not seen as a change
-      if (!this.ctx.info.trailer.getRef("Info")) {
-        return this.createInfoDict(existing);
-      }
-
-      return existing;
+    if (!existing) {
+      return this.createInfoDict(fresh());
     }
 
-    return this.createInfoDict(
-      new PdfDict([
-        ["Title", PdfString.fromString("Untitled")],
-        ["Author", PdfString.fromString("Unknown")],
-        ["Creator", PdfString.fromString(LIBRARY_NAME)],
-        ["Producer", PdfString.fromString(LIBRARY_NAME)],
-        ["CreationDate", PdfString.fromString(formatPdfDate(new Date()))],
-        ["ModDate", PdfString.fromString(formatPdfDate(new Date()))],
-      ]),
-    );
+    // An inline dictionary must become an object, or the edit is not seen as a change
+    return this.ctx.info.trailer.getRef("Info") ? existing : this.createInfoDict(existing);
   }
 
   /** The existing Info dictionary, without creating one. */
@@ -1097,9 +1099,7 @@ export class PDF {
    * ```
    */
   setInfoEntry(key: string, value: string): void {
-    const info = this.findInfoDict() ?? this.createInfoDict(new PdfDict());
-
-    info.set(key, PdfString.fromString(value));
+    this.editableInfoDict(() => new PdfDict()).set(key, PdfString.fromString(value));
   }
 
   /**
