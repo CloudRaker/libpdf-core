@@ -10,3 +10,55 @@
 [submodule "checkouts/dss"]
 	path = checkouts/dss
 	url = https://github.com/esig/dss.git
+[submodule "checkouts/qpdf"]
+	path = checkouts/qpdf
+	url = https://github.com/qpdf/qpdf.git
+	shallow = true
+[submodule "checkouts/mupdf"]
+	path = checkouts/mupdf
+	url = https://github.com/ArtifexSoftware/mupdf.git
+	shallow = true
+[submodule "checkouts/pdfium"]
+	path = checkouts/pdfium
+	url = https://pdfium.googlesource.com/pdfium
+	shallow = true
+[submodule "checkouts/poppler"]
+	path = checkouts/poppler
+	url = https://gitlab.freedesktop.org/poppler/poppler.git
+	shallow = true
+[submodule "checkouts/pypdf"]
+	path = checkouts/pypdf
+	url = https://github.com/py-pdf/pypdf.git
+	shallow = true
+[submodule "checkouts/pdfminer.six"]
+	path = checkouts/pdfminer.six
+	url = https://github.com/pdfminer/pdfminer.six.git
+	shallow = true
+[submodule "checkouts/pyhanko"]
+	path = checkouts/pyhanko
+	url = https://github.com/MatthiasValvekens/pyHanko.git
+	shallow = true
+[submodule "checkouts/hexapdf"]
+	path = checkouts/hexapdf
+	url = https://github.com/gettalong/hexapdf.git
+	shallow = true
+[submodule "checkouts/pdfcpu"]
+	path = checkouts/pdfcpu
+	url = https://github.com/pdfcpu/pdfcpu.git
+	shallow = true
+[submodule "checkouts/pdfpig"]
+	path = checkouts/pdfpig
+	url = https://github.com/UglyToad/PdfPig.git
+	shallow = true
+[submodule "checkouts/openpdf"]
+	path = checkouts/openpdf
+	url = https://github.com/LibrePDF/OpenPDF.git
+	shallow = true
+[submodule "checkouts/pdfsharp"]
+	path = checkouts/pdfsharp
+	url = https://github.com/empira/PDFsharp.git
+	shallow = true
+[submodule "checkouts/lopdf"]
+	path = checkouts/lopdf
+	url = https://github.com/J-F-Liu/lopdf.git
+	shallow = true

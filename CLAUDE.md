@@ -46,6 +46,7 @@ checkouts/            # Reference library submodules (read-only)
   pdfjs/              # Mozilla pdf.js - parsing reference
   pdf-lib/            # pdf-lib - generation API reference
   pdfbox/             # Apache PDFBox - architecture reference
+  ...                 # more references, see checkouts/README.md
 .agents/              # AI agent working documents (see below)
 .docs/                # Local documentation (not committed, see below)
 ```
@@ -166,7 +167,9 @@ Cross-reference these, but avoid their baggage:
 | **pdf-lib** (`checkouts/pdf-lib/src/`)                                  | TypeScript API patterns, generation                | Limited parsing, no incremental save                     |
 | **PDFBox** (`checkouts/pdfbox/pdfbox/src/main/java/org/apache/pdfbox/`) | Feature coverage, edge cases, brute-force recovery | Java-isms, excessive inheritance, mutable state patterns |
 
-Initialize submodules: `git submodule update --init --recursive`
+More references sit in `checkouts/` for quirk handling: qpdf, MuPDF, PDFium, Poppler, pypdf, pdfminer.six, pyHanko, HexaPDF, pdfcpu, PdfPig, OpenPDF, PDFsharp, lopdf, and EU DSS for signatures. See [checkouts/README.md](./checkouts/README.md) for what each one is good for. Read them for behaviour; never copy or translate their code (MuPDF, HexaPDF and Poppler are AGPL or GPL).
+
+Initialize submodules: `git submodule update --init --depth 1` (no `--recursive`), or name the ones you need.
 
 ## Development Workflow
 
