@@ -80,6 +80,7 @@ interface ResolvedSignOptions {
   location?: string | PdfString;
   contactInfo?: string | PdfString;
   fieldName?: string;
+  sigFlags: "set" | "keep";
   timestampAuthority?: SignOptions["timestampAuthority"];
   longTermValidation: boolean;
   revocationProvider?: RevocationProvider;
@@ -193,6 +194,7 @@ export class PDFSignature {
       valueRef: signatureRef,
       namePrefix: "Signature_",
       reuseFirstEmpty: true,
+      keepSigFlags: resolved.sigFlags === "keep",
     });
 
     // Save incrementally to get bytes with placeholders
@@ -323,8 +325,9 @@ export class PDFSignature {
     valueRef: PdfRef;
     namePrefix: string;
     reuseFirstEmpty: boolean;
+    keepSigFlags?: boolean;
   }): void {
-    const { fieldName, pageRef, valueRef, namePrefix, reuseFirstEmpty } = options;
+    const { fieldName, pageRef, valueRef, namePrefix, reuseFirstEmpty, keepSigFlags } = options;
 
     const form = this.pdf.getOrCreateForm();
 
@@ -367,10 +370,21 @@ export class PDFSignature {
     const isExistingField = fieldDict !== undefined;
 
     if (!fieldDict) {
+      const acroFormDict = form.acroForm().getDict();
+      const oldSigFlags = acroFormDict.get("SigFlags");
+
       // PDFForm handles registry registration, /Fields, and /SigFlags 3.
       fieldDict = form
         .createSignatureField(fieldName ?? generateUniqueName(existingNames, namePrefix))
         .getDict();
+
+      if (keepSigFlags) {
+        if (oldSigFlags) {
+          acroFormDict.set("SigFlags", oldSigFlags);
+        } else {
+          acroFormDict.delete("SigFlags");
+        }
+      }
     }
 
     // Set signature value
@@ -1024,6 +1038,7 @@ export class PDFSignature {
       location: options.location,
       contactInfo: options.contactInfo,
       fieldName: options.fieldName,
+      sigFlags: options.sigFlags ?? "set",
       timestampAuthority: options.timestampAuthority,
       longTermValidation: options.longTermValidation ?? false,
       revocationProvider: options.revocationProvider,
