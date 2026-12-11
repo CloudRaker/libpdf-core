@@ -30,6 +30,7 @@ import {
   type TilingPatternOptions,
 } from "#src/drawing/resources/index";
 import { serializeOperators } from "#src/drawing/serialize";
+import { createDecodeState, type DecodeState } from "#src/filters/decode-limit";
 import type { EmbeddedFont, EmbedFontOptions } from "#src/fonts/embedded-font";
 import { LIBRARY_NAME } from "#src/helpers/constants";
 import { formatPdfDate, parsePdfDate } from "#src/helpers/format";
@@ -302,7 +303,7 @@ export class PDF {
   private readonly storedBytesOnly: boolean;
 
   /** The decode limit and count of the document, kept by `reload()`. */
-  private readonly maxDecodedBytes: number | undefined;
+  private readonly decodeState: DecodeState;
 
   private originalBytes: Uint8Array;
   private originalXRefOffset: number;
@@ -318,6 +319,15 @@ export class PDF {
 
   /** Whether this document was recovered via brute-force parsing */
   private _recoveredViaBruteForce: boolean;
+
+  /**
+   * The bytes that the streams of this document decoded, summed over each
+   * decode (a stream decoded twice counts twice). It enforces nothing: a
+   * caller with a total budget checks it between operations.
+   */
+  get decodedBytes(): number {
+    return this.decodeState.decodedBytes;
+  }
 
   /** Whether this document was recovered via brute-force parsing */
   get recoveredViaBruteForce(): boolean {
@@ -376,14 +386,14 @@ export class PDF {
       isLinearized: boolean;
       usesXRefStreams: boolean;
       hexKeywordStrings?: boolean;
-      maxDecodedBytes?: number;
+      decodeState?: DecodeState;
       storedBytesOnly?: boolean;
     },
   ) {
     this.ctx = ctx;
     this.storedBytesOnly = options.storedBytesOnly ?? false;
     this.hexKeywordStrings = options.hexKeywordStrings ?? false;
-    this.maxDecodedBytes = options.maxDecodedBytes;
+    this.decodeState = options.decodeState ?? createDecodeState();
     this.originalBytes = originalBytes;
     this.originalXRefOffset = originalXRefOffset;
     this._isNewlyCreated = options.isNewlyCreated;
@@ -486,7 +496,7 @@ export class PDF {
       isLinearized,
       usesXRefStreams,
       hexKeywordStrings: options?.hexKeywordStrings,
-      maxDecodedBytes: parser.maxDecodedBytes,
+      decodeState: parser.decodeState,
       storedBytesOnly: options?.decrypt === false && parsed.isEncrypted,
     });
   }
@@ -503,7 +513,7 @@ export class PDF {
   // oxlint-disable-next-line typescript/require-await
   async reload(bytes: Uint8Array): Promise<void> {
     const scanner = new Scanner(bytes);
-    const parser = new DocumentParser(scanner, { maxDecodedStreamBytes: this.maxDecodedBytes });
+    const parser = new DocumentParser(scanner, {}, this.decodeState);
 
     const parsed = parser.parse();
 
@@ -1025,22 +1035,29 @@ export class PDF {
    * Creates a new Info dictionary if one doesn't exist.
    */
   private getInfoDict(): PdfDict {
+    return this.editableInfoDict(
+      () =>
+        new PdfDict([
+          ["Title", PdfString.fromString("Untitled")],
+          ["Author", PdfString.fromString("Unknown")],
+          ["Creator", PdfString.fromString(LIBRARY_NAME)],
+          ["Producer", PdfString.fromString(LIBRARY_NAME)],
+          ["CreationDate", PdfString.fromString(formatPdfDate(new Date()))],
+          ["ModDate", PdfString.fromString(formatPdfDate(new Date()))],
+        ]),
+    );
+  }
+
+  /** The Info dictionary to edit: `fresh()` when there is none, and an indirect object in every case. */
+  private editableInfoDict(fresh: () => PdfDict): PdfDict {
     const existing = this.findInfoDict();
 
-    if (existing) {
-      return existing;
+    if (!existing) {
+      return this.createInfoDict(fresh());
     }
 
-    return this.createInfoDict(
-      new PdfDict([
-        ["Title", PdfString.fromString("Untitled")],
-        ["Author", PdfString.fromString("Unknown")],
-        ["Creator", PdfString.fromString(LIBRARY_NAME)],
-        ["Producer", PdfString.fromString(LIBRARY_NAME)],
-        ["CreationDate", PdfString.fromString(formatPdfDate(new Date()))],
-        ["ModDate", PdfString.fromString(formatPdfDate(new Date()))],
-      ]),
-    );
+    // An inline dictionary must become an object, or the edit is not seen as a change
+    return this.ctx.info.trailer.getRef("Info") ? existing : this.createInfoDict(existing);
   }
 
   /** The existing Info dictionary, without creating one. */
@@ -1049,21 +1066,14 @@ export class PDF {
       return this._infoDict;
     }
 
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    // Some writers put the dictionary in the trailer itself, not behind a reference
+    const existing = this.ctx.info.trailer.getDict("Info", ref => this.ctx.registry.resolve(ref));
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const existing = this.ctx.registry.getObject(infoRef);
-
-    if (existing instanceof PdfDict) {
+    if (existing) {
       this._infoDict = existing;
-
-      return existing;
     }
 
-    return undefined;
+    return existing;
   }
 
   private createInfoDict(infoDict: PdfDict): PdfDict {
@@ -1107,9 +1117,7 @@ export class PDF {
    * ```
    */
   setInfoEntry(key: string, value: string): void {
-    const info = this.findInfoDict() ?? this.createInfoDict(new PdfDict());
-
-    info.set(key, PdfString.fromString(value));
+    this.editableInfoDict(() => new PdfDict()).set(key, PdfString.fromString(value));
   }
 
   /**
@@ -1126,15 +1134,9 @@ export class PDF {
    * ```
    */
   getTitle(): string | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1169,15 +1171,9 @@ export class PDF {
    * @returns The author, or undefined if not set
    */
   getAuthor(): string | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1204,15 +1200,9 @@ export class PDF {
    * @returns The subject, or undefined if not set
    */
   getSubject(): string | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1239,15 +1229,9 @@ export class PDF {
    * @returns Array of keywords, or undefined if not set
    */
   getKeywords(): string[] | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1284,15 +1268,9 @@ export class PDF {
    * @returns The creator application, or undefined if not set
    */
   getCreator(): string | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1319,15 +1297,9 @@ export class PDF {
    * @returns The producer application, or undefined if not set
    */
   getProducer(): string | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1354,15 +1326,9 @@ export class PDF {
    * @returns The creation date, or undefined if not set or invalid
    */
   getCreationDate(): Date | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1395,15 +1361,9 @@ export class PDF {
    * @returns The modification date, or undefined if not set or invalid
    */
   getModificationDate(): Date | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1436,15 +1396,9 @@ export class PDF {
    * @returns The trapped status, or undefined if not set
    */
   getTrapped(): TrappedStatus | undefined {
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    const info = this.findInfoDict();
 
-    if (!infoRef) {
-      return undefined;
-    }
-
-    const info = this.ctx.registry.getObject(infoRef);
-
-    if (!(info instanceof PdfDict)) {
+    if (!info) {
       return undefined;
     }
 
@@ -1614,6 +1568,30 @@ export class PDF {
    */
   getObject(ref: PdfRef): PdfObject | null {
     return this.ctx.resolve(ref);
+  }
+
+  /**
+   * Get the reference of a registered object, or null if it is not registered.
+   */
+  getRef(obj: PdfObject): PdfRef | null {
+    return this.ctx.registry.getRef(obj);
+  }
+
+  /**
+   * Iterate over the objects that the document has loaded or created.
+   *
+   * Objects load lazily. An object that nothing has read yet may not appear.
+   */
+  *objects(): IterableIterator<[PdfRef, PdfObject]> {
+    yield* this.ctx.registry.entries();
+  }
+
+  /**
+   * The object number that the next new object gets. It is one above the
+   * highest object number that the document uses.
+   */
+  get nextObjectNumber(): number {
+    return this.ctx.registry.nextObjectNumber;
   }
 
   /**
@@ -3358,7 +3336,16 @@ export class PDF {
     }
 
     // Get optional info reference
-    const infoRef = this.ctx.info.trailer.getRef("Info");
+    let infoRef = this.ctx.info.trailer.getRef("Info");
+
+    // The writer takes Info by reference: a dictionary held in the trailer
+    // itself becomes an object here, or the save would drop it
+    const inlineInfo = infoRef ? undefined : this.ctx.info.trailer.getDict("Info");
+
+    if (inlineInfo) {
+      infoRef = this.ctx.registry.register(inlineInfo);
+      this.ctx.info.trailer.set("Info", infoRef);
+    }
 
     // Handle encryption based on pending security state
     let encryptRef: PdfRef | undefined;

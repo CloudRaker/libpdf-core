@@ -1,3 +1,4 @@
+import type { DecodeState } from "#src/filters/decode-limit";
 import { DIGIT_0, DIGIT_9, isDelimiter, isWhitespace } from "#src/helpers/chars";
 import { rethrowIfFatal } from "#src/helpers/errors";
 import type { Scanner } from "#src/io/scanner";
@@ -115,7 +116,7 @@ export class BruteForceParser {
 
   constructor(
     private scanner: Scanner,
-    private maxDecodedBytes?: number,
+    private decodeState?: DecodeState,
   ) {
     this.data = scanner.bytes;
   }
@@ -424,7 +425,7 @@ export class BruteForceParser {
   private parseFullObjectAt(offset: number, objNum: number, genNum: number): PdfStream | null {
     try {
       const parser = new IndirectObjectParser(this.scanner, undefined, {
-        maxDecodedBytes: this.maxDecodedBytes,
+        decodeState: this.decodeState,
       });
       const result = parser.parseObjectAt(offset);
 

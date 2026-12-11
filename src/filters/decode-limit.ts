@@ -15,11 +15,17 @@ export class DecodeLimitError extends Error {
   }
 }
 
-/** @internal Checks `LoadOptions.maxDecodedStreamBytes`: undefined means no limit. */
-export function checkMaxDecodedBytes(value: number | undefined): number | undefined {
-  if (value !== undefined && !(value >= 0)) {
-    throw new RangeError(`maxDecodedStreamBytes must be a number of bytes, got ${value}`);
+/** @internal The decode limit and the decoded byte count of one document. Each stream of the document holds the same object. */
+export interface DecodeState {
+  readonly maxStreamBytes: number;
+  decodedBytes: number;
+}
+
+/** @internal A new DecodeState. */
+export function createDecodeState(maxStreamBytes: number = Infinity): DecodeState {
+  if (!(maxStreamBytes >= 0)) {
+    throw new RangeError(`maxDecodedStreamBytes must be a number of bytes, got ${maxStreamBytes}`);
   }
 
-  return value;
+  return { maxStreamBytes, decodedBytes: 0 };
 }

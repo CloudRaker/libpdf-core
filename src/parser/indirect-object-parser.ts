@@ -1,3 +1,4 @@
+import type { DecodeState } from "#src/filters/decode-limit";
 import { CR, isWhitespace, LF } from "#src/helpers/chars";
 import { rethrowIfFatal } from "#src/helpers/errors";
 import type { Scanner } from "#src/io/scanner";
@@ -39,7 +40,7 @@ export interface IndirectObjectParserOptions {
   onWarning?: WarningCallback;
 
   /** Given to each stream that the parser reads. */
-  maxDecodedBytes?: number;
+  decodeState?: DecodeState;
 }
 
 /**
@@ -202,7 +203,7 @@ export class IndirectObjectParser {
     this.expectKeyword("endstream");
 
     const stream = new PdfStream(dict, data);
-    stream.maxDecodedBytes = this.options.maxDecodedBytes;
+    stream.decodeState = this.options.decodeState;
 
     return stream;
   }
