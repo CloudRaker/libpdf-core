@@ -21,7 +21,7 @@
 import type { RefResolver } from "#src/helpers/types.ts";
 import { unicodeToGlyphName } from "#src/helpers/unicode";
 import { PdfDict } from "#src/objects/pdf-dict";
-import { nameToText, PdfName } from "#src/objects/pdf-name.ts";
+import { PdfName } from "#src/objects/pdf-name.ts";
 import { PdfNumber } from "#src/objects/pdf-number.ts";
 
 import { parseEmbeddedProgram } from "./embedded-parser";
@@ -271,9 +271,9 @@ export function parseSimpleFont(
   } = {},
 ): SimpleFont {
   const subtypeName = dict.getName("Subtype", options.resolver);
-  const subtype = isSimpleFontSubtype(subtypeName?.value) ? subtypeName.value : "TrueType";
+  const subtype = isSimpleFontSubtype(subtypeName?.text) ? subtypeName.text : "TrueType";
 
-  const baseFontName = nameToText(dict.getName("BaseFont", options.resolver)?.value ?? "Unknown");
+  const baseFontName = dict.getName("BaseFont", options.resolver)?.text ?? "Unknown";
   const firstChar = dict.getNumber("FirstChar", options.resolver)?.value ?? 0;
   const lastChar = dict.getNumber("LastChar", options.resolver)?.value ?? 255;
   // Parse widths array (can be inline or a ref)
@@ -332,7 +332,7 @@ function parseEncoding(dict: PdfDict, resolver?: RefResolver): FontEncoding {
 
   if (!encodingValue) {
     // Default encoding based on font type
-    const baseFontName = nameToText(dict.getName("BaseFont", resolver)?.value ?? "");
+    const baseFontName = dict.getName("BaseFont", resolver)?.text ?? "";
 
     if (baseFontName === "Symbol") {
       return SymbolEncoding.instance;
@@ -347,7 +347,7 @@ function parseEncoding(dict: PdfDict, resolver?: RefResolver): FontEncoding {
 
   // Name encoding (e.g., /WinAnsiEncoding)
   if (encodingValue instanceof PdfName) {
-    return getEncodingByName(encodingValue.value);
+    return getEncodingByName(encodingValue.text);
   }
 
   // Dictionary encoding with /BaseEncoding and /Differences
@@ -365,7 +365,7 @@ function parseEncodingDict(dict: PdfDict, resolver?: RefResolver): FontEncoding 
   // Get base encoding
   const baseEncodingName = dict.getName("BaseEncoding", resolver);
   const baseEncoding = baseEncodingName
-    ? getEncodingByName(baseEncodingName.value)
+    ? getEncodingByName(baseEncodingName.text)
     : WinAnsiEncoding.instance;
 
   // Parse differences array
@@ -383,7 +383,7 @@ function parseEncodingDict(dict: PdfDict, resolver?: RefResolver): FontEncoding 
 
     if (item) {
       if (item instanceof PdfNumber || item instanceof PdfName) {
-        items.push(item.value);
+        items.push(item instanceof PdfName ? item.text : item.value);
       }
     }
   }

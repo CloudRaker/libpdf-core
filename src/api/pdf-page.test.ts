@@ -62,7 +62,7 @@ function fontBaseNames(pdf: PDF, resources: PdfDict | undefined): string[] {
     const font = value.type === "ref" ? resolve(value) : value;
 
     if (font instanceof PdfDict) {
-      names.push(font.getName("BaseFont", resolve)?.value ?? "");
+      names.push(font.getName("BaseFont", resolve)?.text ?? "");
     }
   }
 

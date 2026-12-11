@@ -6,6 +6,7 @@
  */
 
 import { Scanner } from "#src/io/scanner";
+import type { PdfName } from "#src/objects/pdf-name";
 import type { Token } from "#src/parser/token";
 import { TokenReader } from "#src/parser/token-reader";
 
@@ -122,7 +123,7 @@ export class ContentTokenizer {
         return { type: "number", value: token.value };
 
       case "name":
-        return { type: "name", value: token.value };
+        return { type: "name", name: token.name };
 
       case "string":
         return {
@@ -210,7 +211,7 @@ export class ContentTokenizer {
   }
 
   private readDict(): DictToken {
-    const entries = new Map<string, ContentToken>();
+    const entries = new Map<PdfName, ContentToken>();
 
     while (true) {
       const keyToken = this.reader.peekToken();
@@ -253,7 +254,7 @@ export class ContentTokenizer {
         break;
       }
 
-      entries.set(key.value, value);
+      entries.set(key.name, value);
     }
 
     return { type: "dict", entries };

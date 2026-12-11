@@ -277,7 +277,7 @@ describe("writeXRefStream", () => {
       streamObjectNumber: 2,
     });
 
-    expect(stream.getName("Type")?.value).toBe("XRef");
+    expect(stream.getName("Type")?.text).toBe("XRef");
   });
 
   it("includes /W array with field widths", () => {

@@ -21,7 +21,7 @@ async function main() {
 
   // PdfName - used for keys and type identifiers
   const name = PdfName.of("MyCustomName");
-  console.log(`PdfName: ${name.value}`);
+  console.log(`PdfName: ${name.text}`);
 
   // PdfNumber - integers and floats
   const integer = PdfNumber.of(42);
@@ -56,12 +56,12 @@ async function main() {
     for (const key of catalog.keys()) {
       const value = catalog.get(key);
       const valueType = value?.constructor.name;
-      console.log(`  /${key.value}: ${valueType}`);
+      console.log(`  /${key.text}: ${valueType}`);
     }
 
     // Get specific values
     const type = catalog.getName("Type");
-    console.log(`\nCatalog Type: ${type?.value}`);
+    console.log(`\nCatalog Type: ${type?.text}`);
 
     const pagesRef = catalog.getRef("Pages");
     console.log(`Pages reference: ${pagesRef?.objectNumber} ${pagesRef?.generation} R`);
@@ -89,11 +89,11 @@ async function main() {
       for (const key of info.keys()) {
         const value = info.get(key);
         if (value instanceof PdfString) {
-          console.log(`  /${key.value}: "${value.asString()}"`);
+          console.log(`  /${key.text}: "${value.asString()}"`);
         } else if (value instanceof PdfName) {
-          console.log(`  /${key.value}: /${value.value}`);
+          console.log(`  /${key.text}: /${value.text}`);
         } else {
-          console.log(`  /${key.value}: ${value?.constructor.name}`);
+          console.log(`  /${key.text}: ${value?.constructor.name}`);
         }
       }
     }
@@ -118,8 +118,8 @@ async function main() {
   // Verify we can retrieve it
   const retrieved = pdf.getObject(customRef);
   if (retrieved instanceof PdfDict) {
-    console.log(`Retrieved Type: ${retrieved.getName("Type")?.value}`);
-    console.log(`Retrieved Subtype: ${retrieved.getName("Subtype")?.value}`);
+    console.log(`Retrieved Type: ${retrieved.getName("Type")?.text}`);
+    console.log(`Retrieved Subtype: ${retrieved.getName("Subtype")?.text}`);
   }
 
   console.log("\n=== Working with Page Objects ===\n");
@@ -138,7 +138,7 @@ async function main() {
     const pageDict = page.dict;
     console.log("Page dictionary entries:");
     for (const key of pageDict.keys()) {
-      console.log(`  /${key.value}`);
+      console.log(`  /${key.text}`);
     }
 
     // Read MediaBox

@@ -100,8 +100,8 @@ export interface EncryptionDict {
  * Parse a crypt filter dictionary.
  */
 function parseCryptFilter(dict: PdfDict): CryptFilter {
-  const cfm = dict.getName("CFM")?.value ?? "None";
-  const authEvent = dict.getName("AuthEvent")?.value;
+  const cfm = dict.getName("CFM")?.text ?? "None";
+  const authEvent = dict.getName("AuthEvent")?.text;
   const length = dict.getNumber("Length")?.value;
 
   // Validate CFM
@@ -205,7 +205,7 @@ function parseRevision(dict: PdfDict): EncryptionRevision {
  */
 export function parseEncryptionDict(dict: PdfDict): EncryptionDict {
   // Check filter - must be "Standard" (we don't support other handlers)
-  const filter = dict.getName("Filter")?.value;
+  const filter = dict.getName("Filter")?.text;
 
   if (filter !== "Standard") {
     throw new EncryptionDictError(
@@ -341,14 +341,14 @@ export function parseEncryptionDict(dict: PdfDict): EncryptionDict {
 
       for (const [name, filterDict] of cfDict) {
         if (filterDict instanceof PdfDict) {
-          cryptFilters.set(name.value, parseCryptFilter(filterDict));
+          cryptFilters.set(name.text, parseCryptFilter(filterDict));
         }
       }
     }
 
-    streamFilter = dict.getName("StmF")?.value ?? "Identity";
-    stringFilter = dict.getName("StrF")?.value ?? "Identity";
-    embeddedFileFilter = dict.getName("EFF")?.value ?? streamFilter;
+    streamFilter = dict.getName("StmF")?.text ?? "Identity";
+    stringFilter = dict.getName("StrF")?.text ?? "Identity";
+    embeddedFileFilter = dict.getName("EFF")?.text ?? streamFilter;
   }
 
   // Determine the algorithm
@@ -419,7 +419,7 @@ function parseEncryptMetadata(dict: PdfDict): boolean {
 
   const name = dict.getName("EncryptMetadata");
 
-  if (name?.value === "false") {
+  if (name?.text === "false") {
     return false;
   }
 

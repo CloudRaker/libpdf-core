@@ -143,7 +143,7 @@ export class AnnotationFlattener {
 
       // Get annotation subtype
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      const subtypeName = annotDict.getName("Subtype")?.value;
+      const subtypeName = annotDict.getName("Subtype")?.text;
 
       const subtype = isAnnotationSubtype(subtypeName) ? subtypeName : null;
 

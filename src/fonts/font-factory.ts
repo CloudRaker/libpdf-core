@@ -39,7 +39,7 @@ export interface FontParseOptions {
  * @returns A SimpleFont or CompositeFont instance
  */
 export function parseFont(dict: PdfDict, options: FontParseOptions = {}): PdfFont {
-  const subtype = dict.getName("Subtype", options.resolver)?.value;
+  const subtype = dict.getName("Subtype", options.resolver)?.text;
 
   switch (subtype) {
     case "Type0":

@@ -26,7 +26,7 @@ export interface FormXObject {
 }
 
 export class TextResources {
-  private readonly forms = new Map<string, FormXObject | null>();
+  private readonly forms = new Map<PdfName, FormXObject | null>();
 
   constructor(
     private readonly dict: PdfDict | null,
@@ -34,7 +34,7 @@ export class TextResources {
     private readonly fontCache: Map<PdfDict, PdfFont> = new Map(),
   ) {}
 
-  getFont(name: string): PdfFont | null {
+  getFont(name: PdfName): PdfFont | null {
     const entry = this.lookup("Font", name);
 
     if (!(entry instanceof PdfDict)) {
@@ -55,7 +55,7 @@ export class TextResources {
   }
 
   /** Null for image XObjects and unknown names. */
-  getForm(name: string): FormXObject | null {
+  getForm(name: PdfName): FormXObject | null {
     let form = this.forms.get(name);
 
     if (form === undefined) {
@@ -66,14 +66,14 @@ export class TextResources {
     return form;
   }
 
-  private loadForm(name: string): FormXObject | null {
+  private loadForm(name: PdfName): FormXObject | null {
     const stream = this.lookup("XObject", name);
 
     if (!(stream instanceof PdfStream)) {
       return null;
     }
 
-    if (stream.getName("Subtype", this.resolve)?.value !== "Form") {
+    if (stream.getName("Subtype", this.resolve)?.text !== "Form") {
       return null;
     }
 
@@ -98,8 +98,8 @@ export class TextResources {
     };
   }
 
-  private lookup(category: string, name: string) {
-    return this.dict?.getDict(category, this.resolve)?.get(PdfName.ofBytes(name), this.resolve);
+  private lookup(category: string, name: PdfName) {
+    return this.dict?.getDict(category, this.resolve)?.get(name, this.resolve);
   }
 
   private parseToUnicode(fontDict: PdfDict): ToUnicodeMap | null {

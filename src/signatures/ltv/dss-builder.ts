@@ -140,7 +140,7 @@ export class DSSBuilder {
           }
 
           // VRI keys are PdfName, need to get the value string
-          builder.vriEntries.set(key.value.toUpperCase(), {
+          builder.vriEntries.set(key.text.toUpperCase(), {
             certHashes,
             ocspHashes,
             crlHashes,

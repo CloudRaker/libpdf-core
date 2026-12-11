@@ -79,7 +79,7 @@ export class PDFAnnotation {
    * Annotation subtype (e.g., "Text", "Highlight", "Link").
    */
   get type(): AnnotationSubtype {
-    const subtype = this.dict.getName("Subtype", this.registry.resolve.bind(this.registry))?.value;
+    const subtype = this.dict.getName("Subtype", this.registry.resolve.bind(this.registry))?.text;
 
     return isAnnotationSubtype(subtype) ? subtype : "Text";
   }
@@ -262,7 +262,7 @@ export class PDFAnnotation {
     }
 
     const width = bs.getNumber("W", this.registry.resolve.bind(this.registry))?.value ?? 1;
-    const styleCode = bs.getName("S", this.registry.resolve.bind(this.registry))?.value ?? "S";
+    const styleCode = bs.getName("S", this.registry.resolve.bind(this.registry))?.text ?? "S";
     const style = BORDER_STYLE_MAP[styleCode] ?? "solid";
 
     const result: BorderStyle = { width, style };

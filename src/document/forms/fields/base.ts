@@ -162,7 +162,7 @@ export abstract class FormField {
     const value = this.getInheritable(key);
 
     if (value instanceof PdfName) {
-      return value.value;
+      return value.text;
     }
 
     return null;

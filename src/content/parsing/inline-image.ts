@@ -19,6 +19,7 @@ import {
   SPACE,
 } from "#src/helpers/chars";
 import type { Scanner } from "#src/io/scanner";
+import { PdfName } from "#src/objects/pdf-name";
 
 import { KNOWN_OPERATORS } from "./operators";
 import type { ContentToken } from "./types";
@@ -43,7 +44,7 @@ export interface InlineImageData {
  */
 export function extractInlineImageData(
   scanner: Scanner,
-  params: Map<string, ContentToken>,
+  params: Map<PdfName, ContentToken>,
 ): InlineImageData {
   const warnings: string[] = [];
 
@@ -62,10 +63,10 @@ export function extractInlineImageData(
   const startPos = scanner.position;
 
   // Try filter-specific detection
-  const filter = params.get("F") ?? params.get("Filter");
+  const filter = params.get(PdfName.of("F")) ?? params.get(PdfName.of("Filter"));
 
   if (filter?.type === "name") {
-    const filterName = filter.value;
+    const filterName = filter.name.text;
 
     if (filterName === "DCT" || filterName === "DCTDecode") {
       const result = findDCTDecodeEnd(scanner, startPos);

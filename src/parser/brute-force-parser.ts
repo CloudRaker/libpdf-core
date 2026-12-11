@@ -327,12 +327,12 @@ export class BruteForceParser {
 
         const type = dict.getName("Type");
 
-        if (type?.value === "Catalog") {
+        if (type?.text === "Catalog") {
           catalogRef = PdfRef.of(entry.objNum, entry.genNum);
           break; // Found Catalog, no need to continue
         }
 
-        if (type?.value === "Pages" && pagesRef === null) {
+        if (type?.text === "Pages" && pagesRef === null) {
           pagesRef = PdfRef.of(entry.objNum, entry.genNum);
         }
       } catch {
@@ -355,12 +355,12 @@ export class BruteForceParser {
 
       const type = dict.getName("Type");
 
-      if (type?.value === "Catalog") {
+      if (type?.text === "Catalog") {
         catalogRef = PdfRef.of(entry.objNum, entry.genNum);
         break; // Found Catalog
       }
 
-      if (type?.value === "Pages" && pagesRef === null) {
+      if (type?.text === "Pages" && pagesRef === null) {
         pagesRef = PdfRef.of(entry.objNum, entry.genNum);
       }
     }
@@ -452,7 +452,7 @@ export class BruteForceParser {
         // Check if this is an object stream
         const type = stream.getName("Type");
 
-        if (type?.value !== "ObjStm") {
+        if (type?.text !== "ObjStm") {
           continue;
         }
 

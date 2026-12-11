@@ -35,7 +35,7 @@ describe("ObjectCopier", () => {
 
       // Verify it's a valid page with correct Type
       const copiedPage = dest.getObject(copiedPageRef) as PdfDict;
-      expect(copiedPage.getName("Type")?.value).toBe("Page");
+      expect(copiedPage.getName("Type")?.text).toBe("Page");
     });
 
     it("flattens inherited MediaBox from parent", async () => {
@@ -203,7 +203,7 @@ describe("ObjectCopier", () => {
       // Verify values are preserved
       expect((copied.at(0) as PdfNumber).value).toBe(1);
       expect((copied.at(1) as PdfNumber).value).toBe(2);
-      expect((copied.at(2) as PdfName).value).toBe("Test");
+      expect((copied.at(2) as PdfName).text).toBe("Test");
     });
 
     it("creates new instance for dictionaries", async () => {
@@ -326,7 +326,7 @@ describe("ObjectCopier", () => {
 
       // Page should be valid
       const copiedPage = dest.getObject(copiedPageRef) as PdfDict;
-      expect(copiedPage.getName("Type")?.value).toBe("Page");
+      expect(copiedPage.getName("Type")?.text).toBe("Page");
     });
   });
 
@@ -368,7 +368,7 @@ describe("ObjectCopier", () => {
       const copiedPageRef = copier.copyPage(srcPageRef);
       const copiedPage = dest.getObject(copiedPageRef) as PdfDict;
 
-      expect(copiedPage.getName("Type")?.value).toBe("Page");
+      expect(copiedPage.getName("Type")?.text).toBe("Page");
     });
   });
 
@@ -394,8 +394,8 @@ describe("ObjectCopier", () => {
       const originalPage = pdf.getObject(originalPageRef) as PdfDict;
       const duplicatedPage = pdf.getObject(duplicatedRef) as PdfDict;
 
-      expect(originalPage.getName("Type")?.value).toBe("Page");
-      expect(duplicatedPage.getName("Type")?.value).toBe("Page");
+      expect(originalPage.getName("Type")?.text).toBe("Page");
+      expect(duplicatedPage.getName("Type")?.text).toBe("Page");
     });
   });
 
@@ -427,7 +427,7 @@ describe("ObjectCopier", () => {
       const reloadedPageRef = reloaded.getPage(destOriginalCount)!.ref;
       const reloadedPage = reloaded.getObject(reloadedPageRef) as PdfDict;
 
-      expect(reloadedPage.getName("Type")?.value).toBe("Page");
+      expect(reloadedPage.getName("Type")?.text).toBe("Page");
       expect(reloadedPage.getArray("MediaBox")).not.toBeNull();
     });
   });

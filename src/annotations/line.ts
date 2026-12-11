@@ -167,7 +167,7 @@ export class PDFLineAnnotation extends PDFMarkupAnnotation {
     const [startStyle, endStyle] = le
       .toArray()
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      .map(item => (item instanceof PdfName ? (item.value as LineEndingStyle) : "None"));
+      .map(item => (item instanceof PdfName ? (item.text as LineEndingStyle) : "None"));
 
     return [startStyle ?? "None", endStyle ?? "None"];
   }

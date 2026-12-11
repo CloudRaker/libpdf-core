@@ -125,7 +125,7 @@ export class PDFLinkAnnotation extends PDFAnnotation {
     const action = this.dict.getDict("A", this.registry.resolve.bind(this.registry));
 
     if (action) {
-      const actionType = action.getName("S", this.registry.resolve.bind(this.registry))?.value;
+      const actionType = action.getName("S", this.registry.resolve.bind(this.registry))?.text;
 
       if (actionType === "URI") {
         const uriStr = action.getString("URI", this.registry.resolve.bind(this.registry));
@@ -152,7 +152,7 @@ export class PDFLinkAnnotation extends PDFAnnotation {
     const action = this.dict.getDict("A", this.registry.resolve.bind(this.registry));
 
     if (action) {
-      const actionType = action.getName("S", this.registry.resolve.bind(this.registry))?.value;
+      const actionType = action.getName("S", this.registry.resolve.bind(this.registry))?.text;
 
       if (actionType === "GoTo") {
         const d = action.get("D", this.registry.resolve.bind(this.registry));
@@ -194,7 +194,7 @@ export class PDFLinkAnnotation extends PDFAnnotation {
     const action = this.dict.getDict("A", this.registry.resolve.bind(this.registry));
 
     if (action) {
-      const actionType = action.getName("S", this.registry.resolve.bind(this.registry))?.value;
+      const actionType = action.getName("S", this.registry.resolve.bind(this.registry))?.text;
 
       if (actionType === "GoToR") {
         const file =
@@ -223,7 +223,7 @@ export class PDFLinkAnnotation extends PDFAnnotation {
   get highlightMode(): HighlightMode {
     const h = this.dict.getName("H", this.registry.resolve.bind(this.registry));
 
-    switch (h?.value) {
+    switch (h?.text) {
       case "N":
         return "None";
       case "I":
@@ -263,7 +263,7 @@ export class PDFLinkAnnotation extends PDFAnnotation {
 
       // Second element is destination type
       const typeEntry = arr.at(1);
-      const typeName = typeEntry instanceof PdfName ? typeEntry.value : "Fit";
+      const typeName = typeEntry instanceof PdfName ? typeEntry.text : "Fit";
 
       const page = pageRef ?? pageNum;
 

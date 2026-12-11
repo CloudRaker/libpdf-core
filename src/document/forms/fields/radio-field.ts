@@ -4,7 +4,7 @@
  * PDF Reference: Section 12.7.4.2 "Button Fields"
  */
 
-import { nameToText, PdfName } from "#src/objects/pdf-name";
+import { PdfName } from "#src/objects/pdf-name";
 import { PdfString } from "#src/objects/pdf-string";
 
 import { TerminalField } from "./base";
@@ -56,7 +56,7 @@ export class RadioField extends TerminalField {
     const v = this.getInheritable("V");
 
     if (v instanceof PdfName) {
-      const value = nameToText(v.value);
+      const value = v.text;
 
       return value === "Off" ? null : value;
     }
@@ -86,7 +86,7 @@ export class RadioField extends TerminalField {
       if (item instanceof PdfString) {
         values.push(item.asString());
       } else if (item instanceof PdfName) {
-        values.push(nameToText(item.value));
+        values.push(item.text);
       }
     }
 

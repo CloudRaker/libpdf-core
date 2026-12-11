@@ -126,7 +126,7 @@ export class ObjectParser {
 
       case "name":
         this.shift();
-        return { object: PdfName.ofBytes(token.value), hasStream: false };
+        return { object: token.name, hasStream: false };
 
       case "string":
         this.shift();
@@ -313,7 +313,7 @@ export class ObjectParser {
         throw new ObjectParseError(`Invalid dictionary key: expected name, got ${this.buf1.type}`);
       }
 
-      const key = PdfName.ofBytes(this.buf1.value);
+      const key = this.buf1.name;
 
       this.shift(); // consume key
 
@@ -322,12 +322,12 @@ export class ObjectParser {
       const valueToken = this.current();
       if (valueToken !== null && valueToken.type === "delimiter" && valueToken.value === ">>") {
         if (this.recoveryMode) {
-          this.warn(`Missing value for key ${key.value}`);
+          this.warn(`Missing value for key ${key.text}`);
           // Don't consume >>, let the loop handle it
           continue;
         }
 
-        throw new ObjectParseError(`Missing value for key ${key.value}`);
+        throw new ObjectParseError(`Missing value for key ${key.text}`);
       }
 
       // Parse value
@@ -335,11 +335,11 @@ export class ObjectParser {
 
       if (valueResult === null) {
         if (this.recoveryMode) {
-          this.warn(`Missing value for key ${key.value}`);
+          this.warn(`Missing value for key ${key.text}`);
           continue;
         }
 
-        throw new ObjectParseError(`Missing value for key ${key.value}`);
+        throw new ObjectParseError(`Missing value for key ${key.text}`);
       }
 
       entries.push([key, valueResult.object]);

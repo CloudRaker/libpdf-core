@@ -27,7 +27,7 @@ export class PDFCaretAnnotation extends PDFMarkupAnnotation {
   get symbol(): CaretSymbol {
     const sy = this.dict.getName("Sy", this.registry.resolve.bind(this.registry));
 
-    if (sy?.value === "P") {
+    if (sy?.text === "P") {
       return "P";
     }
 

@@ -98,7 +98,7 @@ export class PDFPolygonAnnotation extends PDFPolyAnnotation {
   get polygonIntent(): string | null {
     const it = this.dict.getName("IT");
 
-    return it?.value ?? null;
+    return it?.text ?? null;
   }
 }
 
@@ -119,7 +119,7 @@ export class PDFPolylineAnnotation extends PDFPolyAnnotation {
     const [startStyle, endStyle] = le
       .toArray()
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      .map(item => (item instanceof PdfName ? (item.value as LineEndingStyle) : "None"));
+      .map(item => (item instanceof PdfName ? (item.text as LineEndingStyle) : "None"));
 
     return [startStyle ?? "None", endStyle ?? "None"];
   }
@@ -139,6 +139,6 @@ export class PDFPolylineAnnotation extends PDFPolyAnnotation {
   get polylineIntent(): string | null {
     const it = this.dict.getName("IT");
 
-    return it?.value ?? null;
+    return it?.text ?? null;
   }
 }

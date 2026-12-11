@@ -164,7 +164,7 @@ describe("ObjectStreamParser", () => {
       const obj = parser.getObject(0);
 
       expect(obj).toBeInstanceOf(PdfDict);
-      expect((obj as PdfDict).getName("Type")?.value).toBe("Page");
+      expect((obj as PdfDict).getName("Type")?.text).toBe("Page");
     });
 
     it("parses array objects", async () => {
@@ -184,7 +184,7 @@ describe("ObjectStreamParser", () => {
       const obj = parser.getObject(0);
 
       expect(obj).toBeInstanceOf(PdfName);
-      expect((obj as PdfName).value).toBe("FlateDecode");
+      expect((obj as PdfName).text).toBe("FlateDecode");
     });
   });
 
@@ -206,7 +206,7 @@ describe("ObjectStreamParser", () => {
 
       expect((objects.get(1) as PdfNumber).value).toBe(42);
       expect((objects.get(5) as PdfString).asString()).toBe("Hello");
-      expect((objects.get(10) as PdfName).value).toBe("Name");
+      expect((objects.get(10) as PdfName).text).toBe("Name");
     });
   });
 
@@ -267,8 +267,8 @@ describe("ObjectStreamParser", () => {
       const obj = parser.getObject(0) as PdfArray;
 
       expect(obj.length).toBe(2);
-      expect((obj.at(0) as PdfDict).getName("Type")?.value).toBe("A");
-      expect((obj.at(1) as PdfDict).getName("Type")?.value).toBe("B");
+      expect((obj.at(0) as PdfDict).getName("Type")?.text).toBe("A");
+      expect((obj.at(1) as PdfDict).getName("Type")?.text).toBe("B");
     });
   });
 
@@ -294,12 +294,12 @@ describe("ObjectStreamParser", () => {
       });
 
       const first = parser.getObject(0) as PdfDict;
-      expect(first.getName("S")?.value).toBe("GoTo");
+      expect(first.getName("S")?.text).toBe("GoTo");
       expect(first.has("D")).toBe(false);
       expect(warnings.length).toBe(1);
 
       const second = parser.getObject(1) as PdfDict;
-      expect(second.getName("Type")?.value).toBe("Page");
+      expect(second.getName("Type")?.text).toBe("Page");
     });
   });
 

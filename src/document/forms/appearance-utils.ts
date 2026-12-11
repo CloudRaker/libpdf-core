@@ -403,8 +403,8 @@ function num(token?: ContentToken): number {
 
 /** Extract name string from a content token operand (strips leading slash). */
 function nameStr(token: ContentToken): string {
-  if (token && token.type === "name" && typeof token.value === "string") {
-    return token.value;
+  if (token && token.type === "name") {
+    return token.name.text;
   }
 
   return "";

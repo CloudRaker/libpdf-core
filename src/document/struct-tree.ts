@@ -86,7 +86,7 @@ export function removeAnnotationsFromStructTree(
  * Check if a dict is an /OBJR entry pointing at one of the removed annotations.
  */
 function isRemovedObjr(dict: PdfDict, removed: ReadonlySet<PdfRef>): boolean {
-  if (dict.getName("Type")?.value !== "OBJR") {
+  if (dict.getName("Type")?.text !== "OBJR") {
     return false;
   }
 
@@ -100,7 +100,7 @@ function isRemovedObjr(dict: PdfDict, removed: ReadonlySet<PdfRef>): boolean {
  * Structure elements may omit /Type, in which case /StructElem is assumed.
  */
 function isStructElement(dict: PdfDict): boolean {
-  const type = dict.getName("Type")?.value;
+  const type = dict.getName("Type")?.text;
 
   return type === undefined || type === "StructElem";
 }

@@ -8,7 +8,7 @@
 import { Operator } from "#src/content/operators";
 import { concatBytes } from "#src/helpers/buffer";
 import { formatPdfNumber } from "#src/helpers/format";
-import { escapeName } from "#src/objects/pdf-name";
+import type { PdfName } from "#src/objects/pdf-name";
 
 import {
   type AnyOperation,
@@ -84,7 +84,7 @@ export class ContentStreamSerializer {
 
     // Parameters
     for (const [key, value] of op.params) {
-      parts.push(encoder.encode(`/${key} `));
+      parts.push(encoder.encode(`/${key.escaped} `));
       parts.push(ContentStreamSerializer.serializeToken(value));
       parts.push(NEWLINE);
     }
@@ -104,7 +104,7 @@ export class ContentStreamSerializer {
         return encoder.encode(formatPdfNumber(token.value));
 
       case "name":
-        return encoder.encode(`/${escapeName(token.value)}`);
+        return encoder.encode(`/${token.name.escaped}`);
 
       case "string":
         return token.hex
@@ -144,11 +144,11 @@ export class ContentStreamSerializer {
     return concatBytes(parts);
   }
 
-  private static serializeDict(entries: Map<string, ContentToken>): Uint8Array {
+  private static serializeDict(entries: Map<PdfName, ContentToken>): Uint8Array {
     const parts: Uint8Array[] = [encoder.encode("<<")];
 
     for (const [key, value] of entries) {
-      parts.push(encoder.encode(`/${escapeName(key)} `));
+      parts.push(encoder.encode(`/${key.escaped} `));
       parts.push(ContentStreamSerializer.serializeToken(value));
     }
 

@@ -168,7 +168,7 @@ describe("flatten: resource names across repeated passes", () => {
       .dict.getDict("Resources", resolve)
       ?.getDict("XObject", resolve);
     const appearances = [...(xobjects ?? new PdfDict())]
-      .filter(([name]) => name.value.startsWith("FlatAnnot"))
+      .filter(([name]) => name.text.startsWith("FlatAnnot"))
       .map(([, ref]) => String(ref));
 
     expect(new Set(appearances).size).toBe(2);

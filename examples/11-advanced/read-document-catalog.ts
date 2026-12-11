@@ -39,9 +39,9 @@ function main() {
   for (const key of trailer.keys()) {
     const value = trailer.get(key);
     if (value instanceof PdfRef) {
-      console.log(`  /${key.value}: ${value.objectNumber} ${value.generation} R`);
+      console.log(`  /${key.text}: ${value.objectNumber} ${value.generation} R`);
     } else {
-      console.log(`  /${key.value}: ${value?.constructor.name}`);
+      console.log(`  /${key.text}: ${value?.constructor.name}`);
     }
   }
 
@@ -53,19 +53,19 @@ function main() {
     for (const key of catalog.keys()) {
       const value = catalog.get(key);
       if (value instanceof PdfRef) {
-        console.log(`  /${key.value}: ${value.objectNumber} ${value.generation} R`);
+        console.log(`  /${key.text}: ${value.objectNumber} ${value.generation} R`);
       } else if (value instanceof PdfName) {
-        console.log(`  /${key.value}: /${value.value}`);
+        console.log(`  /${key.text}: /${value.text}`);
       } else if (value instanceof PdfDict) {
-        console.log(`  /${key.value}: << dictionary >>`);
+        console.log(`  /${key.text}: << dictionary >>`);
       } else {
-        console.log(`  /${key.value}: ${value?.constructor.name}`);
+        console.log(`  /${key.text}: ${value?.constructor.name}`);
       }
     }
 
     // Read specific catalog entries
     console.log("\nCatalog details:");
-    console.log(`  Type: ${catalog.getName("Type")?.value}`);
+    console.log(`  Type: ${catalog.getName("Type")?.text}`);
 
     const lang = catalog.getString("Lang");
     if (lang) {
@@ -81,7 +81,7 @@ function main() {
     const pagesDict = pdf.getObject(pagesRef);
     if (pagesDict instanceof PdfDict) {
       console.log("Pages node:");
-      console.log(`  Type: ${pagesDict.getName("Type")?.value}`);
+      console.log(`  Type: ${pagesDict.getName("Type")?.text}`);
       console.log(`  Count: ${pagesDict.getNumber("Count")?.value}`);
 
       const kids = pagesDict.getArray("Kids");
@@ -96,7 +96,7 @@ function main() {
             const pageDict = pdf.getObject(pageRef);
             if (pageDict instanceof PdfDict) {
               console.log(`\n  Page ${i + 1} (${pageRef.objectNumber} ${pageRef.generation} R):`);
-              console.log(`    Type: ${pageDict.getName("Type")?.value}`);
+              console.log(`    Type: ${pageDict.getName("Type")?.text}`);
 
               // Read MediaBox
               const mediaBox = pageDict.getArray("MediaBox");
@@ -143,9 +143,9 @@ function main() {
       for (const key of info.keys()) {
         const value = info.get(key);
         if (value instanceof PdfString) {
-          console.log(`  /${key.value}: "${value.asString()}"`);
+          console.log(`  /${key.text}: "${value.asString()}"`);
         } else if (value instanceof PdfName) {
-          console.log(`  /${key.value}: /${value.value}`);
+          console.log(`  /${key.text}: /${value.text}`);
         }
       }
     }

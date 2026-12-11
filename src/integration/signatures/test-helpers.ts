@@ -118,7 +118,7 @@ export async function readDss(bytes: Uint8Array): Promise<DssContents | null> {
     certs: streams("Certs"),
     ocsps: streams("OCSPs"),
     crls: streams("CRLs"),
-    vriKeys: [...(dss.getDict("VRI", resolve)?.keys() ?? [])].map(key => key.value),
+    vriKeys: [...(dss.getDict("VRI", resolve)?.keys() ?? [])].map(key => key.text),
   };
 }
 

@@ -38,7 +38,7 @@ export function filterMarkedContent(
       const tag = operands[0];
       const props = op.operator === "BDC" ? operands[1] : undefined;
 
-      if (tag?.type === "name" && shouldRemove(tag.value, props)) {
+      if (tag?.type === "name" && shouldRemove(tag.name.text, props)) {
         removeDepth++;
 
         continue;
@@ -107,7 +107,7 @@ export function stripMarkedContent(
       const tag = operands[0];
       const props = op.operator === "BDC" ? operands[1] : undefined;
 
-      if (tag?.type === "name" && shouldStrip(tag.value, props)) {
+      if (tag?.type === "name" && shouldStrip(tag.name.text, props)) {
         // Strip this wrapper - don't add BDC/BMC to result
         stripDepth++;
 
@@ -175,7 +175,7 @@ export function isInsideMarkedContent(ops: AnyOperation[], index: number, tag: s
     if (op.operator === "BMC" || op.operator === "BDC") {
       const operands = "operands" in op ? op.operands : [];
       const opTag = operands[0];
-      const tagValue = opTag?.type === "name" ? opTag.value : "";
+      const tagValue = opTag?.type === "name" ? opTag.name.text : "";
 
       stack.push(tagValue);
     }

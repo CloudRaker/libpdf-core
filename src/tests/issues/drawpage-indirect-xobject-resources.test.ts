@@ -42,7 +42,7 @@ describe("drawPage with indirect XObject resources", () => {
     const xobjectsBefore = resources.get("XObject", resolve) as PdfDict;
     expect(xobjectsBefore).toBeInstanceOf(PdfDict);
 
-    const originalKeys = [...xobjectsBefore.keys()].map(k => k.value);
+    const originalKeys = [...xobjectsBefore.keys()].map(k => k.text);
     expect(originalKeys).toContain("Fm0");
 
     // embedPage + drawPage (the Documenso overlay pattern)
@@ -68,7 +68,7 @@ describe("drawPage with indirect XObject resources", () => {
     expect(xobjectsAfter.has("Fm0")).toBe(true);
 
     // And also the newly added form XObject (Fm1 since Fm0 is taken)
-    const afterKeys = [...xobjectsAfter.keys()].map(k => k.value);
+    const afterKeys = [...xobjectsAfter.keys()].map(k => k.text);
     expect(afterKeys.length).toBeGreaterThan(originalKeys.length);
 
     // Save, reload, verify content survives round-trip
@@ -136,7 +136,7 @@ describe("drawPage with indirect XObject resources", () => {
 
     expect(xobjects).toBeInstanceOf(PdfDict);
 
-    const keys = [...xobjects.keys()].map(k => k.value);
+    const keys = [...xobjects.keys()].map(k => k.text);
 
     expect(keys).toContain("Fm0");
     expect(keys.length).toBeGreaterThanOrEqual(2);

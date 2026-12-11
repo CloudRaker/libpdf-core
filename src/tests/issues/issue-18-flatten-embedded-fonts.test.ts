@@ -75,7 +75,7 @@ function findType0Fonts(xobjects: PdfDict, resolve: Resolve): PdfDict[] {
   const results: PdfDict[] = [];
 
   for (const [key, value] of xobjects) {
-    if (!key.value.startsWith("FlatField")) {
+    if (!key.text.startsWith("FlatField")) {
       continue;
     }
 
@@ -98,7 +98,7 @@ function findType0Fonts(xobjects: PdfDict, resolve: Resolve): PdfDict[] {
         continue;
       }
 
-      if (fontObj.getName("Subtype", resolve)?.value === "Type0") {
+      if (fontObj.getName("Subtype", resolve)?.text === "Type0") {
         results.push(fontObj);
       }
     }

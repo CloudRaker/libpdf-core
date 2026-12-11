@@ -69,7 +69,7 @@ export class PDFPageTree {
         return;
       }
 
-      const type = node.getName("Type")?.value;
+      const type = node.getName("Type")?.text;
 
       if (type === "Page") {
         pages.push(ref);

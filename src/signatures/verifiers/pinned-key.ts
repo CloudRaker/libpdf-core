@@ -198,7 +198,7 @@ async function readByteRanges(bytes: Uint8Array): Promise<number[][]> {
       const byteRange = dict?.get("ByteRange");
 
       if (
-        SUPPORTED_SUB_FILTERS.has(dict?.getName("SubFilter")?.value ?? "") &&
+        SUPPORTED_SUB_FILTERS.has(dict?.getName("SubFilter")?.text ?? "") &&
         byteRange instanceof PdfArray
       ) {
         byteRanges.push(

@@ -1,3 +1,4 @@
+import { PdfName } from "#src/objects/pdf-name";
 import { describe, expect, it } from "vitest";
 
 import type { AnyOperation, ParsedOperation } from "./types";
@@ -15,7 +16,7 @@ function op(operator: string, ...operandValues: (string | number)[]): ParsedOper
     operator,
     operands: operandValues.map(v => {
       if (typeof v === "string") {
-        return { type: "name" as const, value: v };
+        return { type: "name" as const, name: PdfName.of(v) };
       }
 
       return { type: "number" as const, value: v };

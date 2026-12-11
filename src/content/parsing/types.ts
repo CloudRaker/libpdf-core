@@ -8,6 +8,8 @@
 /**
  * A token from a content stream.
  */
+import type { PdfName } from "#src/objects/pdf-name";
+
 export type ContentToken =
   | NumberToken
   | NameToken
@@ -24,7 +26,7 @@ export interface NumberToken {
 
 export interface NameToken {
   type: "name";
-  value: string;
+  name: PdfName;
 }
 
 export interface StringToken {
@@ -40,7 +42,7 @@ export interface ArrayToken {
 
 export interface DictToken {
   type: "dict";
-  entries: Map<string, ContentToken>;
+  entries: Map<PdfName, ContentToken>;
 }
 
 export interface BoolToken {
@@ -74,7 +76,7 @@ export interface ParsedOperation {
  */
 export interface InlineImageOperation {
   operator: "BI";
-  params: Map<string, ContentToken>;
+  params: Map<PdfName, ContentToken>;
   data: Uint8Array;
 }
 

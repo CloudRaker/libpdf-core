@@ -74,7 +74,7 @@ function parseDefaultConfig(
   const baseState = dict.get("BaseState");
 
   if (baseState instanceof PdfName) {
-    const nameValue = baseState.value;
+    const nameValue = baseState.text;
 
     if (nameValue === "OFF" || nameValue === "Unchanged") {
       result.baseState = nameValue;
@@ -195,7 +195,7 @@ export function getLayers(ctx: PDFContext): LayerInfo[] {
     if (nameObj instanceof PdfString) {
       name = nameObj.asString();
     } else if (nameObj instanceof PdfName) {
-      name = nameObj.value;
+      name = nameObj.text;
     } else if (nameObj) {
       // Fallback for other types - use type for debugging
       name = `[${nameObj.type}]`;
@@ -206,13 +206,13 @@ export function getLayers(ctx: PDFContext): LayerInfo[] {
     let intent: string | undefined;
 
     if (intentObj instanceof PdfName) {
-      intent = intentObj.value;
+      intent = intentObj.text;
     } else if (intentObj instanceof PdfArray && intentObj.length > 0) {
       // Intent can be an array, take first
       const first = intentObj.at(0);
 
       if (first instanceof PdfName) {
-        intent = first.value;
+        intent = first.text;
       }
     }
 

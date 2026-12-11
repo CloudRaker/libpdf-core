@@ -1434,7 +1434,7 @@ export class PDF {
       return undefined;
     }
 
-    const trapped = info.getName("Trapped")?.value;
+    const trapped = info.getName("Trapped")?.text;
 
     if (trapped === "True" || trapped === "False" || trapped === "Unknown") {
       return trapped;

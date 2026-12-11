@@ -606,7 +606,7 @@ export class DocumentParser {
         // Check PdfStream BEFORE PdfDict (PdfStream extends PdfDict)
         if (obj instanceof PdfStream) {
           // Check if this stream should be encrypted
-          const streamType = obj.getName("Type")?.value;
+          const streamType = obj.getName("Type")?.text;
 
           if (!securityHandler.shouldEncryptStream(streamType)) {
             return obj;
@@ -796,12 +796,12 @@ export class DocumentParser {
 
         const type = nodeOrRef.getName("Type");
 
-        if (type?.value === "Page") {
+        if (type?.text === "Page") {
           // Leaf node - this is a page
           if (currentRef) {
             pages.push(currentRef);
           }
-        } else if (type?.value === "Pages") {
+        } else if (type?.text === "Pages") {
           // Intermediate node - recurse into kids
           const kids = nodeOrRef.getArray("Kids", getObject);
 

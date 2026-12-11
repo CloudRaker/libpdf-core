@@ -28,6 +28,7 @@ import {
 } from "#src/helpers/chars";
 import { formatPdfNumber } from "#src/helpers/format";
 import type { Scanner } from "#src/io/scanner";
+import { PdfName } from "#src/objects/pdf-name";
 
 import type {
   DelimiterToken,
@@ -330,7 +331,7 @@ export class TokenReader {
         value += String.fromCharCode(data[i]);
       }
 
-      return { type: "name", value, position };
+      return { type: "name", name: PdfName.ofBytes(value), position };
     }
 
     // Slow path: name contains # escapes, need byte-by-byte processing.
@@ -387,7 +388,7 @@ export class TokenReader {
       value += String.fromCharCode(byte);
     }
 
-    return { type: "name", value, position };
+    return { type: "name", name: PdfName.ofBytes(value), position };
   }
 
   private readLiteralString(position: number): StringToken {

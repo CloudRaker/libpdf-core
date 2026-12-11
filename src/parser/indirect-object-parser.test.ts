@@ -37,7 +37,7 @@ endobj`);
       expect(result.value).toBeInstanceOf(PdfDict);
 
       const dict = result.value as PdfDict;
-      expect(dict.getName("Type")?.value).toBe("Catalog");
+      expect(dict.getName("Type")?.text).toBe("Catalog");
       expect(dict.getRef("Pages")?.objectNumber).toBe(2);
     });
 
@@ -276,7 +276,7 @@ endobj`);
 
       const stream = result.value as PdfStream;
       // PdfStream extends PdfDict, so dict methods are on stream directly
-      expect(stream.getName("Filter")?.value).toBe("FlateDecode");
+      expect(stream.getName("Filter")?.text).toBe("FlateDecode");
       expect(stream.getDict("DecodeParms")).toBeDefined();
     });
   });
@@ -397,7 +397,7 @@ endobj`,
       const result = p.parseObject();
 
       const dict = result.value as PdfDict;
-      expect(dict.getName("S")?.value).toBe("GoTo");
+      expect(dict.getName("S")?.text).toBe("GoTo");
       expect(dict.has("D")).toBe(false);
       expect(warnings.length).toBe(1);
       expect(warnings[0]).toContain("Missing value for key D");

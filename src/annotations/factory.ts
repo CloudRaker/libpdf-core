@@ -47,7 +47,7 @@ export function createAnnotation(
   ref: PdfRef | null,
   registry: ObjectRegistry,
 ): PDFAnnotation {
-  const subtypeName = dict.getName("Subtype", registry.resolve.bind(registry))?.value;
+  const subtypeName = dict.getName("Subtype", registry.resolve.bind(registry))?.text;
 
   const subtype = isAnnotationSubtype(subtypeName) ? subtypeName : "Text";
 
@@ -118,12 +118,12 @@ export function createAnnotation(
  * Check if an annotation is a Widget (form field).
  */
 export function isWidgetAnnotation(dict: PdfDict, registry?: ObjectRegistry): boolean {
-  return dict.getName("Subtype", registry?.resolve.bind(registry))?.value === "Widget";
+  return dict.getName("Subtype", registry?.resolve.bind(registry))?.text === "Widget";
 }
 
 /**
  * Check if an annotation is a Popup.
  */
 export function isPopupAnnotation(dict: PdfDict, registry?: ObjectRegistry): boolean {
-  return dict.getName("Subtype", registry?.resolve.bind(registry))?.value === "Popup";
+  return dict.getName("Subtype", registry?.resolve.bind(registry))?.text === "Popup";
 }

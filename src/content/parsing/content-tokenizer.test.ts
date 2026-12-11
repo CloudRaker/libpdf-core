@@ -1,3 +1,4 @@
+import { PdfName } from "#src/objects/pdf-name";
 import { describe, expect, it } from "vitest";
 
 import { ContentTokenizer } from "./content-tokenizer";
@@ -28,13 +29,13 @@ describe("ContentTokenizer", () => {
       const tokenizer = new ContentTokenizer(encode("/Type /Font /F1"));
 
       const t1 = tokenizer.nextToken();
-      expect(t1).toEqual({ type: "name", value: "Type" });
+      expect(t1).toEqual({ type: "name", name: PdfName.of("Type") });
 
       const t2 = tokenizer.nextToken();
-      expect(t2).toEqual({ type: "name", value: "Font" });
+      expect(t2).toEqual({ type: "name", name: PdfName.of("Font") });
 
       const t3 = tokenizer.nextToken();
-      expect(t3).toEqual({ type: "name", value: "F1" });
+      expect(t3).toEqual({ type: "name", name: PdfName.of("F1") });
     });
 
     it("parses literal strings", () => {
@@ -138,7 +139,7 @@ describe("ContentTokenizer", () => {
 
       if (arr?.type === "array") {
         expect(arr.items).toHaveLength(3);
-        expect(arr.items[0]).toEqual({ type: "name", value: "Name" });
+        expect(arr.items[0]).toEqual({ type: "name", name: PdfName.of("Name") });
         expect(arr.items[1]).toEqual({ type: "number", value: 42 });
         expect(arr.items[2]?.type).toBe("string");
       }
@@ -167,7 +168,10 @@ describe("ContentTokenizer", () => {
 
       if (dict?.type === "dict") {
         expect(dict.entries.size).toBe(1);
-        expect(dict.entries.get("Type")).toEqual({ type: "name", value: "XObject" });
+        expect(dict.entries.get(PdfName.of("Type"))).toEqual({
+          type: "name",
+          name: PdfName.of("XObject"),
+        });
       }
     });
 
@@ -179,9 +183,9 @@ describe("ContentTokenizer", () => {
 
       if (dict?.type === "dict") {
         expect(dict.entries.size).toBe(3);
-        expect(dict.entries.get("W")).toEqual({ type: "number", value: 10 });
-        expect(dict.entries.get("H")).toEqual({ type: "number", value: 20 });
-        expect(dict.entries.get("CS")).toEqual({ type: "name", value: "G" });
+        expect(dict.entries.get(PdfName.of("W"))).toEqual({ type: "number", value: 10 });
+        expect(dict.entries.get(PdfName.of("H"))).toEqual({ type: "number", value: 20 });
+        expect(dict.entries.get(PdfName.of("CS"))).toEqual({ type: "name", name: PdfName.of("G") });
       }
     });
   });
@@ -204,7 +208,7 @@ describe("ContentTokenizer", () => {
       const tokenizer = new ContentTokenizer(encode("BT /F1 12 Tf (Hello) Tj ET"));
 
       expect(tokenizer.nextToken()).toEqual({ type: "operator", name: "BT" });
-      expect(tokenizer.nextToken()).toEqual({ type: "name", value: "F1" });
+      expect(tokenizer.nextToken()).toEqual({ type: "name", name: PdfName.of("F1") });
       expect(tokenizer.nextToken()).toEqual({ type: "number", value: 12 });
       expect(tokenizer.nextToken()).toEqual({ type: "operator", name: "Tf" });
 
@@ -263,7 +267,7 @@ describe("ContentTokenizer", () => {
 
       expect(tokenizer.nextToken()).toEqual({
         type: "dict",
-        entries: new Map([["K", { type: "number", value: 3 }]]),
+        entries: new Map([[PdfName.of("K"), { type: "number", value: 3 }]]),
       });
       expect(tokenizer.nextToken()).toEqual({ type: "operator", name: "BDC" });
     });

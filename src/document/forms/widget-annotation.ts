@@ -10,7 +10,7 @@
 import { parseRect, type RectCorners } from "#src/helpers/rect";
 import type { PdfArray } from "#src/objects/pdf-array.ts";
 import { PdfDict } from "#src/objects/pdf-dict";
-import { nameToText, PdfName } from "#src/objects/pdf-name";
+import { PdfName } from "#src/objects/pdf-name";
 import { PdfRef } from "#src/objects/pdf-ref";
 import { PdfStream } from "#src/objects/pdf-stream";
 
@@ -103,7 +103,7 @@ export class WidgetAnnotation {
   get appearanceState(): string | null {
     const as = this.dict.get("AS");
 
-    return as instanceof PdfName ? nameToText(as.value) : null;
+    return as instanceof PdfName ? as.text : null;
   }
 
   /**
@@ -119,7 +119,7 @@ export class WidgetAnnotation {
 
       if (entry instanceof PdfDict && !(entry instanceof PdfStream)) {
         for (const key of entry.keys()) {
-          if (nameToText(key.value) === state) {
+          if (key.text === state) {
             return key;
           }
         }
@@ -128,7 +128,7 @@ export class WidgetAnnotation {
 
     const as = this.dict.get("AS");
 
-    return as instanceof PdfName && nameToText(as.value) === state ? as : PdfName.of(state);
+    return as instanceof PdfName && as.text === state ? as : PdfName.of(state);
   }
 
   /**
@@ -217,8 +217,8 @@ export class WidgetAnnotation {
     // If N is a dict (not a stream), find the non-"Off" key
     if (n instanceof PdfDict && !(n instanceof PdfStream)) {
       for (const key of n.keys()) {
-        if (key.value !== "Off") {
-          return nameToText(key.value);
+        if (key.text !== "Off") {
+          return key.text;
         }
       }
     }
@@ -395,7 +395,7 @@ export class WidgetAnnotation {
 
     const result: BorderStyle = {
       width: bs.getNumber("W")?.value ?? 1,
-      style: bs.getName("S")?.value ?? "S",
+      style: bs.getName("S")?.text ?? "S",
     };
 
     const d = bs.getArray("D");

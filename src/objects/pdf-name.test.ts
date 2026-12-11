@@ -13,8 +13,8 @@ describe("PdfName", () => {
   });
 
   it("stores the name value without leading slash", () => {
-    expect(PdfName.of("Type").value).toBe("Type");
-    expect(PdfName.of("MediaBox").value).toBe("MediaBox");
+    expect(PdfName.of("Type").text).toBe("Type");
+    expect(PdfName.of("MediaBox").text).toBe("MediaBox");
   });
 
   it("returns same instance for same name (interning)", () => {
@@ -32,9 +32,9 @@ describe("PdfName", () => {
   });
 
   it("pre-caches common PDF names", () => {
-    expect(PdfName.Type.value).toBe("Type");
-    expect(PdfName.Page.value).toBe("Page");
-    expect(PdfName.Length.value).toBe("Length");
+    expect(PdfName.Type.text).toBe("Type");
+    expect(PdfName.Page.text).toBe("Page");
+    expect(PdfName.Length.text).toBe("Length");
   });
 
   it("static names are interned with .of()", () => {
@@ -46,7 +46,7 @@ describe("PdfName", () => {
   it("handles empty name", () => {
     const empty = PdfName.of("");
 
-    expect(empty.value).toBe("");
+    expect(empty.text).toBe("");
     expect(PdfName.of("")).toBe(empty);
   });
 

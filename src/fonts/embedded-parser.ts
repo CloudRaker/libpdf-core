@@ -251,7 +251,7 @@ function getStreamSubtype(stream: PdfStream): string | undefined {
   if (stream) {
     const subtype = stream.getName("Subtype");
 
-    return subtype?.value;
+    return subtype?.text;
   }
 
   return undefined;

@@ -33,8 +33,7 @@ function textToNameBytes(text: string): string {
   return text;
 }
 
-/** The text of a name: its UTF-8 decode, or its bytes as they are when they are not UTF-8. */
-export function nameToText(value: string): string {
+function nameToText(value: string): string {
   for (let i = 0; i < value.length; i++) {
     if (value.charCodeAt(i) > 0x7f) {
       const bytes = new Uint8Array(value.length);
@@ -78,7 +77,7 @@ function isSimpleAsciiName(name: string): boolean {
  * - Delimiter characters
  * - The # character itself
  */
-export function escapeName(name: string): string {
+function escapeName(name: string): string {
   // Fast path: pure safe ASCII needs no escaping
   if (isSimpleAsciiName(name)) {
     return name;
@@ -178,8 +177,51 @@ export class PdfName implements PdfPrimitive {
   /** Cached serialized form (e.g. "/Type"). Computed lazily on first toBytes(). */
   private cachedBytes: Uint8Array | null = null;
 
-  /** The bytes of the name, one character for each byte (codes 0 to 255). */
-  private constructor(readonly value: string) {}
+  private cachedText: string | null = null;
+
+  /** The bytes, one character for each byte: the key the names are interned by. */
+  private constructor(private readonly key: string) {}
+
+  /**
+   * The bytes of the name, as a file holds them (without the leading `/`
+   * and with each `#xx` escape resolved). This is the identity of the name.
+   *
+   * A copy: a name is shared, so its bytes must not change.
+   */
+  get bytes(): Uint8Array {
+    const bytes = new Uint8Array(this.key.length);
+
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] = this.key.charCodeAt(i);
+    }
+
+    return bytes;
+  }
+
+  /**
+   * The name as text, for display and for comparison with text.
+   *
+   * It is the UTF-8 decode of the bytes. A name whose bytes are not valid
+   * UTF-8 has no known text; each of its bytes is then one character
+   * (codes 0 to 255).
+   *
+   * `PdfName.of(name.text)` is the same name only when the bytes are UTF-8.
+   * To reuse a name, pass the PdfName itself.
+   */
+  get text(): string {
+    this.cachedText ??= nameToText(this.key);
+
+    return this.cachedText;
+  }
+
+  /**
+   * The name as PDF syntax without the leading `/`, each special byte as
+   * `#xx`. This is the form to write into a content stream or a default
+   * appearance string: it gives the same bytes back for every name.
+   */
+  get escaped(): string {
+    return escapeName(this.key);
+  }
 
   /**
    * Get or create an interned PdfName for the given text.
@@ -187,15 +229,26 @@ export class PdfName implements PdfPrimitive {
    *
    * Non-ASCII text becomes its UTF-8 bytes: `PdfName.of("Caf\u00e9")`
    * writes `/Caf#C3#A9`. To use the name of an object read from a file,
-   * pass the PdfName itself, not its `value`.
+   * pass the PdfName itself, not its `text`.
    */
   static of(text: string): PdfName {
     return PdfName.ofBytes(textToNameBytes(text));
   }
 
+  /** Get or create an interned PdfName from its bytes, for a name that is not UTF-8 text. */
+  static fromBytes(bytes: Uint8Array): PdfName {
+    let key = "";
+
+    for (const byte of bytes) {
+      key += String.fromCharCode(byte);
+    }
+
+    return PdfName.ofBytes(key);
+  }
+
   /**
-   * @internal Get or create an interned PdfName from its bytes, one
-   * character for each byte (codes 0 to 255), as the parser reads them.
+   * @internal Get or create an interned PdfName from its bytes held in a
+   * string, one character for each byte (codes 0 to 255). For the parser.
    */
   static ofBytes(name: string): PdfName {
     // Check permanent cache first (common names — always alive)
@@ -250,9 +303,7 @@ export class PdfName implements PdfPrimitive {
     let bytes = this.cachedBytes;
 
     if (bytes === null) {
-      const escaped = escapeName(this.value);
-
-      bytes = textEncoder.encode(`/${escaped}`);
+      bytes = textEncoder.encode(`/${this.escaped}`);
 
       this.cachedBytes = bytes;
     }

@@ -4,7 +4,7 @@
  * PDF Reference: Section 12.7.4.2 "Button Fields"
  */
 
-import { nameToText, PdfName } from "#src/objects/pdf-name";
+import { PdfName } from "#src/objects/pdf-name";
 
 import { TerminalField } from "./base";
 
@@ -58,7 +58,7 @@ export class CheckboxField extends TerminalField {
     const v = this.getInheritable("V");
 
     if (v instanceof PdfName) {
-      return nameToText(v.value);
+      return v.text;
     }
 
     return "Off";

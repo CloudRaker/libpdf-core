@@ -20,7 +20,7 @@
 import type { RefResolver } from "#src/helpers/types.ts";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
-import { nameToText, PdfName } from "#src/objects/pdf-name.ts";
+import { PdfName } from "#src/objects/pdf-name.ts";
 import type { PdfObject } from "#src/objects/pdf-object.ts";
 import { PdfRef } from "#src/objects/pdf-ref.ts";
 import { PdfStream } from "#src/objects/pdf-stream.ts";
@@ -168,8 +168,8 @@ function parseCMapFromEncoding(
   }
 
   // Predefined CMap (e.g., Identity-H)
-  if (encoding instanceof PdfName && encoding.value) {
-    return CMap.getPredefined(encoding.value) ?? CMap.identityH();
+  if (encoding instanceof PdfName && encoding.text) {
+    return CMap.getPredefined(encoding.text) ?? CMap.identityH();
   }
 
   // Embedded CMap stream
@@ -192,7 +192,7 @@ export function parseCompositeFont(
     toUnicodeMap?: ToUnicodeMap | null;
   } = {},
 ): CompositeFont {
-  const baseFontName = nameToText(dict.getName("BaseFont", options.resolver)?.value ?? "Unknown");
+  const baseFontName = dict.getName("BaseFont", options.resolver)?.text ?? "Unknown";
 
   // Parse encoding (CMap)
   const cmap = parseCMapFromEncoding(dict.get("Encoding", options.resolver), options);
