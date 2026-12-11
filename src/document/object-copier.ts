@@ -314,7 +314,7 @@ export class ObjectCopier {
     for (const [entryKey, value] of clonedDict) {
       const copied = this.copyObject(value);
 
-      copiedStream.set(entryKey.value, copied);
+      copiedStream.set(entryKey, copied);
     }
 
     return destRef;
@@ -337,7 +337,7 @@ export class ObjectCopier {
     for (const [key, value] of dict) {
       const copied = this.copyObject(value);
 
-      dict.set(key.value, copied);
+      dict.set(key, copied);
     }
 
     return dict;

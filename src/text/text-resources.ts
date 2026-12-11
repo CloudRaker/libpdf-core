@@ -13,6 +13,7 @@ import { Matrix } from "#src/helpers/matrix";
 import type { RefResolver } from "#src/helpers/types";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
+import { PdfName } from "#src/objects/pdf-name";
 import { PdfNumber } from "#src/objects/pdf-number";
 import { PdfStream } from "#src/objects/pdf-stream";
 
@@ -98,7 +99,7 @@ export class TextResources {
   }
 
   private lookup(category: string, name: string) {
-    return this.dict?.getDict(category, this.resolve)?.get(name, this.resolve);
+    return this.dict?.getDict(category, this.resolve)?.get(PdfName.ofBytes(name), this.resolve);
   }
 
   private parseToUnicode(fontDict: PdfDict): ToUnicodeMap | null {

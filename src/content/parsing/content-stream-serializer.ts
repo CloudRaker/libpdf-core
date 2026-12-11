@@ -8,6 +8,7 @@
 import { Operator } from "#src/content/operators";
 import { concatBytes } from "#src/helpers/buffer";
 import { formatPdfNumber } from "#src/helpers/format";
+import { escapeName } from "#src/objects/pdf-name";
 
 import {
   type AnyOperation,
@@ -181,38 +182,4 @@ export class ContentStreamSerializer {
 
     return new Uint8Array(escaped);
   }
-}
-
-/**
- * Escape special characters in PDF names.
- */
-function escapeName(name: string): string {
-  let result = "";
-
-  for (let i = 0; i < name.length; i++) {
-    const ch = name.charCodeAt(i);
-
-    // Characters that need #XX escaping
-    if (
-      ch < 0x21 ||
-      ch > 0x7e ||
-      ch === 0x23 ||
-      ch === 0x25 ||
-      ch === 0x28 ||
-      ch === 0x29 ||
-      ch === 0x2f ||
-      ch === 0x3c ||
-      ch === 0x3e ||
-      ch === 0x5b ||
-      ch === 0x5d ||
-      ch === 0x7b ||
-      ch === 0x7d
-    ) {
-      result += `#${ch.toString(16).padStart(2, "0")}`;
-    } else {
-      result += name.charAt(i);
-    }
-  }
-
-  return result;
 }

@@ -126,7 +126,7 @@ export class ObjectParser {
 
       case "name":
         this.shift();
-        return { object: PdfName.of(token.value), hasStream: false };
+        return { object: PdfName.ofBytes(token.value), hasStream: false };
 
       case "string":
         this.shift();
@@ -313,7 +313,7 @@ export class ObjectParser {
         throw new ObjectParseError(`Invalid dictionary key: expected name, got ${this.buf1.type}`);
       }
 
-      const key = PdfName.of(this.buf1.value);
+      const key = PdfName.ofBytes(this.buf1.value);
 
       this.shift(); // consume key
 

@@ -234,7 +234,7 @@ function encryptObject(obj: PdfObject, ctx: EncryptionContext): PdfObject {
         continue; // Skip Length, will be recalculated
       }
 
-      encryptedStream.set(key.value, encryptObject(value, ctx));
+      encryptedStream.set(key, encryptObject(value, ctx));
     }
 
     return encryptedStream;
@@ -245,7 +245,7 @@ function encryptObject(obj: PdfObject, ctx: EncryptionContext): PdfObject {
     const encrypted = new PdfDict();
 
     for (const [key, value] of obj) {
-      encrypted.set(key.value, encryptObject(value, ctx));
+      encrypted.set(key, encryptObject(value, ctx));
     }
 
     return encrypted;
@@ -278,7 +278,7 @@ function encryptStreamDict(stream: PdfStream, ctx: EncryptionContext): PdfStream
       continue;
     }
 
-    encrypted.set(key.value, encryptObject(value, ctx));
+    encrypted.set(key, encryptObject(value, ctx));
   }
 
   return encrypted;
@@ -331,7 +331,7 @@ function renumberRefs(obj: PdfObject, renumberMap: Map<number, number>): PdfObje
     const renumbered = new PdfStream([], obj.data);
 
     for (const [key, value] of obj) {
-      renumbered.set(key.value, renumberRefs(value, renumberMap));
+      renumbered.set(key, renumberRefs(value, renumberMap));
     }
 
     return renumbered;
@@ -341,7 +341,7 @@ function renumberRefs(obj: PdfObject, renumberMap: Map<number, number>): PdfObje
     const renumbered = new PdfDict();
 
     for (const [key, value] of obj) {
-      renumbered.set(key.value, renumberRefs(value, renumberMap));
+      renumbered.set(key, renumberRefs(value, renumberMap));
     }
 
     return renumbered;

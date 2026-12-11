@@ -320,9 +320,8 @@ export class TokenReader {
     }
 
     if (!hasEscape) {
-      // Common case: pure ASCII name with no escapes.
-      // Build string directly from byte range — no intermediate array,
-      // no Uint8Array allocation, no TextDecoder.
+      // Common case: no escapes. One character for each byte, as in the
+      // slow path below.
       this.scanner.moveTo(pos);
 
       let value = "";
@@ -381,7 +380,12 @@ export class TokenReader {
       bytes.push(byte);
     }
 
-    const value = sharedTextDecoder.decode(new Uint8Array(bytes));
+    // One character for each byte: a name is bytes, not text (ISO 32000-1, 7.3.5).
+    let value = "";
+
+    for (const byte of bytes) {
+      value += String.fromCharCode(byte);
+    }
 
     return { type: "name", value, position };
   }

@@ -4,7 +4,7 @@
  * PDF Reference: Section 12.7.4.2 "Button Fields"
  */
 
-import { PdfName } from "#src/objects/pdf-name";
+import { nameToText, PdfName } from "#src/objects/pdf-name";
 
 import { TerminalField } from "./base";
 
@@ -58,7 +58,7 @@ export class CheckboxField extends TerminalField {
     const v = this.getInheritable("V");
 
     if (v instanceof PdfName) {
-      return v.value;
+      return nameToText(v.value);
     }
 
     return "Off";
@@ -105,7 +105,9 @@ export class CheckboxField extends TerminalField {
     }
 
     // Set /V on field
-    this.dict.set("V", PdfName.of(value));
+    // An existing on-state keeps its bytes
+    const onWidget = this.getWidgets().find(widget => widget.getOnValue() === value);
+    this.dict.set("V", onWidget?.stateName(value) ?? PdfName.of(value));
 
     // Update /AS on each widget
     for (const widget of this.getWidgets()) {

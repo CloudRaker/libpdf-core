@@ -9,13 +9,54 @@ import type { PdfPrimitive } from "./pdf-primitive";
 // Plus anything outside printable ASCII (33-126)
 const NAME_NEEDS_ESCAPE = new Set([...WHITESPACE, ...DELIMITERS, CHAR_HASH]);
 
-/** Module-level encoder — avoids constructing one per escapeName call. */
 const textEncoder = new TextEncoder();
+const strictDecoder = new TextDecoder("utf-8", { fatal: true });
+
+/**
+ * The bytes of a text name, one character for each byte. Text with a
+ * character above U+007F becomes its UTF-8 bytes (PDF/A-2 and later need
+ * UTF-8 names).
+ */
+function textToNameBytes(text: string): string {
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) > 0x7f) {
+      let value = "";
+
+      for (const byte of textEncoder.encode(text)) {
+        value += String.fromCharCode(byte);
+      }
+
+      return value;
+    }
+  }
+
+  return text;
+}
+
+/** The text of a name: its UTF-8 decode, or its bytes as they are when they are not UTF-8. */
+export function nameToText(value: string): string {
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) > 0x7f) {
+      const bytes = new Uint8Array(value.length);
+
+      for (let j = 0; j < value.length; j++) {
+        bytes[j] = value.charCodeAt(j);
+      }
+
+      try {
+        return strictDecoder.decode(bytes);
+      } catch {
+        return value;
+      }
+    }
+  }
+
+  return value;
+}
 
 /**
  * Check whether a name is pure "safe" ASCII — every char is printable ASCII
- * (33–126) and not in the escape set. If so, no escaping is needed and we
- * can skip the TextEncoder entirely.
+ * (33–126) and not in the escape set. If so, no escaping is needed.
  */
 function isSimpleAsciiName(name: string): boolean {
   for (let i = 0; i < name.length; i++) {
@@ -30,28 +71,28 @@ function isSimpleAsciiName(name: string): boolean {
 }
 
 /**
- * Escape a PDF name for serialization.
+ * Escape a PDF name value for serialization. Each character is one byte.
  *
- * Uses #XX hex escaping for:
+ * Uses #XX hex escaping (always two digits) for:
  * - Bytes outside printable ASCII (33-126)
  * - Delimiter characters
  * - The # character itself
  */
-function escapeName(name: string): string {
-  // Fast path: pure safe ASCII — no encoding or escaping needed
+export function escapeName(name: string): string {
+  // Fast path: pure safe ASCII needs no escaping
   if (isSimpleAsciiName(name)) {
     return name;
   }
 
-  const bytes = textEncoder.encode(name);
-
   let result = "";
 
-  for (const byte of bytes) {
+  for (let i = 0; i < name.length; i++) {
+    const byte = name.charCodeAt(i);
+
     if (byte < 33 || byte > 126 || NAME_NEEDS_ESCAPE.has(byte)) {
       result += `#${HEX_TABLE[byte]}`;
     } else {
-      result += String.fromCharCode(byte);
+      result += name[i];
     }
   }
 
@@ -137,13 +178,26 @@ export class PdfName implements PdfPrimitive {
   /** Cached serialized form (e.g. "/Type"). Computed lazily on first toBytes(). */
   private cachedBytes: Uint8Array | null = null;
 
+  /** The bytes of the name, one character for each byte (codes 0 to 255). */
   private constructor(readonly value: string) {}
 
   /**
-   * Get or create an interned PdfName for the given string.
+   * Get or create an interned PdfName for the given text.
    * The leading `/` should NOT be included.
+   *
+   * Non-ASCII text becomes its UTF-8 bytes: `PdfName.of("Caf\u00e9")`
+   * writes `/Caf#C3#A9`. To use the name of an object read from a file,
+   * pass the PdfName itself, not its `value`.
    */
-  static of(name: string): PdfName {
+  static of(text: string): PdfName {
+    return PdfName.ofBytes(textToNameBytes(text));
+  }
+
+  /**
+   * @internal Get or create an interned PdfName from its bytes, one
+   * character for each byte (codes 0 to 255), as the parser reads them.
+   */
+  static ofBytes(name: string): PdfName {
     // Check permanent cache first (common names — always alive)
     const permanent = PdfName.permanentCache.get(name);
 

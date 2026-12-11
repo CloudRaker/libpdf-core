@@ -624,7 +624,7 @@ export class DocumentParser {
             const decryptedValue = decryptObject(value, objNum, genNum);
 
             if (decryptedValue !== value) {
-              newStream.set(key.value, decryptedValue);
+              newStream.set(key, decryptedValue);
             }
           }
 
@@ -635,7 +635,7 @@ export class DocumentParser {
           const decryptedDict = new PdfDict();
 
           for (const [key, value] of obj) {
-            decryptedDict.set(key.value, decryptObject(value, objNum, genNum));
+            decryptedDict.set(key, decryptObject(value, objNum, genNum));
           }
 
           return decryptedDict;
