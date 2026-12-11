@@ -20,13 +20,13 @@ console.log(`${pdf.getPageCount()} pages`);
 
 Load a PDF from bytes.
 
-| Param                   | Type          | Default  | Description                                          |
-| ----------------------- | ------------- | -------- | ---------------------------------------------------- |
-| `bytes`                 | `Uint8Array`  | required | PDF file bytes                                       |
-| `[options]`             | `LoadOptions` |          |                                                      |
-| `[options.credentials]` | `string`      |          | User or owner password                               |
-| `[options.lenient]`     | `boolean`     | `true`   | Enable lenient parsing for malformed PDFs            |
-| `[options.decrypt]`     | `boolean`     | `true`   | Set `false` to read stored bytes, with no decryption |
+| Param                   | Type          | Default  | Description                                                                                   |
+| ----------------------- | ------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `bytes`                 | `Uint8Array`  | required | PDF file bytes                                                                                |
+| `[options]`             | `LoadOptions` |          |                                                                                               |
+| `[options.credentials]` | `string`      |          | User or owner password                                                                        |
+| `[options.lenient]`     | `boolean`     | `true`   | Enable lenient parsing for malformed PDFs                                                     |
+| `[options.decrypt]`     | `boolean`     | `true`   | Set `false` to read stored bytes, with no decryption. Read methods then return encrypted data |
 
 **Returns**: `Promise<PDF>`
 
@@ -45,7 +45,7 @@ const encrypted = await PDF.load(bytes, { credentials: "secret" });
 // Strict parsing (throws on malformed PDFs)
 const strict = await PDF.load(bytes, { lenient: false });
 
-// Stored bytes, no password (a save that changes the file throws)
+// Stored bytes, no password: reads return encrypted data, a changing save throws
 const raw = await PDF.load(bytes, { decrypt: false });
 ```
 
