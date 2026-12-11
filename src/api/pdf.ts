@@ -93,7 +93,7 @@ import { PDFSignature } from "./pdf-signature";
  * Options for loading a PDF.
  */
 export interface LoadOptions extends ParseOptions {
-  // Inherits credentials, lenient from ParseOptions
+  // Inherits credentials, decrypt, lenient from ParseOptions
 
   /**
    * In each save of the document, write a string whose bytes hold `obj`,
@@ -298,6 +298,9 @@ export class PDF {
   /** From `LoadOptions.hexKeywordStrings`. */
   private readonly hexKeywordStrings: boolean;
 
+  /** True when `LoadOptions.decrypt` is false and the file is encrypted. */
+  private readonly storedBytesOnly: boolean;
+
   /** The decode limit and count of the document, kept by `reload()`. */
   private readonly maxDecodedBytes: number | undefined;
 
@@ -374,9 +377,11 @@ export class PDF {
       usesXRefStreams: boolean;
       hexKeywordStrings?: boolean;
       maxDecodedBytes?: number;
+      storedBytesOnly?: boolean;
     },
   ) {
     this.ctx = ctx;
+    this.storedBytesOnly = options.storedBytesOnly ?? false;
     this.hexKeywordStrings = options.hexKeywordStrings ?? false;
     this.maxDecodedBytes = options.maxDecodedBytes;
     this.originalBytes = originalBytes;
@@ -401,7 +406,7 @@ export class PDF {
    * Load a PDF from bytes.
    *
    * @param bytes - The PDF file bytes
-   * @param options - Load options (credentials, lenient mode)
+   * @param options - Load options (credentials, lenient mode, decrypt)
    * @returns The loaded PDF document
    * @throws {Error} If the document has no catalog (missing /Root in trailer)
    * @throws {Error} If parsing fails and lenient mode is disabled
@@ -482,6 +487,7 @@ export class PDF {
       usesXRefStreams,
       hexKeywordStrings: options?.hexKeywordStrings,
       maxDecodedBytes: parser.maxDecodedBytes,
+      storedBytesOnly: options?.decrypt === false && parsed.isEncrypted,
     });
   }
 
@@ -3325,6 +3331,13 @@ export class PDF {
         bytes: this.originalBytes,
         xrefOffset: this.originalXRefOffset,
       };
+    }
+
+    // Objects hold stored bytes: a save would write them as plain data into an encrypted file.
+    if (this.storedBytesOnly) {
+      throw new Error(
+        "Cannot save a document that was loaded with decrypt: false. Load it again to change it.",
+      );
     }
 
     // Get root reference from trailer

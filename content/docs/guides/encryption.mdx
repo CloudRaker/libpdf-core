@@ -56,6 +56,19 @@ console.log(pdf.isAuthenticated); // false - no password provided
 console.log(pdf.getPageCount()); // Structure is accessible
 ```
 
+To read the objects exactly as stored, pass `decrypt: false`. No password is
+needed, and `credentials` is ignored. Each string and stream keeps its stored
+(encrypted) bytes. Objects inside an object stream cannot be read, because the
+stream itself is encrypted. A save that would change the file throws, because
+it would write the stored bytes as plain data.
+
+```ts
+const raw = await PDF.load(bytes, { decrypt: false });
+
+console.log(raw.isEncrypted); // true
+console.log(raw.isAuthenticated); // false
+```
+
 ## Encrypt on Save
 
 ### Simple Password Protection
