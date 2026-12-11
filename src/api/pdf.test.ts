@@ -1668,6 +1668,52 @@ describe("PDF", () => {
       });
     });
 
+    describe("Info dictionary inside the trailer", () => {
+      const load = async () =>
+        PDF.load(await loadFixture("text", "variety/sample_fonts_solidconvertor.pdf"));
+
+      it("reads the entries without a change to the document", async () => {
+        const pdf = await load();
+
+        expect(pdf.getProducer()).toBe("Solid Converter PDF");
+        expect(pdf.hasChanges()).toBe(false);
+      });
+
+      it.each([false, true])(
+        "keeps an edit and the other entries (incremental: %s)",
+        async incremental => {
+          const pdf = await load();
+
+          pdf.setTitle("Edited");
+
+          expect(pdf.hasChanges()).toBe(true);
+
+          const saved = await PDF.load(await pdf.save({ incremental }));
+
+          expect(saved.getTitle()).toBe("Edited");
+          expect(saved.getProducer()).toBe("Solid Converter PDF");
+        },
+      );
+
+      it.each([false, true])(
+        "keeps a custom entry from setInfoEntry (incremental: %s)",
+        async incremental => {
+          const pdf = await load();
+
+          pdf.setInfoEntry("InvoiceNumber", "1");
+
+          expect(pdf.hasChanges()).toBe(true);
+
+          const saved = await PDF.load(await pdf.save({ incremental }));
+
+          expect(saved.getInfoEntry("InvoiceNumber")).toBe("1");
+          expect(saved.getProducer()).toBe("Solid Converter PDF");
+          // No default entries of a new dictionary (Title "Untitled") replace the old ones.
+          expect(saved.getTitle()).toBe("");
+        },
+      );
+    });
+
     describe("setTitle with showInWindowTitleBar", () => {
       it("sets DisplayDocTitle in ViewerPreferences", async () => {
         const pdf = PDF.create();

@@ -655,6 +655,9 @@ export class DocumentParser {
             }
           }
 
+          // Decryption is not a change to the document
+          newStream.clearDirty();
+
           return newStream;
         }
 
@@ -664,6 +667,8 @@ export class DocumentParser {
           for (const [key, value] of obj) {
             decryptedDict.set(key.value, decryptObject(value, objNum, genNum));
           }
+
+          decryptedDict.clearDirty();
 
           return decryptedDict;
         }

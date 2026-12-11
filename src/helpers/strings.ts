@@ -2,13 +2,16 @@
  * PDF string encoding utilities.
  */
 
-import { CHAR_BACKSLASH, CHAR_PARENTHESIS_CLOSE, CHAR_PARENTHESIS_OPEN } from "./chars";
+import { CHAR_BACKSLASH, CHAR_PARENTHESIS_CLOSE, CHAR_PARENTHESIS_OPEN, CR } from "./chars";
+
+const CHAR_LOWER_R = 0x72;
 
 /**
  * Escape a PDF literal string for serialization.
  *
  * Handles:
  * - Backslash escaping for \, (, )
+ * - CR as \r, which a reader would otherwise turn into LF
  * - Other bytes pass through unchanged
  *
  * @param bytes - Raw string bytes
@@ -22,7 +25,8 @@ export function escapeLiteralString(bytes: Uint8Array): Uint8Array {
     if (
       byte === CHAR_BACKSLASH ||
       byte === CHAR_PARENTHESIS_OPEN ||
-      byte === CHAR_PARENTHESIS_CLOSE
+      byte === CHAR_PARENTHESIS_CLOSE ||
+      byte === CR
     ) {
       escapeCount++;
     }
@@ -45,6 +49,10 @@ export function escapeLiteralString(bytes: Uint8Array): Uint8Array {
     } else if (byte === CHAR_PARENTHESIS_CLOSE) {
       result[j++] = CHAR_BACKSLASH;
       result[j++] = CHAR_PARENTHESIS_CLOSE;
+    } else if (byte === CR) {
+      // A reader turns a raw CR or CR LF inside a literal string into LF
+      result[j++] = CHAR_BACKSLASH;
+      result[j++] = CHAR_LOWER_R;
     } else {
       result[j++] = byte;
     }
