@@ -20,6 +20,7 @@ import {
   isStandard14Font,
 } from "#src/fonts/standard-14";
 import { parseToUnicode, type ToUnicodeMap } from "#src/fonts/to-unicode";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import type { RefResolver } from "#src/helpers/types";
 import { unicodeToGlyphName } from "#src/helpers/unicode";
 import { PdfDict } from "#src/objects/pdf-dict";
@@ -426,7 +427,8 @@ export function parseExistingFont(
         // Type0 fonts have a DescendantFonts array with exactly one CIDFont.
         try {
           cidFont = parseCIDFontFromDescendants(resolved, resolver);
-        } catch {
+        } catch (error) {
+          rethrowIfFatal(error);
           // Ignore parsing errors — we can still use the font
           // with approximate metrics
         }
@@ -434,7 +436,8 @@ export function parseExistingFont(
         // Parse as SimpleFont for accurate metrics
         try {
           simpleFont = parseSimpleFont(resolved, { resolver });
-        } catch {
+        } catch (error) {
+          rethrowIfFatal(error);
           // Ignore parsing errors for existing fonts
         }
       }
@@ -480,7 +483,8 @@ function parseToUnicodeMap(type0Dict: PdfDict, resolver: RefResolver): ToUnicode
 
   try {
     return parseToUnicode(toUnicode.getDecodedData());
-  } catch {
+  } catch (error) {
+    rethrowIfFatal(error);
     return null;
   }
 }

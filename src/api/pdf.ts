@@ -298,6 +298,9 @@ export class PDF {
   /** From `LoadOptions.hexKeywordStrings`. */
   private readonly hexKeywordStrings: boolean;
 
+  /** The decode limit and count of the document, kept by `reload()`. */
+  private readonly maxDecodedBytes: number | undefined;
+
   private originalBytes: Uint8Array;
   private originalXRefOffset: number;
 
@@ -370,10 +373,12 @@ export class PDF {
       isLinearized: boolean;
       usesXRefStreams: boolean;
       hexKeywordStrings?: boolean;
+      maxDecodedBytes?: number;
     },
   ) {
     this.ctx = ctx;
     this.hexKeywordStrings = options.hexKeywordStrings ?? false;
+    this.maxDecodedBytes = options.maxDecodedBytes;
     this.originalBytes = originalBytes;
     this.originalXRefOffset = originalXRefOffset;
     this._isNewlyCreated = options.isNewlyCreated;
@@ -476,6 +481,7 @@ export class PDF {
       isLinearized,
       usesXRefStreams,
       hexKeywordStrings: options?.hexKeywordStrings,
+      maxDecodedBytes: parser.maxDecodedBytes,
     });
   }
 
@@ -491,7 +497,7 @@ export class PDF {
   // oxlint-disable-next-line typescript/require-await
   async reload(bytes: Uint8Array): Promise<void> {
     const scanner = new Scanner(bytes);
-    const parser = new DocumentParser(scanner);
+    const parser = new DocumentParser(scanner, { maxDecodedStreamBytes: this.maxDecodedBytes });
 
     const parsed = parser.parse();
 

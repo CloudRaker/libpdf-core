@@ -37,7 +37,10 @@ const CHAR_n = 0x6e;
  * Handles incremental updates via /Prev chain.
  */
 export class XRefParser {
-  constructor(private scanner: Scanner) {}
+  constructor(
+    private scanner: Scanner,
+    private maxDecodedBytes?: number,
+  ) {}
 
   /**
    * Find the startxref offset by scanning backwards from end of file.
@@ -194,7 +197,9 @@ export class XRefParser {
    */
   parseStream(): XRefData {
     // Parse the indirect object containing the xref stream
-    const parser = new IndirectObjectParser(this.scanner);
+    const parser = new IndirectObjectParser(this.scanner, undefined, {
+      maxDecodedBytes: this.maxDecodedBytes,
+    });
     const indirectObj = parser.parseObject();
 
     if (!(indirectObj.value instanceof PdfStream)) {

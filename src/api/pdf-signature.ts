@@ -12,6 +12,7 @@
 
 import { SignatureField } from "#src/document/forms/fields";
 import { hexToBytes } from "#src/helpers/buffer.ts";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import { formatPdfDate } from "#src/helpers/format.ts";
 import { generateUniqueName } from "#src/helpers/strings";
 import { PdfArray } from "#src/objects/pdf-array";
@@ -736,6 +737,7 @@ export class PDFSignature {
         await builder.addLtvData(ltvData);
         processed += 1;
       } catch (error) {
+        rethrowIfFatal(error);
         warnings.push({
           code: "LTV_GATHER_FAILED",
           message: `Could not gather LTV for "${field.name}": ${
@@ -970,6 +972,7 @@ export class PDFSignature {
 
       return ltvData;
     } catch (error) {
+      rethrowIfFatal(error);
       warnings.push({
         code: "DOC_TS_LTV_FAILED",
         message: `Could not gather LTV data for document timestamp: ${error instanceof Error ? error.message : String(error)}`,

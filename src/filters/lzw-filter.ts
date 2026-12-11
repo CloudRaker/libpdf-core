@@ -21,9 +21,9 @@ export class LZWFilter implements Filter {
   private static readonly CLEAR_CODE = 256;
   private static readonly EOD_CODE = 257;
 
-  decode(data: Uint8Array, params?: PdfDict): Uint8Array {
+  decode(data: Uint8Array, params?: PdfDict, maxOutput?: number): Uint8Array {
     const earlyChange = params?.getNumber("EarlyChange")?.value ?? 1;
-    const result = this.lzwDecode(data, earlyChange);
+    const result = this.lzwDecode(data, earlyChange, maxOutput);
 
     // Apply predictor if specified
     if (params) {
@@ -42,9 +42,10 @@ export class LZWFilter implements Filter {
     throw new Error("LZW encoding not implemented");
   }
 
-  private lzwDecode(data: Uint8Array, earlyChange: number): Uint8Array {
+  private lzwDecode(data: Uint8Array, earlyChange: number, maxOutput?: number): Uint8Array {
     const output = new ByteWriter(undefined, {
       initialSize: data.length * 4, // Estimate output size (LZW can expand up to 4x)
+      maxSize: maxOutput,
     });
 
     // LZW constants

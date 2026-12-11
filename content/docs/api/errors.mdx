@@ -95,6 +95,18 @@ Stream decompression failed.
 
 ---
 
+### DecodeLimitError
+
+**Extends**: `Error`
+
+A stream decoded to more than `LoadOptions.maxDecodedStreamBytes`. Lenient parsing does not recover from it.
+
+**Properties**:
+
+- `maxBytes`: the limit, in bytes
+
+---
+
 ### StructureError
 
 **Extends**: `RecoverableParseError`

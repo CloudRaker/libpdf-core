@@ -7,6 +7,7 @@
  * no longer matches /L. A full save writes the file without it.
  */
 
+import { rethrowIfFatal } from "#src/helpers/errors";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfNumber } from "#src/objects/pdf-number";
 import type { PdfObject } from "#src/objects/pdf-object";
@@ -94,7 +95,8 @@ export function isLinearizedDocument(
       isLinearizationDict(dict) &&
       dict.getNumber("L")?.value === fileLength
     );
-  } catch {
+  } catch (error) {
+    rethrowIfFatal(error);
     return false;
   }
 }
