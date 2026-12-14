@@ -276,6 +276,17 @@ describe("a new field with an appearance", () => {
       // @ts-expect-error draw must be a function
       pdf.sign({ signer, appearance: { rect: [0, 0, 1, 1], draw: "seal" } }),
     ).rejects.toThrow(/must be a function/);
+    await expect(
+      pdf.sign({
+        signer,
+        appearance: {
+          rect: [0, 0, 1, 1],
+          draw: () => {
+            throw new Error("no seal");
+          },
+        },
+      }),
+    ).rejects.toThrow("no seal");
     expect(pdf.getForm()?.getSignatureFields() ?? []).toHaveLength(0);
   });
 

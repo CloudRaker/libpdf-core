@@ -331,6 +331,7 @@ export class PDFSignature {
     }
 
     const pageRef = this.resolveWidgetPage(resolved.appearance, "signature field");
+    const appearanceRef = this.drawAppearance(resolved.appearance);
 
     // Create signature dictionary with placeholders
     const signatureDict = PdfDict.of({
@@ -364,6 +365,7 @@ export class PDFSignature {
       fieldName: resolved.fieldName,
       pageRef,
       appearance: resolved.appearance,
+      appearanceRef,
       valueRef: signatureRef,
       namePrefix: "Signature_",
       // appearance always places a new field
@@ -403,13 +405,22 @@ export class PDFSignature {
     fieldName?: string;
     pageRef: PdfRef;
     appearance?: SignatureAppearance;
+    appearanceRef?: PdfRef;
     valueRef: PdfRef;
     namePrefix: string;
     reuseFirstEmpty: boolean;
     keepSigFlags?: boolean;
   }): void {
-    const { fieldName, pageRef, appearance, valueRef, namePrefix, reuseFirstEmpty, keepSigFlags } =
-      options;
+    const {
+      fieldName,
+      pageRef,
+      appearance,
+      appearanceRef,
+      valueRef,
+      namePrefix,
+      reuseFirstEmpty,
+      keepSigFlags,
+    } = options;
 
     const form = this.pdf.getOrCreateForm();
 
@@ -522,16 +533,8 @@ export class PDFSignature {
     // F 4 (Print) only: Locked would stop a viewer from editing a visible box
     fieldDict.set("F", PdfNumber.of(4));
 
-    if (appearance.draw) {
-      const surface = new AppearanceSurface(this.pdf.context, x2 - x1, y2 - y1);
-      const result: unknown = appearance.draw(surface);
-
-      // Drawing after an await would miss the appearance stream
-      if (result instanceof Promise) {
-        throw new SignatureError("INVALID_OPTIONS", "appearance.draw must be synchronous");
-      }
-
-      fieldDict.set("AP", PdfDict.of({ N: surface.toFormXObject() }));
+    if (appearanceRef) {
+      fieldDict.set("AP", PdfDict.of({ N: appearanceRef }));
     }
 
     // A widget that no page lists is never drawn
@@ -548,6 +551,24 @@ export class PDFSignature {
 
       list.push(fieldRef);
     }
+  }
+
+  /** Runs `draw` before the field and the signature change the PDF, so a throw leaves them as they were. */
+  private drawAppearance(appearance: SignatureAppearance | undefined): PdfRef | undefined {
+    if (!appearance?.draw) {
+      return undefined;
+    }
+
+    const [x1, y1, x2, y2] = normalizeRect(...appearance.rect);
+    const surface = new AppearanceSurface(this.pdf.context, x2 - x1, y2 - y1);
+    const result: unknown = appearance.draw(surface);
+
+    // Drawing after an await would miss the appearance stream
+    if (result instanceof Promise) {
+      throw new SignatureError("INVALID_OPTIONS", "appearance.draw must be synchronous");
+    }
+
+    return surface.toFormXObject();
   }
 
   /** The page ref of a new widget. Throws before the PDF changes. */
@@ -1034,6 +1055,7 @@ export class PDFSignature {
     const { timestampAuthority, digestAlgorithm, estimatedSize, fieldName, appearance } = options;
 
     const pageRef = this.resolveWidgetPage(appearance, "timestamp field");
+    const appearanceRef = this.drawAppearance(appearance);
 
     // Build the /Type /DocTimeStamp dictionary with placeholders.
     const timestampDict = PdfDict.of({
@@ -1059,6 +1081,7 @@ export class PDFSignature {
       fieldName,
       pageRef,
       appearance,
+      appearanceRef,
       valueRef: timestampRef,
       namePrefix: "Timestamp_",
       reuseFirstEmpty: false,
