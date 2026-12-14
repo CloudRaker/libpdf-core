@@ -153,6 +153,19 @@ describe("an existing field with a visible widget", () => {
 
     await expect(call).rejects.toThrow(/already has a widget/);
   });
+
+  it("with an appearance and no fieldName, adds a new field", async () => {
+    const input = await withVisibleField("merged");
+    const { bytes } = await (
+      await PDF.load(input)
+    ).sign({
+      signer,
+      appearance: { rect: [0, 0, 5, 5] },
+    });
+    const fields = (await PDF.load(bytes)).getForm()!.getSignatureFields();
+
+    expect(fields.map(f => f.isSigned())).toEqual([false, true]);
+  });
 });
 
 describe("a new field with an appearance", () => {

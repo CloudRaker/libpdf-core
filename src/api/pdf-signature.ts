@@ -361,7 +361,8 @@ export class PDFSignature {
       appearance: resolved.appearance,
       valueRef: signatureRef,
       namePrefix: "Signature_",
-      reuseFirstEmpty: true,
+      // appearance always places a new field
+      reuseFirstEmpty: !resolved.appearance,
       keepSigFlags: resolved.sigFlags === "keep",
     });
 
