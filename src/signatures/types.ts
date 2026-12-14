@@ -5,8 +5,6 @@
  * ETSI EN 319 142-1 (PAdES)
  */
 
-import type { PDFEmbeddedPage } from "#src/api/pdf-embedded-page";
-import type { PDFFormXObject } from "#src/drawing/resources/index";
 import type { PdfString } from "#src/objects/pdf-string";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -172,8 +170,9 @@ export interface RevocationProvider {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Where and how a new signature field shows on a page. Without it, a new
- * field gets an invisible widget (`/Rect [0 0 0 0]`).
+ * Where a new signature field shows on a page. Without it, a new field gets
+ * an invisible widget (`/Rect [0 0 0 0]`). The widget has no appearance
+ * stream (/AP), so viewers draw nothing in the box.
  *
  * It applies to a new field, or to an existing field with no widget. An
  * existing field that has a widget keeps its own /Rect, /F, /P and /AP, and
@@ -185,14 +184,6 @@ export interface SignatureAppearance {
 
   /** Widget rectangle in default user space: `[x1, y1, x2, y2]`. */
   rect: [number, number, number, number];
-
-  /**
-   * The widget appearance (/AP /N), from `pdf.createFormXObject()` or
-   * `pdf.embedPage()`. Viewers scale its bounding box into `rect`. Without it,
-   * viewers draw nothing in the box. Make it on the same `PDF` that signs:
-   * it is not checked, and one from another `PDF` points to the wrong object.
-   */
-  xobject?: PDFFormXObject | PDFEmbeddedPage;
 }
 
 /**

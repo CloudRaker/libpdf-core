@@ -187,27 +187,15 @@ Pass `appearance` to place it on a page. `page` is a zero-based index. `rect` is
 `[x1, y1, x2, y2]` in default user space.
 
 ```ts
-const xobject = pdf.createFormXObject({
-  bbox: { x: 0, y: 0, width: 200, height: 50 },
-  operators: [ops.setNonStrokingGray(0.9), ops.rectangle(0, 0, 200, 50), ops.fill()],
-});
-
 await pdf.sign({
   signer,
   fieldName: "Approval",
-  appearance: { page: 1, rect: [50, 50, 250, 100], xobject }, // xobject is optional
+  appearance: { page: 1, rect: [50, 50, 250, 100] },
 });
 ```
 
-`xobject` becomes the widget appearance (`/AP /N`). Make it with
-`pdf.createFormXObject()`, or use a page from `pdf.embedPage()`. Viewers scale
-its bounding box into `rect`. Without `xobject`, the widget has no `/AP` and
-viewers draw nothing in the box.
-
-<Callout type="warn">
-  Make `xobject` on the same `PDF` instance that signs. The library does not check this. An
-  `xobject` from another instance points to the wrong object.
-</Callout>
+The widget has no appearance stream (`/AP`), so viewers draw nothing in the
+box. Signature panels still show the field and its position.
 
 `appearance` also works with `prepareSignature()` and `addTimestamp()`.
 

@@ -1,5 +1,4 @@
 import { PDF } from "#src/api/pdf";
-import { ops } from "#src/index";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
 import { PdfName } from "#src/objects/pdf-name";
@@ -165,16 +164,13 @@ describe("a new field with an appearance", () => {
     return PDF.load(await pdf.save());
   }
 
-  it("sign() puts the widget on the page with the rect and the appearance", async () => {
-    const pdf = await twoPages();
-    const xobject = pdf.createFormXObject({
-      bbox: { x: 0, y: 0, width: 100, height: 40 },
-      operators: [ops.setNonStrokingGray(0), ops.rectangle(0, 0, 100, 40), ops.fill()],
-    });
-    const { bytes } = await pdf.sign({
+  it("sign() puts the widget on the page with the rect", async () => {
+    const { bytes } = await (
+      await twoPages()
+    ).sign({
       signer,
       fieldName: "Seal",
-      appearance: { page: 1, rect: [110, 60, 10, 20], xobject },
+      appearance: { page: 1, rect: [110, 60, 10, 20] },
     });
     const signed = await PDF.load(bytes);
     const widget = widgetOf(signed, "Seal");
@@ -184,18 +180,7 @@ describe("a new field with an appearance", () => {
     expect(widget.getNumber("F")?.value).toBe(4);
     expect(signed.getPage(1)!.dict.getArray("Annots")?.length).toBe(1);
     expect(signed.getPage(0)!.dict.getArray("Annots")?.length ?? 0).toBe(0);
-
-    const resolve = signed.context.registry.resolve.bind(signed.context.registry);
-    const stream = widget.getDict("AP")?.get("N", resolve);
-
-    expect(stream).toBeInstanceOf(PdfStream);
-
-    expect((stream as PdfStream).getArray("BBox")?.toArray()).toEqual(
-      [0, 0, 100, 40].map(n => PdfNumber.of(n)),
-    );
-    expect(new TextDecoder().decode((stream as PdfStream).getDecodedData())).toContain(
-      "0 0 100 40 re",
-    );
+    expect(widget.has("AP")).toBe(false);
     expect(await new PinnedKeyVerifier([signer.certificate]).verify(bytes)).not.toBeNull();
   });
 
@@ -207,18 +192,6 @@ describe("a new field with an appearance", () => {
     expect(widget.getArray("Rect")?.toArray()).toEqual([0, 0, 0, 0].map(n => PdfNumber.of(n)));
     expect(widget.getNumber("F")?.value).toBe(132);
     expect(widget.has("AP")).toBe(false);
-  });
-
-  it("without an xobject it writes no /AP", async () => {
-    const { bytes } = await (
-      await twoPages()
-    ).sign({
-      signer,
-      fieldName: "Seal",
-      appearance: { rect: [0, 0, 50, 50] },
-    });
-
-    expect(widgetOf(await PDF.load(bytes), "Seal").has("AP")).toBe(false);
   });
 
   it("addTimestamp() places a timestamp field with the rect", async () => {
