@@ -61,6 +61,7 @@ export type {
   RevocationProvider,
   SignatureAlgorithm,
   Signer,
+  SignatureAppearance,
   SignOptions,
   SignResult,
   SignWarning,
