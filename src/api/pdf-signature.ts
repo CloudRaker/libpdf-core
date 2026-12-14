@@ -61,6 +61,7 @@ import {
 } from "#src/signatures/types";
 import { hashData } from "#src/signatures/utils";
 
+import { AppearanceSurface } from "./drawing-surface";
 import type { PDF } from "./pdf";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -73,7 +74,7 @@ function textString(value: string | PdfString): PdfString {
 }
 
 function validateAppearance(appearance: SignatureAppearance): void {
-  const { page, rect } = appearance;
+  const { page, rect, draw } = appearance;
 
   if (page !== undefined && !(Number.isInteger(page) && page >= 0)) {
     throw new SignatureError(
@@ -84,6 +85,10 @@ function validateAppearance(appearance: SignatureAppearance): void {
 
   if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(n => Number.isFinite(n))) {
     throw new SignatureError("INVALID_OPTIONS", "appearance.rect must be four finite numbers");
+  }
+
+  if (draw !== undefined && typeof draw !== "function") {
+    throw new SignatureError("INVALID_OPTIONS", "appearance.draw must be a function");
   }
 }
 
@@ -515,6 +520,18 @@ export class PDFSignature {
     fieldDict.set("Rect", new PdfArray([x1, y1, x2, y2].map(n => PdfNumber.of(n))));
     // F 4 (Print) only: Locked would stop a viewer from editing a visible box
     fieldDict.set("F", PdfNumber.of(4));
+
+    if (appearance.draw) {
+      const surface = new AppearanceSurface(this.pdf.context, x2 - x1, y2 - y1);
+      const result: unknown = appearance.draw(surface);
+
+      // Drawing after an await would miss the appearance stream
+      if (result instanceof Promise) {
+        throw new SignatureError("INVALID_OPTIONS", "appearance.draw must be synchronous");
+      }
+
+      fieldDict.set("AP", PdfDict.of({ N: surface.toFormXObject() }));
+    }
 
     // A widget that no page lists is never drawn
     const registry = this.pdf.context.registry;

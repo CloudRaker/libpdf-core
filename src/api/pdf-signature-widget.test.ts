@@ -1,3 +1,4 @@
+import type { DrawingSurface } from "#src/api/drawing-surface";
 import { PDF } from "#src/api/pdf";
 import { PdfArray } from "#src/objects/pdf-array";
 import { PdfDict } from "#src/objects/pdf-dict";
@@ -80,6 +81,22 @@ async function withVisibleField(kind: "merged" | "kids"): Promise<Uint8Array> {
   }
 
   return pdf.save();
+}
+
+/** Takes a page or an appearance surface. */
+function seal(surface: DrawingSurface): void {
+  surface.drawRectangle({ x: 0, y: 0, width: 100, height: 40, borderWidth: 1 });
+  surface.drawText("Signed", { x: 8, y: 16, size: 10 });
+}
+
+/** The /AP /N form XObject of a widget. */
+function normalAppearance(pdf: PDF, widget: PdfDict): PdfStream {
+  const resolve = pdf.context.registry.resolve.bind(pdf.context.registry);
+  const stream = widget.getDict("AP", resolve)?.get("N", resolve);
+
+  expect(stream).toBeInstanceOf(PdfStream);
+
+  return stream as PdfStream;
 }
 
 /** The widget dict that holds the visible entries: the field itself, or its first kid. */
@@ -242,6 +259,52 @@ describe("a new field with an appearance", () => {
     await expect(pdf.sign({ signer, appearance: { rect: [0, 0, Number.NaN, 1] } })).rejects.toThrow(
       /four finite numbers/,
     );
+    await expect(
+      // @ts-expect-error draw must be a function
+      pdf.sign({ signer, appearance: { rect: [0, 0, 1, 1], draw: "seal" } }),
+    ).rejects.toThrow(/must be a function/);
     expect(pdf.getForm()?.getSignatureFields() ?? []).toHaveLength(0);
+  });
+
+  it("sign() draws the appearance into /AP /N", async () => {
+    const pdf = await twoPages();
+
+    seal(pdf.getPage(0)!);
+
+    const { bytes } = await pdf.sign({
+      signer,
+      fieldName: "Seal",
+      appearance: { page: 1, rect: [110, 60, 10, 20], draw: seal },
+    });
+    const signed = await PDF.load(bytes);
+    const resolve = signed.context.registry.resolve.bind(signed.context.registry);
+    const form = normalAppearance(signed, widgetOf(signed, "Seal"));
+    const fonts = form.getDict("Resources", resolve)?.getDict("Font", resolve);
+    const font = fonts?.get("F0", resolve);
+
+    expect(form.getName("Subtype")?.value).toBe("Form");
+    expect(form.getArray("BBox")?.toArray()).toEqual([0, 0, 100, 40].map(n => PdfNumber.of(n)));
+    expect(font instanceof PdfDict && font.getName("BaseFont")?.value).toBe("Helvetica");
+    expect(new TextDecoder().decode(form.getDecodedData())).toMatch(/100 40 l[\s\S]*\/F0 10 Tf/);
+    expect(await new PinnedKeyVerifier([signer.certificate]).verify(bytes)).not.toBeNull();
+  });
+
+  it("prepareSignature() and addTimestamp() draw the appearance", async () => {
+    const appearance = { page: 1, rect: RECT as [number, number, number, number], draw: seal };
+    const prepared = await (await twoPages()).prepareSignature({ fieldName: "Seal", appearance });
+    const placed = await PDF.load(prepared.bytes);
+    const stamped = await PDF.load(
+      (
+        await (
+          await twoPages()
+        ).addTimestamp({ timestampAuthority: tsa, fieldName: "Seal", appearance })
+      ).bytes,
+    );
+
+    for (const pdf of [placed, stamped]) {
+      expect(normalAppearance(pdf, widgetOf(pdf, "Seal")).getArray("BBox")?.toArray()).toEqual(
+        [0, 0, 100, 40].map(n => PdfNumber.of(n)),
+      );
+    }
   });
 });
