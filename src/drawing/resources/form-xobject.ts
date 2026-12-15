@@ -10,6 +10,7 @@ import { PdfNumber } from "#src/objects/pdf-number";
 import type { PdfRef } from "#src/objects/pdf-ref";
 import { PdfStream } from "#src/objects/pdf-stream";
 
+import { usesNamedResource } from "./named-resources";
 import type { BBox } from "./types";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -57,7 +58,14 @@ export interface FormXObjectOptions {
    * Usually starts at { x: 0, y: 0, width, height }.
    */
   bbox: BBox;
-  /** Operators that draw the form content */
+  /**
+   * Operators that draw the form content.
+   *
+   * An operator can name a resource that is registered on a page, for
+   * example a font from `page.registerFont()`. The content then takes its
+   * resources from each page that it is drawn on: register the resource
+   * on each of those pages.
+   */
   operators: Operator[];
 }
 
@@ -126,6 +134,10 @@ export class PDFFormXObject {
         PdfNumber.of(y + height),
       ]),
     });
+
+    if (!usesNamedResource(options.operators)) {
+      dict.set("Resources", new PdfDict());
+    }
 
     return new PdfStream(dict, contentBytes);
   }

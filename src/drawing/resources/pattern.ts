@@ -10,6 +10,7 @@ import { PdfNumber } from "#src/objects/pdf-number";
 import type { PdfRef } from "#src/objects/pdf-ref";
 import { PdfStream } from "#src/objects/pdf-stream";
 
+import { usesNamedResource } from "./named-resources";
 import type { PDFShading } from "./shading";
 import type { BBox, PatternMatrix } from "./types";
 
@@ -59,7 +60,14 @@ export interface TilingPatternOptions {
    * Set equal to bbox height for seamless tiling, or larger for gaps.
    */
   yStep: number;
-  /** Operators that draw the pattern cell content */
+  /**
+   * Operators that draw the pattern cell content.
+   *
+   * An operator can name a resource that is registered on a page, for
+   * example a font from `page.registerFont()`. The content then takes its
+   * resources from each page that it is drawn on: register the resource
+   * on each of those pages.
+   */
   operators: Operator[];
 }
 
@@ -213,6 +221,10 @@ export class PDFTilingPattern {
       XStep: PdfNumber.of(options.xStep),
       YStep: PdfNumber.of(options.yStep),
     });
+
+    if (!usesNamedResource(options.operators)) {
+      dict.set("Resources", new PdfDict());
+    }
 
     return new PdfStream(dict, contentBytes);
   }

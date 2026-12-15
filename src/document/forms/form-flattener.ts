@@ -32,6 +32,7 @@ import { PdfStream } from "#src/objects/pdf-stream";
 import { calculateAppearancePlacement, isVisibleAppearance } from "../appearance-placement";
 import type { ObjectRegistry } from "../object-registry";
 import { addResource, getOrCreatePageResources } from "../page-attributes";
+import { appendPageContent } from "../page-content";
 import { removeAnnotationsFromStructTree } from "../struct-tree";
 import { SignatureField, type TerminalField } from "./fields";
 import type { FormFont } from "./form-font";
@@ -377,80 +378,11 @@ export class FormFlattener {
 
     // Wrap existing content and append flattened content
     if (hasVisibleWidgets && !content.isEmpty()) {
-      this.wrapAndAppendContent(pageDict, content.toBytes());
+      appendPageContent(this.registry, pageDict, content.toBytes());
     }
 
     // Remove widget annotations from page
     this.removeAnnotations(pageDict, widgetRefs);
-  }
-
-  /**
-   * Wrap existing page content in q...Q and append new content.
-   *
-   * Following PDFBox's approach:
-   * - Prepend "q\n" to the existing content streams
-   * - Append "Q\n" + new content after
-   *
-   * This isolates the original page's graphics state from our additions.
-   */
-  private wrapAndAppendContent(page: PdfDict, newContent: Uint8Array): void {
-    let existing = page.get("Contents");
-
-    // Resolve indirect reference — /Contents may be a PdfRef pointing to a PdfArray
-    // of stream refs. Without resolving, we'd wrap the ref as-is, producing a
-    // nested array reference that PDF viewers cannot interpret.
-    // Only unwrap if the ref points to an array; if it points to a single stream,
-    // keep the PdfRef so it can be placed directly in the new contents array.
-    if (existing instanceof PdfRef) {
-      const resolved = this.registry.resolve(existing);
-
-      if (resolved instanceof PdfArray) {
-        existing = resolved;
-      }
-    }
-
-    // Create prefix stream with "q\n"
-    const prefixBytes = new Uint8Array([0x71, 0x0a]); // "q\n"
-    const prefixStream = new PdfStream(new PdfDict(), prefixBytes);
-    const prefixRef = this.registry.register(prefixStream);
-
-    // Create suffix stream with "Q\n" + new content
-    const suffixBytes = new Uint8Array(2 + newContent.length);
-    suffixBytes[0] = 0x51; // "Q"
-    suffixBytes[1] = 0x0a; // "\n"
-    suffixBytes.set(newContent, 2);
-    const suffixStream = new PdfStream(new PdfDict(), suffixBytes);
-    const suffixRef = this.registry.register(suffixStream);
-
-    if (!existing) {
-      // No existing content - just add our content (no wrapping needed)
-      page.set("Contents", suffixRef);
-    } else if (existing instanceof PdfArray) {
-      // Array of content streams
-      // Insert prefix at start, suffix at end
-      const newArray = PdfArray.of(prefixRef, ...this.getArrayItems(existing), suffixRef);
-      page.set("Contents", newArray);
-    } else {
-      // Single stream or ref - convert to array with prefix and suffix
-      page.set("Contents", PdfArray.of(prefixRef, existing, suffixRef));
-    }
-  }
-
-  /**
-   * Get all items from a PdfArray.
-   */
-  private getArrayItems(arr: PdfArray): PdfRef[] {
-    const items: PdfRef[] = [];
-
-    for (let i = 0; i < arr.length; i++) {
-      const item = arr.at(i);
-
-      if (item instanceof PdfRef) {
-        items.push(item);
-      }
-    }
-
-    return items;
   }
 
   /**

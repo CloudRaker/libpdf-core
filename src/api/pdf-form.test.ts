@@ -493,6 +493,16 @@ describe("Field Creation", () => {
       expect(field.isChecked()).toBe(false);
     });
 
+    it("gives a checkbox and a radio group the ZapfDingbats default appearance", () => {
+      const form = PDF.create().getOrCreateForm();
+
+      const checkbox = form.createCheckbox("agree");
+      const radio = form.createRadioGroup("payment", { options: ["Credit", "PayPal"] });
+
+      expect(checkbox.getDict().getString("DA")?.asString()).toBe("/ZaDb 0 Tf 0 g");
+      expect(radio.getDict().getString("DA")?.asString()).toBe("/ZaDb 0 Tf 0 g");
+    });
+
     it("creates a checked checkbox", async () => {
       const pdf = PDF.create();
       const form = pdf.getOrCreateForm();

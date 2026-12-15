@@ -21,6 +21,7 @@ import {
 } from "#src/document/appearance-placement";
 import type { ObjectRegistry } from "#src/document/object-registry";
 import { addResource, getOrCreatePageResources } from "#src/document/page-attributes";
+import { appendPageContent } from "#src/document/page-content";
 import {
   concatMatrix,
   drawXObject,
@@ -246,7 +247,7 @@ export class AnnotationFlattener {
 
     // Wrap existing content and append flattened content
     if (flattenedCount > 0 && !content.isEmpty()) {
-      this.wrapAndAppendContent(pageDict, content.toBytes());
+      appendPageContent(this.registry, pageDict, content.toBytes());
     }
 
     // Remove flattened annotations from page
@@ -360,66 +361,6 @@ export class AnnotationFlattener {
     if (!appearance.has("FormType")) {
       appearance.set("FormType", PdfNumber.of(1));
     }
-  }
-
-  /**
-   * Wrap existing page content in q...Q and append new content.
-   *
-   * @todo Consider using PDFPage API for this.
-   */
-  private wrapAndAppendContent(page: PdfDict, newContent: Uint8Array): void {
-    // Don't resolve Contents - we need to preserve the original reference
-    const existing = page.get("Contents");
-
-    // Create prefix stream with "q\n"
-    const prefixBytes = new Uint8Array([0x71, 0x0a]); // "q\n"
-    const prefixStream = new PdfStream(new PdfDict(), prefixBytes);
-    const prefixRef = this.registry.register(prefixStream);
-
-    // Create suffix stream with "Q\n" + new content
-    const suffixBytes = new Uint8Array(2 + newContent.length);
-    suffixBytes[0] = 0x51; // "Q"
-    suffixBytes[1] = 0x0a; // "\n"
-    suffixBytes.set(newContent, 2);
-    const suffixStream = new PdfStream(new PdfDict(), suffixBytes);
-    const suffixRef = this.registry.register(suffixStream);
-
-    if (!existing) {
-      // No existing content - just add our content
-      page.set("Contents", suffixRef);
-
-      return;
-    }
-
-    // Resolve to check if it's an array, but keep original for building new array
-    let resolved = existing;
-
-    if (existing instanceof PdfRef) {
-      resolved = this.registry.resolve(existing) ?? existing;
-    }
-
-    if (resolved instanceof PdfArray) {
-      // Array of content streams - insert prefix at start, suffix at end
-      const items: PdfRef[] = [];
-
-      for (let i = 0; i < resolved.length; i++) {
-        const item = resolved.at(i);
-
-        if (item instanceof PdfRef) {
-          items.push(item);
-        }
-      }
-
-      const newArray = PdfArray.of(prefixRef, ...items, suffixRef);
-
-      page.set("Contents", newArray);
-
-      return;
-    }
-
-    // Single stream or ref - convert to array with prefix and suffix
-    // Use the original reference (not resolved object) to keep it as a ref
-    page.set("Contents", PdfArray.of(prefixRef, existing, suffixRef));
   }
 
   /**
