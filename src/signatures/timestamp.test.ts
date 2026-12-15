@@ -111,7 +111,12 @@ describe("assertWellFormedTimestampToken", () => {
       await expect(
         assertWellFormedTimestampToken(token, digest, "SHA-512"),
       ).resolves.toBeUndefined();
-      expect(importKey).toHaveBeenCalled();
+      await expect(
+        assertWellFormedTimestampToken(token, digest, "SHA-512"),
+      ).resolves.toBeUndefined();
+      // The refusal is remembered: WebCrypto is asked once at most, and not at all
+      // when an earlier test already got the refusal. The rest of this file uses the fallback.
+      expect(importKey.mock.calls.length).toBeLessThanOrEqual(1);
 
       const damaged = token.slice();
 

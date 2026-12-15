@@ -36,6 +36,9 @@ const NOBLE_PARAMETER_SETS = {
   "ML-DSA-87": "ml_dsa87",
 } as const;
 
+/** False once the runtime has refused ML-DSA in WebCrypto: it is not asked again. */
+let webCryptoHasMlDsa = true;
+
 /**
  * Verify a pure ML-DSA signature (empty context) with the key of `spki`.
  *
@@ -49,27 +52,30 @@ async function verifyMlDsa(
   signature: Uint8Array,
   message: Uint8Array,
 ): Promise<boolean> {
-  let key: CryptoKey | undefined;
+  if (webCryptoHasMlDsa) {
+    try {
+      const key = await crypto.subtle.importKey(
+        "spki",
+        spki.toSchema().toBER(false),
+        { name: algorithm },
+        false,
+        ["verify"],
+      );
 
-  try {
-    key = await crypto.subtle.importKey(
-      "spki",
-      spki.toSchema().toBER(false),
-      { name: algorithm },
-      false,
-      ["verify"],
-    );
-  } catch {
-    // A runtime without ML-DSA refuses the algorithm name
-  }
-
-  if (key) {
-    return crypto.subtle.verify(
-      { name: algorithm },
-      key,
-      toArrayBuffer(signature),
-      toArrayBuffer(message),
-    );
+      return await crypto.subtle.verify(
+        { name: algorithm },
+        key,
+        toArrayBuffer(signature),
+        toArrayBuffer(message),
+      );
+    } catch (error) {
+      // Only an unknown algorithm is remembered. A key that WebCrypto refuses
+      // goes to the fallback this once, so that a bad file cannot switch
+      // WebCrypto off for the files after it.
+      if (error instanceof Error && error.name === "NotSupportedError") {
+        webCryptoHasMlDsa = false;
+      }
+    }
   }
 
   let noble: typeof import("@noble/post-quantum/ml-dsa.js");
