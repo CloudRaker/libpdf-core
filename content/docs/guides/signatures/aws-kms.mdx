@@ -104,14 +104,15 @@ environment:
 
 `<KEY_SPEC>` is `RSA_2048`, `ECC_NIST_P256` or `ECC_NIST_P384`.
 
-KMS gives no certificate. To make one for a test, put the public key of the KMS key in a
-certificate that a local CA signs:
+`scripts/setup-aws-kms-test.sh` makes the keys and the certificates, and deletes the keys
+again:
 
 ```bash
-aws kms get-public-key --key-id "$KEY_ID" --query PublicKey --output text | base64 -d > key.pub.der
-openssl x509 -req -in any.csr -force_pubkey key.pub.der -keyform DER \
-  -CA ca.pem -CAkey ca.key -CAcreateserial -outform DER -out key.cert.der
+./scripts/setup-aws-kms-test.sh run us-east-2   # create keys, run the tests, delete the keys
+./scripts/setup-aws-kms-test.sh up us-east-2    # create keys, print the variables
+./scripts/setup-aws-kms-test.sh down            # schedule the keys for deletion
 ```
 
-A key costs nothing after `aws kms schedule-key-deletion`, so a test key can be made and
-scheduled for deletion in the same run.
+KMS gives no certificate, so the script puts the public key of each KMS key in a certificate
+that a throwaway local CA signs. A key costs nothing once it is scheduled for deletion, so
+`run` costs a fraction of a cent.
