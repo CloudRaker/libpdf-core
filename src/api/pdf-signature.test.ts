@@ -7,6 +7,7 @@ import { P12Signer } from "#src/signatures/signers";
 import { PlaceholderError } from "#src/signatures/types";
 import { hashData } from "#src/signatures/utils";
 import { PinnedKeyVerifier } from "#src/signatures/verifiers";
+import { createTsaChain, fakeTimestampAuthority } from "#src/test-pki";
 import { loadFixture } from "#src/test-utils";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -250,5 +251,43 @@ describe("sign() and /SigFlags", () => {
 
     expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(bytes)).not.toBeNull();
     expect((await PDF.load(bytes)).getForm()?.getSignatureFields()).toHaveLength(1);
+  });
+});
+
+describe("signing a certified document", () => {
+  it("refuses a new signature at DocMDP level 1", async () => {
+    const certified = await loadFixture("signatures", "certified-docmdp-p1.pdf");
+    const pdf = await PDF.load(certified);
+
+    await expect(pdf.sign({ signer: ecSigner })).rejects.toMatchObject({
+      code: "DOCMDP_NO_CHANGES",
+    });
+    await expect(pdf.prepareSignature({ estimatedSize: 512 })).rejects.toMatchObject({
+      code: "DOCMDP_NO_CHANGES",
+    });
+    expect(pdf.hasChanges()).toBe(false);
+  });
+
+  it("still adds a document timestamp at DocMDP level 1", async () => {
+    const certified = await loadFixture("signatures", "certified-docmdp-p1.pdf");
+    const pdf = await PDF.load(certified);
+    const { tsa } = await createTsaChain();
+
+    const { bytes } = await pdf.addTimestamp({ timestampAuthority: fakeTimestampAuthority(tsa) });
+
+    expect(bytes.subarray(0, certified.length)).toEqual(certified);
+    expect((await PDF.load(bytes)).getForm()?.getSignatureFields()).toHaveLength(2);
+  });
+
+  it("signs at DocMDP level 2, with no warning", async () => {
+    const certified = await loadFixture("signatures", "certified-docmdp-p2.pdf");
+    const pdf = await PDF.load(certified);
+
+    const { bytes, warnings } = await pdf.sign({ signer: ecSigner });
+
+    expect(warnings).toEqual([]);
+    expect(bytes.subarray(0, certified.length)).toEqual(certified);
+    expect(await new PinnedKeyVerifier([rsaSigner.certificate]).verify(bytes)).not.toBeNull();
+    expect(await new PinnedKeyVerifier([ecSigner.certificate]).verify(bytes)).not.toBeNull();
   });
 });

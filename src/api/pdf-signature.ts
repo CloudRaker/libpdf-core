@@ -144,7 +144,8 @@ export class PDFSignature {
     // Resolve and validate options
     const resolved = this.resolveOptions(options);
 
-    // Check for MDP violations
+    this.assertCertificationAllowsSigning();
+
     const mdpWarning = this.checkMdpViolation();
 
     if (mdpWarning) {
@@ -259,6 +260,8 @@ export class PDFSignature {
    * returned bytes and drop the instance.
    */
   async prepare(options: PrepareSignatureOptions): Promise<PreparedSignature> {
+    this.assertCertificationAllowsSigning();
+
     const warnings: SignWarning[] = [];
     const mdpWarning = this.checkMdpViolation();
 
@@ -512,30 +515,60 @@ export class PDFSignature {
   }
 
   /**
-   * Check for MDP (certification signature) violations.
+   * DocMDP level 1 forbids every change but a DSS or a document timestamp
+   * (ISO 32000-2, Table 257), so a new signature would break the certification.
+   */
+  private assertCertificationAllowsSigning(): void {
+    const resolve = (ref: PdfRef) => this.pdf.getObject(ref);
+    const certification = this.pdf
+      .getCatalog()
+      .getDict("Perms", resolve)
+      ?.getDict("DocMDP", resolve);
+
+    for (const item of certification?.getArray("Reference", resolve) ?? []) {
+      const reference = item instanceof PdfRef ? resolve(item) : item;
+
+      if (
+        !(reference instanceof PdfDict) ||
+        reference.getName("TransformMethod", resolve)?.value !== "DocMDP"
+      ) {
+        continue;
+      }
+
+      const level = reference.getDict("TransformParams", resolve)?.getNumber("P", resolve)?.value;
+
+      if (level === 1) {
+        throw new SignatureError(
+          "DOCMDP_NO_CHANGES",
+          // The certification is not verified here: it can already be invalid. Refuse anyway.
+          "The document has a certification signature at DocMDP level 1, which permits no changes. A new signature is not permitted",
+        );
+      }
+    }
+  }
+
+  /**
+   * Warn when a signed field locks form fields (FieldMDP): the lock is not evaluated.
    */
   private checkMdpViolation(): SignWarning | null {
-    const form = this.pdf.getForm();
+    const resolve = (ref: PdfRef) => this.pdf.getObject(ref);
 
-    if (!form) {
-      return null;
-    }
+    for (const field of this.pdf.getForm()?.getFields() ?? []) {
+      if (!(field instanceof SignatureField) || !field.isSigned()) {
+        continue;
+      }
 
-    const fields = form.getFields();
+      for (const item of field.getSignatureDict()?.getArray("Reference", resolve) ?? []) {
+        const reference = item instanceof PdfRef ? resolve(item) : item;
 
-    for (const field of fields) {
-      if (field instanceof SignatureField && field.isSigned()) {
-        const sigDict = field.getSignatureDict();
-
-        if (sigDict) {
-          const reference = sigDict.getArray("Reference");
-
-          if (reference) {
-            return {
-              code: "MDP_VIOLATION",
-              message: "Document has a certification signature that may restrict modifications",
-            };
-          }
+        if (
+          reference instanceof PdfDict &&
+          reference.getName("TransformMethod", resolve)?.value === "FieldMDP"
+        ) {
+          return {
+            code: "MDP_VIOLATION",
+            message: "A signature locks form fields (FieldMDP). The lock is not checked",
+          };
         }
       }
     }

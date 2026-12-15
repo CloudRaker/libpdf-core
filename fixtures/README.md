@@ -94,6 +94,17 @@ Names that are not plain ASCII. Written by hand (not from PDFBox): each file is 
 
 **Use for**: name bytes through load, save, text extraction, drawing and form filling
 
+### `signatures/`
+
+Certified documents. Made with pyHanko from `basic/rot0.pdf` and `certificates/test-signer-aes256.p12`.
+
+| File                      | Content                                                         |
+| ------------------------- | --------------------------------------------------------------- |
+| `certified-docmdp-p1.pdf` | Certification signature, DocMDP level 1 (no changes)            |
+| `certified-docmdp-p2.pdf` | Certification signature, DocMDP level 2 (form fill and signing) |
+
+**Use for**: what a certification allows after it
+
 ## Feature Coverage Matrix
 
 | Feature                 | Test File(s)                                   |

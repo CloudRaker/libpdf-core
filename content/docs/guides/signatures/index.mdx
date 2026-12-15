@@ -265,6 +265,13 @@ const fullySigned = await pdf2.sign({ signer: signer2 });
 await writeFile("signed.pdf", fullySigned.bytes);
 ```
 
+### Certified Documents
+
+A certification signature states which changes it allows afterwards (DocMDP). At level 1 it
+allows none, so `sign()` and `prepareSignature()` throw a `SignatureError` with the code
+`DOCMDP_NO_CHANGES`. Validation data and a document timestamp can still be added: PDF 2.0 and
+PAdES do not count them as changes. Levels 2 and 3 allow more signatures.
+
 ## Finalizing Multi-Signer Documents
 
 In multi-signer workflows, each recipient signs at B-T level (fast, no
