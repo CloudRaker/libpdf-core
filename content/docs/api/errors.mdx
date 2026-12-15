@@ -235,13 +235,24 @@ try {
 
 **Extends**: `SecurityError`
 
-Password verification failed.
+The document is encrypted and cannot be read with the credentials given.
 
-**Common causes**:
+`PDF.load()` throws it when the catalog or the page tree is stored encrypted
+(inside an object stream) and no password, or a wrong one, was given. The
+underlying parse error is in `cause`. An encrypted document whose structure is
+readable still loads, with `isAuthenticated` false.
 
-- Incorrect password
-- Missing required encryption fields
-- Corrupted encryption dictionary
+```typescript
+import { AuthenticationError, PDF } from "@cloudraker/libpdf";
+
+try {
+  const pdf = await PDF.load(bytes, { credentials: password });
+} catch (error) {
+  if (error instanceof AuthenticationError) {
+    // Ask for the password, or report a wrong one
+  }
+}
+```
 
 ---
 

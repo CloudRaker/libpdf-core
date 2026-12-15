@@ -13,7 +13,7 @@
  * - PasswordSample-*.pdf: owner="owner", user="user"
  */
 
-import { PermissionDeniedError } from "#src/security/errors";
+import { AuthenticationError, PermissionDeniedError } from "#src/security/errors";
 import { loadFixture } from "#src/test-utils";
 import { describe, expect, it } from "vitest";
 
@@ -180,6 +180,48 @@ describe("PDF security API", () => {
 
       // Should not throw
       pdf.removeProtection();
+    });
+  });
+
+  describe("load when the structure cannot be read without the key", () => {
+    // The catalog of these files sits in an encrypted object stream.
+    const fixtures = ["AESkeylength128.pdf", "AESkeylength256.pdf", "PasswordSample-256bit.pdf"];
+
+    it.each(fixtures)("%s: no password throws an AuthenticationError", async name => {
+      const bytes = await loadFixture("encryption", name);
+      const load = PDF.load(bytes);
+
+      await expect(load).rejects.toThrow(AuthenticationError);
+      await expect(load).rejects.toMatchObject({
+        message: expect.stringContaining("without a password"),
+        cause: expect.any(Error),
+      });
+    });
+
+    it.each(fixtures)("%s: a wrong password throws an AuthenticationError", async name => {
+      const bytes = await loadFixture("encryption", name);
+
+      await expect(PDF.load(bytes, { credentials: "not-the-password" })).rejects.toThrow(
+        AuthenticationError,
+      );
+      await expect(PDF.load(bytes, { credentials: "not-the-password" })).rejects.toThrow(
+        "credentials do not open it",
+      );
+    });
+
+    it("still loads a file whose structure is readable, unauthenticated", async () => {
+      const bytes = await loadFixture("encryption", "PasswordSample-40bit.pdf");
+      const pdf = await PDF.load(bytes);
+
+      expect(pdf.isAuthenticated).toBe(false);
+      expect(pdf.getPageCount()).toBe(1);
+    });
+
+    it("keeps the plain error of a damaged file that is not encrypted", async () => {
+      const bytes = await loadFixture("basic", "rot0.pdf");
+      const text = Buffer.from(bytes).toString("latin1").replaceAll("/Root", "/Rxxt");
+
+      await expect(PDF.load(Buffer.from(text, "latin1"))).rejects.not.toThrow(AuthenticationError);
     });
   });
 

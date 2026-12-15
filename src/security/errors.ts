@@ -6,8 +6,8 @@
  * Base class for security-related errors.
  */
 export class SecurityError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = "SecurityError";
   }
 }
@@ -31,8 +31,8 @@ export class EncryptionDictError extends SecurityError {
  * Thrown when password verification fails or required fields are missing.
  */
 export class AuthenticationError extends SecurityError {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = "AuthenticationError";
   }
 }
