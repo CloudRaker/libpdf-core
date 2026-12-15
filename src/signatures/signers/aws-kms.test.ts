@@ -316,6 +316,7 @@ describe("AwsKmsSigner integration", () => {
     const certificate = new Uint8Array(await readFile(certificatePath));
     const signer = await AwsKmsSigner.create({
       keyId,
+      region: process.env.AWS_REGION,
       certificate,
       rsaPadding: options.rsaPadding,
     });

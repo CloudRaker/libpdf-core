@@ -89,7 +89,17 @@ await pdf.sign({ signer }); // SHA-512, and a larger /Contents placeholder
 ## Credentials and Region
 
 Without a `client`, the signer makes a `KMS` client with the default credential and region
-chain of the AWS SDK. To set them, pass your own client:
+chain of the AWS SDK. Pass `region` to set the region of the key:
+
+```ts
+const signer = await AwsKmsSigner.create({
+  keyId: "alias/document-seal",
+  region: "us-east-2",
+  certificate: certificateDer,
+});
+```
+
+For other settings, such as credentials, pass your own client:
 
 ```ts
 import { KMS } from "@aws-sdk/client-kms";
