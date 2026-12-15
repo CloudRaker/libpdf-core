@@ -62,3 +62,7 @@
 	path = checkouts/lopdf
 	url = https://github.com/J-F-Liu/lopdf.git
 	shallow = true
+[submodule "checkouts/pdfsign"]
+	path = checkouts/pdfsign
+	url = https://github.com/digitorus/pdfsign.git
+	shallow = true
