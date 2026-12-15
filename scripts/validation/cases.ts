@@ -51,8 +51,11 @@ const PADES = {
   ETSI_PAdES:
     "PAdES entries (ETSI.CAdES.detached, ETSI.RFC3161, DocTimeStamp, DSS, VRI) are in the model's extension ETSI_PAdES, which the checker does not enable.",
 };
+const AES256_REASON =
+  "AES-256 (V 5, R 6, AESV3) is PDF 2.0, or the Adobe extension level 3 that the checker does not enable.";
 const AES256 = {
-  "": "AES-256 (V 5, R 6, AESV3) is PDF 2.0, or the Adobe extension level 3 that the checker does not enable.",
+  "arlington: AEncryptionStandard": AES256_REASON,
+  "arlington: ACryptFilter": AES256_REASON,
 };
 
 /** A case on a new document */

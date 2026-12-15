@@ -31,6 +31,7 @@ const { values: args } = parseArgs({
 });
 const OUT = ".validation";
 const FILES = `${OUT}/files`;
+const BASELINES = `${OUT}/baselines`;
 /** The most problems that the report prints for one case */
 const MAX_LINES = 6;
 
@@ -38,6 +39,8 @@ const MAX_LINES = 6;
 interface Target {
   name: string;
   path: string;
+  /** Where the reports of the tools go, with no extension: never next to a fixture */
+  reports: string;
   bytes: Uint8Array;
   password?: string;
   signed?: Output["signed"];
@@ -158,7 +161,7 @@ const arlington: Checker = {
     const report: unknown = await response.json();
     const text = JSON.stringify(report);
 
-    await writeFile(`${target.path}.arlington.json`, JSON.stringify(report, null, 2));
+    await writeFile(`${target.reports}.arlington.json`, JSON.stringify(report, null, 2));
 
     if (!text.includes('"passedRules"')) {
       throw new UnreadableError(
@@ -288,7 +291,7 @@ async function trustFiles(target: Target): Promise<string[]> {
   const files: string[] = [];
 
   for (const [index, der] of (target.signed?.trusted ?? []).entries()) {
-    const file = `${target.path}.trust${index}.der`;
+    const file = `${target.reports}.trust${index}.der`;
 
     await writeFile(file, der);
     files.push(file);
@@ -313,7 +316,7 @@ const dss: Checker = {
       ...(await trustFiles(target)),
     ]);
 
-    await writeFile(`${target.path}.dss.txt`, output);
+    await writeFile(`${target.reports}.dss.txt`, output);
 
     if (code !== 0) {
       return [`EU DSS failed: ${lines(output, /Exception|Error/)[0] ?? `exit ${code}`}`];
@@ -361,7 +364,7 @@ const pdfsign: Checker = {
       target.path,
     ]);
 
-    await writeFile(`${target.path}.pdfsign.json`, output);
+    await writeFile(`${target.reports}.pdfsign.json`, output);
 
     let report: unknown;
 
@@ -419,6 +422,7 @@ function baseline(checker: Checker, base: string, password?: string): Promise<Se
         const found = await checker.problems({
           name: base,
           path,
+          reports: `${BASELINES}/${base.replaceAll("/", "-")}`,
           bytes: new Uint8Array(await readFile(path)),
           password,
         });
@@ -462,11 +466,17 @@ async function check(testCase: Case, checkers: Checker[]): Promise<Result> {
     const target: Target = {
       name: testCase.name,
       path: `${FILES}/${testCase.name}.pdf`,
+      reports: `${FILES}/${testCase.name}.pdf`,
       bytes: output.bytes,
       password: output.password,
       signed: output.signed,
     };
     const expected = Object.keys(testCase.expected ?? {});
+
+    // An empty text is a part of each line: the case would never fail
+    if (expected.some(part => part.trim() === "")) {
+      throw new Error("an expected problem has no text");
+    }
 
     await writeFile(target.path, target.bytes);
 
@@ -610,6 +620,7 @@ function report(result: Result): void {
 }
 
 await mkdir(FILES, { recursive: true });
+await mkdir(BASELINES, { recursive: true });
 await mkdir(`${OUT}/pki`, { recursive: true });
 
 const checkers: Checker[] = [];
