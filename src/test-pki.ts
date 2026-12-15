@@ -9,6 +9,7 @@
 import { toArrayBuffer } from "#src/helpers/buffer";
 import {
   OID_CONTENT_TYPE,
+  OID_KP_DOCUMENT_SIGNING,
   OID_MESSAGE_DIGEST,
   OID_ML_DSA_65,
   OID_SHA256,
@@ -61,6 +62,11 @@ export interface IssueOptions {
   ca?: boolean;
   /** Adds a critical id-kp-timeStamping extended key usage, as RFC 3161 requires. */
   timeStamping?: boolean;
+  /**
+   * Adds the digitalSignature and nonRepudiation key usages and the
+   * id-kp-documentSigning extended key usage, which strict validators require.
+   */
+  documentSigning?: boolean;
 }
 
 let nextSerial = 1;
@@ -135,6 +141,19 @@ export async function issueCertificate(
         extnID: "2.5.29.37",
         critical: true,
         extnValue: new pkijs.ExtKeyUsage({ keyPurposes: [OID_KP_TIME_STAMPING] })
+          .toSchema()
+          .toBER(false),
+      }),
+    );
+  }
+
+  if (options.documentSigning) {
+    cert.extensions.push(
+      // digitalSignature (bit 0) and nonRepudiation (bit 1).
+      keyUsage(0xc0),
+      new pkijs.Extension({
+        extnID: "2.5.29.37",
+        extnValue: new pkijs.ExtKeyUsage({ keyPurposes: [OID_KP_DOCUMENT_SIGNING] })
           .toSchema()
           .toBER(false),
       }),
@@ -223,7 +242,8 @@ async function createTimestampToken(
     messageImprint: request.imprint,
     serialNumber: new Integer({ value: nextSerial++ }),
     genTime: new Date(),
-    nonce: request.nonce,
+    // A nonce key with no value makes pkijs write an empty INTEGER, which is not DER
+    ...(request.nonce ? { nonce: request.nonce } : {}),
   });
   const tstInfoDer = tstInfo.toSchema().toBER(false);
   const messageDigest = await crypto.subtle.digest("SHA-256", tstInfoDer);
