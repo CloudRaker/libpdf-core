@@ -67,3 +67,7 @@ tmp/
 
 # agent worktrees
 .claude/worktrees
+
+# Local scripts and their output
+*.local.sh
+.aws-kms-test/
