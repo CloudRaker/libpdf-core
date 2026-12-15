@@ -2853,7 +2853,8 @@ export class PDF {
    * - sets the missing /P page reference on every widget a page renders
    * - removes /Fields entries that are off-page copies of a rendered field: bare
    *   widgets no page renders, whose /P names no page, with the fully qualified
-   *   name of a rendered widget. Other unrendered fields stay.
+   *   name of a rendered widget. Other unrendered fields stay, and so does
+   *   every signed signature field.
    * - adds to /Fields the top-level field of every rendered widget it does not reach
    *
    * The repair never runs on its own: loading, reading, filling, flattening and

@@ -198,6 +198,28 @@ describe("PDF.repairForm", () => {
     expect(pdf.repairForm()).toEqual({ attached: 0, stamped: 0, pruned: 0 });
   });
 
+  it("keeps a signed signature field, even an off-page duplicate", async () => {
+    const pdf = await withOffPageWidget(NAMES[1]);
+    const fields = acroFormOf(pdf).getArray("Fields", ref => pdf.getObject(ref));
+    const last = fields?.at(fields.length - 1);
+    const stale = last instanceof PdfRef ? pdf.getObject(last) : null;
+
+    if (!fields || !(stale instanceof PdfDict)) {
+      throw new Error("no off-page widget in /Fields");
+    }
+
+    stale.set("FT", PdfName.of("Sig"));
+    stale.set("V", pdf.register(PdfDict.of({ Type: PdfName.of("Sig") })));
+
+    expect(pdf.repairForm()).toEqual({ attached: 0, stamped: 0, pruned: 0 });
+    expect(fields.length).toBe(NAMES.length + 2);
+
+    // The same field with no signature in it is a stale copy like any other
+    stale.delete("V");
+
+    expect(pdf.repairForm()).toEqual({ attached: 0, stamped: 0, pruned: 1 });
+  });
+
   it("terminates on a /Parent cycle", async () => {
     const pdf = PDF.create();
     const page = pdf.addPage({ size: "letter" });
