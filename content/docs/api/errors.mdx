@@ -199,7 +199,10 @@ try {
 
 Encryption method or credential type is not supported.
 
-> **Note**: This error class is internal. Use `error.name` to identify it, or catch `SecurityError`.
+`PDF.load()` throws it when the document cannot be read and no password could
+open it: its security handler is not `/Standard` (certificate encryption,
+`/Adobe.PubSec`), or its `/Encrypt` dictionary is malformed. The underlying
+parse error is in `cause`.
 
 | Property | Type                  | Description         |
 | -------- | --------------------- | ------------------- |
@@ -209,22 +212,17 @@ Encryption method or credential type is not supported.
 
 | Code                      | Description                               |
 | ------------------------- | ----------------------------------------- |
-| `NEED_CREDENTIALS`        | Document is encrypted, password required  |
-| `INVALID_CREDENTIALS`     | Password is incorrect                     |
 | `UNSUPPORTED_ENCRYPTION`  | Unknown security handler or algorithm     |
 | `UNSUPPORTED_CREDENTIALS` | Certificate credentials not yet supported |
 
 ```typescript
-import { SecurityError } from "@cloudraker/libpdf";
+import { PDF, UnsupportedEncryptionError } from "@cloudraker/libpdf";
 
 try {
   const pdf = await PDF.load(bytes);
 } catch (error) {
-  if (error instanceof SecurityError && error.name === "UnsupportedEncryptionError") {
-    const code = (error as { code?: string }).code;
-    if (code === "NEED_CREDENTIALS") {
-      const pdf = await PDF.load(bytes, { credentials: password });
-    }
+  if (error instanceof UnsupportedEncryptionError) {
+    // No password opens this file
   }
 }
 ```
@@ -235,13 +233,28 @@ try {
 
 **Extends**: `SecurityError`
 
-Password verification failed.
+The document is encrypted and cannot be read with the credentials given.
 
-**Common causes**:
+`PDF.load()` throws it when the catalog or the page tree is stored encrypted
+(inside an object stream) and no password, or a wrong one, was given. The
+underlying parse error is in `cause`. An encrypted document whose structure is
+readable still loads, with `isAuthenticated` false.
 
-- Incorrect password
-- Missing required encryption fields
-- Corrupted encryption dictionary
+| Property | Type                                          | Description                 |
+| -------- | --------------------------------------------- | --------------------------- |
+| `code`   | `"NEED_CREDENTIALS" \| "INVALID_CREDENTIALS"` | No password, or a wrong one |
+
+```typescript
+import { AuthenticationError, PDF } from "@cloudraker/libpdf";
+
+try {
+  const pdf = await PDF.load(bytes, { credentials: password });
+} catch (error) {
+  if (error instanceof AuthenticationError) {
+    // error.code tells a missing password from a wrong one
+  }
+}
+```
 
 ---
 
@@ -508,22 +521,16 @@ try {
 ### Retry Pattern
 
 ```typescript
-import { SecurityError } from "@cloudraker/libpdf";
+import { AuthenticationError, PDF } from "@cloudraker/libpdf";
 
 async function loadWithRetry(bytes: Uint8Array, password?: string) {
   try {
     return await PDF.load(bytes, { credentials: password });
   } catch (error) {
-    if (error instanceof SecurityError && error.name === "UnsupportedEncryptionError") {
-      const code = (error as { code?: string }).code;
-      if (code === "NEED_CREDENTIALS" && !password) {
-        const userPassword = await promptForPassword();
-        return await PDF.load(bytes, { credentials: userPassword });
-      }
-      if (code === "INVALID_CREDENTIALS") {
-        throw new Error("Wrong password");
-      }
+    if (error instanceof AuthenticationError && error.code === "NEED_CREDENTIALS") {
+      return await PDF.load(bytes, { credentials: await promptForPassword() });
     }
+
     throw error;
   }
 }

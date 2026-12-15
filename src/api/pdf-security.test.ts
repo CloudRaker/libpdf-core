@@ -13,11 +13,18 @@
  * - PasswordSample-*.pdf: owner="owner", user="user"
  */
 
-import { PermissionDeniedError } from "#src/security/errors";
+import { DecodeLimitError } from "#src/filters/decode-limit";
+import {
+  AuthenticationError,
+  PermissionDeniedError,
+  SecurityError,
+  UnsupportedEncryptionError,
+} from "#src/security/errors";
 import { loadFixture } from "#src/test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PDF } from "./pdf";
+import { PDFPageTree } from "./pdf-page-tree";
 
 describe("PDF security API", () => {
   describe("unencrypted documents", () => {
@@ -180,6 +187,88 @@ describe("PDF security API", () => {
 
       // Should not throw
       pdf.removeProtection();
+    });
+  });
+
+  describe("load when the structure cannot be read without the key", () => {
+    // The catalog of each of these files sits in an encrypted object stream.
+    const passwordFile = "PasswordSample-256bit.pdf";
+    // Encrypted for a certificate (/Adobe.PubSec): no password opens them.
+    const certificateFiles = ["AESkeylength128.pdf", "AESkeylength256.pdf"];
+
+    it("throws an AuthenticationError that asks for a password when none was given", async () => {
+      const load = PDF.load(await loadFixture("encryption", passwordFile));
+
+      await expect(load).rejects.toThrow(AuthenticationError);
+      await expect(load).rejects.toMatchObject({
+        code: "NEED_CREDENTIALS",
+        cause: expect.any(Error),
+      });
+    });
+
+    it("throws an AuthenticationError for a wrong password", async () => {
+      const load = PDF.load(await loadFixture("encryption", passwordFile), {
+        credentials: "not-the-password",
+      });
+
+      await expect(load).rejects.toThrow(AuthenticationError);
+      await expect(load).rejects.toMatchObject({ code: "INVALID_CREDENTIALS" });
+    });
+
+    it("opens the same file with the right password", async () => {
+      const pdf = await PDF.load(await loadFixture("encryption", passwordFile), {
+        credentials: "user",
+      });
+
+      expect(pdf.isAuthenticated).toBe(true);
+    });
+
+    it.each(certificateFiles)(
+      "%s: throws an UnsupportedEncryptionError, with or without a password",
+      async name => {
+        const bytes = await loadFixture("encryption", name);
+
+        for (const options of [{}, { credentials: "any" }]) {
+          const load = PDF.load(bytes, options);
+
+          await expect(load).rejects.toThrow(UnsupportedEncryptionError);
+          await expect(load).rejects.toMatchObject({
+            code: "UNSUPPORTED_ENCRYPTION",
+            cause: expect.any(Error),
+          });
+        }
+      },
+    );
+
+    it("lets a decode limit error through", async () => {
+      const bytes = await loadFixture("encryption", "PasswordSample-40bit.pdf");
+      // No fixture reaches the limit while its page tree loads: make that step hit it
+      const pageTree = vi.spyOn(PDFPageTree, "load").mockImplementation(() => {
+        throw new DecodeLimitError(1);
+      });
+
+      try {
+        await expect(PDF.load(bytes)).rejects.toThrow(DecodeLimitError);
+      } finally {
+        pageTree.mockRestore();
+      }
+    });
+
+    it("still loads a file whose structure is readable, unauthenticated", async () => {
+      const bytes = await loadFixture("encryption", "PasswordSample-40bit.pdf");
+      const pdf = await PDF.load(bytes);
+
+      expect(pdf.isAuthenticated).toBe(false);
+      expect(pdf.getPageCount()).toBe(1);
+    });
+
+    it("keeps the plain error of a damaged file that is not encrypted", async () => {
+      const bytes = await loadFixture("basic", "rot0.pdf");
+      const text = Buffer.from(bytes).toString("latin1").replaceAll("/Root", "/Rxxt");
+      const load = PDF.load(Buffer.from(text, "latin1"));
+
+      await expect(load).rejects.toThrow();
+      await expect(load).rejects.not.toThrow(SecurityError);
     });
   });
 

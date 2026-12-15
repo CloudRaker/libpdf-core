@@ -33,6 +33,7 @@ import { serializeOperators } from "#src/drawing/serialize";
 import { createDecodeState, type DecodeState } from "#src/filters/decode-limit";
 import type { EmbeddedFont, EmbedFontOptions } from "#src/fonts/embedded-font";
 import { LIBRARY_NAME } from "#src/helpers/constants";
+import { rethrowIfFatal } from "#src/helpers/errors";
 import { formatPdfDate, parsePdfDate } from "#src/helpers/format";
 import { resolvePageSize } from "#src/helpers/page-size";
 import { checkIncrementalSaveBlocker, type IncrementalSaveBlocker } from "#src/helpers/save-utils";
@@ -54,7 +55,11 @@ import { PdfString } from "#src/objects/pdf-string";
 import { DocumentParser, type ParseOptions } from "#src/parser/document-parser";
 import { XRefParser } from "#src/parser/xref-parser";
 import { generateEncryption, reconstructEncryptDict } from "#src/security/encryption-generator";
-import { PermissionDeniedError } from "#src/security/errors";
+import {
+  AuthenticationError,
+  PermissionDeniedError,
+  UnsupportedEncryptionError,
+} from "#src/security/errors";
 import { DEFAULT_PERMISSIONS, type Permissions } from "#src/security/permissions";
 import type { StandardSecurityHandler } from "#src/security/standard-handler.ts";
 import type { PreparedSignature } from "#src/signatures/prepared";
@@ -414,12 +419,43 @@ export class PDF {
   // Loading
   // ─────────────────────────────────────────────────────────────────────────────
 
+  private static loadStructure(
+    trailer: PdfDict,
+    registry: ObjectRegistry,
+  ): { pdfCatalog: PDFCatalog; pages: PDFPageTree } {
+    // Load catalog through registry so it's tracked for changes
+    const rootRef = trailer.getRef("Root");
+
+    if (!rootRef) {
+      throw new Error("Document has no catalog (missing /Root in trailer)");
+    }
+
+    const catalogDict = registry.resolve(rootRef);
+
+    if (!catalogDict || !(catalogDict instanceof PdfDict)) {
+      throw new Error("Document has no catalog");
+    }
+
+    const pagesRef = catalogDict.getRef("Pages");
+
+    return {
+      pdfCatalog: new PDFCatalog(catalogDict, registry),
+      // Use registry.resolve so page tree objects are tracked for
+      // modification detection and reachability analysis during save.
+      pages: pagesRef
+        ? PDFPageTree.load(pagesRef, registry.resolve.bind(registry))
+        : PDFPageTree.empty(),
+    };
+  }
+
   /**
    * Load a PDF from bytes.
    *
    * @param bytes - The PDF file bytes
    * @param options - Load options (credentials, lenient mode, decrypt)
    * @returns The loaded PDF document
+   * @throws {AuthenticationError} If the document is encrypted and its structure cannot be read without the right password
+   * @throws {UnsupportedEncryptionError} If its structure cannot be read and the encryption is not supported
    * @throws {Error} If the document has no catalog (missing /Root in trailer)
    * @throws {Error} If parsing fails and lenient mode is disabled
    */
@@ -453,26 +489,45 @@ export class PDF {
     // Set up resolver on registry before loading anything
     registry.setResolver(ref => parsed.getObject(ref));
 
-    // Load catalog through registry so it's tracked for changes
-    const rootRef = parsed.trailer.getRef("Root");
+    let pdfCatalog: PDFCatalog;
+    let pages: PDFPageTree;
 
-    if (!rootRef) {
-      throw new Error("Document has no catalog (missing /Root in trailer)");
+    try {
+      ({ pdfCatalog, pages } = PDF.loadStructure(parsed.trailer, registry));
+    } catch (error) {
+      rethrowIfFatal(error);
+
+      if (!parsed.isEncrypted || options?.decrypt === false) {
+        throw error;
+      }
+
+      // The catalog or the page tree sits in an encrypted object stream:
+      // without the key the file reads like a damaged one.
+      if (!parsed.securityHandler) {
+        // Another handler than /Standard, or a malformed /Encrypt: no password opens it
+        throw new UnsupportedEncryptionError(
+          "The document is encrypted in a way that is not supported, and cannot be read",
+          "UNSUPPORTED_ENCRYPTION",
+          { cause: error },
+        );
+      }
+
+      if (!parsed.isAuthenticated) {
+        throw options?.credentials === undefined
+          ? new AuthenticationError(
+              "The document is encrypted and cannot be read without a password",
+              "NEED_CREDENTIALS",
+              { cause: error },
+            )
+          : new AuthenticationError(
+              "The document is encrypted and the given credentials do not open it",
+              "INVALID_CREDENTIALS",
+              { cause: error },
+            );
+      }
+
+      throw error;
     }
-
-    const catalogDict = registry.resolve(rootRef);
-
-    if (!catalogDict || !(catalogDict instanceof PdfDict)) {
-      throw new Error("Document has no catalog");
-    }
-
-    const pdfCatalog = new PDFCatalog(catalogDict, registry);
-    const pagesRef = catalogDict.getRef("Pages");
-    // Use registry.resolve so page tree objects are tracked for
-    // modification detection and reachability analysis during save.
-    const pages = pagesRef
-      ? PDFPageTree.load(pagesRef, registry.resolve.bind(registry))
-      : PDFPageTree.empty();
 
     // Load Info dictionary if present (for metadata access)
     const infoRef = parsed.trailer.getRef("Info");
