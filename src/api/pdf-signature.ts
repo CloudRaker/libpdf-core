@@ -540,7 +540,8 @@ export class PDFSignature {
       if (level === 1) {
         throw new SignatureError(
           "DOCMDP_NO_CHANGES",
-          "The document has a certification signature that allows no changes (DocMDP level 1): a new signature would invalidate it",
+          // The certification is not verified here: it can already be invalid. Refuse anyway.
+          "The document has a certification signature at DocMDP level 1, which permits no changes. A new signature is not permitted",
         );
       }
     }
