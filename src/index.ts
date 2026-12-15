@@ -100,7 +100,13 @@ export type {
   RemoveProtectionOptions,
   SecurityInfo,
 } from "./api/pdf-security";
-export { AuthenticationError, PermissionDeniedError, SecurityError } from "./security/errors";
+export {
+  AuthenticationError,
+  PermissionDeniedError,
+  SecurityError,
+  UnsupportedEncryptionError,
+} from "./security/errors";
+export type { EncryptionErrorCode } from "./security/errors";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Digital Signatures

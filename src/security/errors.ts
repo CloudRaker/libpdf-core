@@ -28,12 +28,21 @@ export class EncryptionDictError extends SecurityError {
 /**
  * Error during password authentication.
  *
- * Thrown when password verification fails or required fields are missing.
+ * `PDF.load()` throws it when an encrypted document cannot be read at all
+ * without the key (its catalog or page tree is stored encrypted) and the
+ * password is missing (`NEED_CREDENTIALS`) or wrong (`INVALID_CREDENTIALS`).
  */
 export class AuthenticationError extends SecurityError {
-  constructor(message: string, options?: ErrorOptions) {
+  readonly code: "NEED_CREDENTIALS" | "INVALID_CREDENTIALS";
+
+  constructor(
+    message: string,
+    code: "NEED_CREDENTIALS" | "INVALID_CREDENTIALS" = "INVALID_CREDENTIALS",
+    options?: ErrorOptions,
+  ) {
     super(message, options);
     this.name = "AuthenticationError";
+    this.code = code;
   }
 }
 
@@ -69,8 +78,12 @@ export type EncryptionErrorCode =
 export class UnsupportedEncryptionError extends SecurityError {
   readonly code: EncryptionErrorCode;
 
-  constructor(message: string, code: EncryptionErrorCode = "UNSUPPORTED_ENCRYPTION") {
-    super(message);
+  constructor(
+    message: string,
+    code: EncryptionErrorCode = "UNSUPPORTED_ENCRYPTION",
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
     this.name = "UnsupportedEncryptionError";
     this.code = code;
   }

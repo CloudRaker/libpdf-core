@@ -45,7 +45,9 @@ if (pdf.isEncrypted && !pdf.isAuthenticated) {
 Some encrypted files keep their catalog or page tree inside an encrypted
 object stream. Nothing of such a file can be read without the key, so
 `PDF.load()` throws an `AuthenticationError` for it when the password is
-missing or wrong. Handle both cases:
+missing or wrong (`error.code` says which). When the file is encrypted for a
+certificate, which no password opens, it throws an
+`UnsupportedEncryptionError`. Handle both ways a password can be needed:
 
 ```ts
 import { AuthenticationError, PDF } from "@cloudraker/libpdf";
