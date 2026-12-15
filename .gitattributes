@@ -1,0 +1,2 @@
+# A PDF is bytes: a line ending change breaks offsets and signatures
+*.pdf binary
