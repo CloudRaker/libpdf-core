@@ -2,7 +2,7 @@
  * ML-DSA (FIPS 204) in CMS (RFC 9882), which pkijs cannot verify.
  */
 
-import { bytesToHex } from "#src/helpers/buffer.ts";
+import { bytesToHex, toArrayBuffer } from "#src/helpers/buffer.ts";
 import { OctetString } from "asn1js";
 import * as pkijs from "pkijs";
 
@@ -15,8 +15,8 @@ import {
   OID_SHA384,
   OID_SHA512,
 } from "./oids";
-import type { DigestAlgorithm, MlDsaAlgorithm } from "./types";
-import { hashData } from "./utils";
+import { type DigestAlgorithm, type MlDsaAlgorithm, SignatureError } from "./types";
+import { hashData, signedAttributesToBeSigned } from "./utils";
 
 export const ML_DSA_OIDS: Record<MlDsaAlgorithm, string> = {
   "ML-DSA-44": OID_ML_DSA_44,
@@ -24,11 +24,72 @@ export const ML_DSA_OIDS: Record<MlDsaAlgorithm, string> = {
   "ML-DSA-87": OID_ML_DSA_87,
 };
 
-const PARAMETER_SETS: Record<string, "ml_dsa44" | "ml_dsa65" | "ml_dsa87" | undefined> = {
-  [OID_ML_DSA_44]: "ml_dsa44",
-  [OID_ML_DSA_65]: "ml_dsa65",
-  [OID_ML_DSA_87]: "ml_dsa87",
+const ALGORITHMS: Record<string, MlDsaAlgorithm | undefined> = {
+  [OID_ML_DSA_44]: "ML-DSA-44",
+  [OID_ML_DSA_65]: "ML-DSA-65",
+  [OID_ML_DSA_87]: "ML-DSA-87",
 };
+
+const NOBLE_PARAMETER_SETS = {
+  "ML-DSA-44": "ml_dsa44",
+  "ML-DSA-65": "ml_dsa65",
+  "ML-DSA-87": "ml_dsa87",
+} as const;
+
+/**
+ * Verify a pure ML-DSA signature (empty context) with the key of `spki`.
+ *
+ * WebCrypto does it where the runtime has ML-DSA (Node.js 24, Bun, and Workers
+ * with the flag webcrypto_modern_algorithms). Other runtimes need the optional
+ * package @noble/post-quantum.
+ */
+async function verifyMlDsa(
+  algorithm: MlDsaAlgorithm,
+  spki: pkijs.PublicKeyInfo,
+  signature: Uint8Array,
+  message: Uint8Array,
+): Promise<boolean> {
+  let key: CryptoKey | undefined;
+
+  try {
+    key = await crypto.subtle.importKey(
+      "spki",
+      spki.toSchema().toBER(false),
+      { name: algorithm },
+      false,
+      ["verify"],
+    );
+  } catch {
+    // A runtime without ML-DSA refuses the algorithm name
+  }
+
+  if (key) {
+    return crypto.subtle.verify(
+      { name: algorithm },
+      key,
+      toArrayBuffer(signature),
+      toArrayBuffer(message),
+    );
+  }
+
+  let noble: typeof import("@noble/post-quantum/ml-dsa.js");
+
+  try {
+    noble = await import("@noble/post-quantum/ml-dsa.js");
+  } catch (error) {
+    throw new SignatureError(
+      "ML_DSA_UNSUPPORTED",
+      "This runtime has no ML-DSA in WebCrypto. Install @noble/post-quantum to verify " +
+        `ML-DSA signatures: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  return noble[NOBLE_PARAMETER_SETS[algorithm]].verify(
+    signature,
+    message,
+    spki.subjectPublicKey.valueBlock.valueHexView,
+  );
+}
 
 const DIGEST_ALGORITHMS: Record<string, DigestAlgorithm | undefined> = {
   [OID_SHA256]: "SHA-256",
@@ -38,7 +99,7 @@ const DIGEST_ALGORITHMS: Record<string, DigestAlgorithm | undefined> = {
 
 /** True when the first SignerInfo of `signedData` is an ML-DSA signature. */
 export function isMlDsaSignedData(signedData: pkijs.SignedData): boolean {
-  return signedData.signerInfos[0]?.signatureAlgorithm.algorithmId in PARAMETER_SETS;
+  return signedData.signerInfos[0]?.signatureAlgorithm.algorithmId in ALGORITHMS;
 }
 
 /**
@@ -46,8 +107,7 @@ export function isMlDsaSignedData(signedData: pkijs.SignedData): boolean {
  * attributes, over `content`. Returns the signing certificate, which must be in
  * the SignedData, or null when the signature does not verify.
  *
- * The noble implementation is loaded only when such a signature shows up.
- *
+ * @throws {SignatureError} with the code ML_DSA_UNSUPPORTED if the runtime cannot verify ML-DSA
  * @throws {Error} if the SignerInfo cannot be checked at all
  */
 export async function verifyMlDsaSignedData(
@@ -56,7 +116,7 @@ export async function verifyMlDsaSignedData(
 ): Promise<pkijs.Certificate | null> {
   const signerInfo = signedData.signerInfos[0];
   const { sid, signedAttrs } = signerInfo;
-  const parameterSet = PARAMETER_SETS[signerInfo.signatureAlgorithm.algorithmId];
+  const algorithm = ALGORITHMS[signerInfo.signatureAlgorithm.algorithmId];
   const certificate = signedData.certificates?.find(
     (c): c is pkijs.Certificate =>
       c instanceof pkijs.Certificate &&
@@ -65,7 +125,7 @@ export async function verifyMlDsaSignedData(
       c.serialNumber.isEqual(sid.serialNumber),
   );
 
-  if (!parameterSet) {
+  if (!algorithm) {
     throw new Error("not an ML-DSA signature");
   }
 
@@ -91,16 +151,11 @@ export async function verifyMlDsaSignedData(
     return null;
   }
 
-  // The signature covers the signed attributes as a DER SET, not with their [0] IMPLICIT tag.
-  const toBeSigned = new Uint8Array(signedAttrs.encodedValue).slice();
-
-  toBeSigned[0] = 0x31;
-
-  const mlDsa = (await import("@noble/post-quantum/ml-dsa.js"))[parameterSet];
-  const verified = mlDsa.verify(
+  const verified = await verifyMlDsa(
+    algorithm,
+    spki,
     signerInfo.signature.valueBlock.valueHexView,
-    toBeSigned,
-    spki.subjectPublicKey.valueBlock.valueHexView,
+    signedAttributesToBeSigned(signedAttrs.encodedValue),
   );
 
   return verified ? certificate : null;

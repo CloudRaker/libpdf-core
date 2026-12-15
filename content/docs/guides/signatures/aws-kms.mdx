@@ -81,6 +81,11 @@ await pdf.sign({ signer }); // SHA-512, and a larger /Contents placeholder
 - The signature and the certificate are several kilobytes each, so the default placeholder is
   32 KB. Pass `estimatedSize` when the certificate chain is long.
 
+To verify an ML-DSA signature, the library uses WebCrypto where the runtime has ML-DSA: Node.js
+24, Bun, and Cloudflare Workers with the `webcrypto_modern_algorithms` compatibility flag. In
+other runtimes, install the optional package `@noble/post-quantum`. Without either, the check
+throws a `SignatureError` with the code `ML_DSA_UNSUPPORTED`. Signing through KMS needs neither.
+
 <Callout type="warn">
   Most PDF readers, Adobe Acrobat included, cannot validate an ML-DSA signature yet. They show it as
   a signature that they cannot verify. `PinnedKeyVerifier` verifies it.

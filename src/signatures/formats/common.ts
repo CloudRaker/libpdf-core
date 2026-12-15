@@ -22,6 +22,7 @@ import {
   OID_SHA512_WITH_RSA,
 } from "../oids";
 import type { DigestAlgorithm, Signer } from "../types";
+import { signedAttributesToBeSigned } from "../utils";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Algorithm OID Helpers
@@ -187,7 +188,7 @@ export function buildCMSAlgorithmProtection(
  * Encode signed attributes for signing.
  *
  * When signing, the signed attributes must be encoded as a SET OF
- * (tag 0x31) rather than the implicit [0] tag used in SignerInfo.
+ * rather than with the implicit [0] tag used in SignerInfo.
  */
 export function encodeSignedAttributesForSigning(attrs: pkijs.Attribute[]): ArrayBuffer {
   const tempAttrs = new pkijs.SignedAndUnsignedAttributes({
@@ -195,11 +196,5 @@ export function encodeSignedAttributesForSigning(attrs: pkijs.Attribute[]): Arra
     attributes: attrs,
   });
 
-  const schema = tempAttrs.toSchema();
-  const encoded = schema.toBER(false);
-
-  const view = new Uint8Array(encoded);
-  view[0] = 0x31; // SET OF tag
-
-  return encoded;
+  return toArrayBuffer(signedAttributesToBeSigned(tempAttrs.toSchema().toBER(false)));
 }

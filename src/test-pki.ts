@@ -21,6 +21,7 @@ import type {
   RevocationProvider,
   TimestampAuthority,
 } from "#src/signatures/types";
+import { signedAttributesToBeSigned } from "#src/signatures/utils";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import {
   BitString,
@@ -331,9 +332,10 @@ export async function fakeMlDsaTimestampAuthority(): Promise<TimestampAuthority>
       const signedData = new pkijs.SignedData({ schema: contentInfo.content });
       const signerInfo = signedData.signerInfos[0];
       // Re-sign the signed attributes, as a DER SET, with the ML-DSA key.
-      const toBeSigned = new Uint8Array(signerInfo.signedAttrs?.encodedValue ?? []).slice();
+      const toBeSigned = signedAttributesToBeSigned(
+        signerInfo.signedAttrs?.encodedValue ?? new Uint8Array(),
+      );
 
-      toBeSigned[0] = 0x31;
       signerInfo.signatureAlgorithm = new pkijs.AlgorithmIdentifier({ algorithmId: OID_ML_DSA_65 });
       signerInfo.signature = new OctetString({
         valueHex: toArrayBuffer(ml_dsa65.sign(toBeSigned, secretKey)),

@@ -1,4 +1,5 @@
 import { PDF } from "#src/api/pdf";
+import { DER_TAG_SET } from "#src/signatures/utils";
 import { PinnedKeyVerifier } from "#src/signatures/verifiers";
 import {
   createTsaChain,
@@ -239,8 +240,8 @@ describe("AwsKmsSigner", () => {
         MessageType: "RAW",
         SigningAlgorithm: "ML_DSA_SHAKE_256",
       });
-      // A DER SET: the signed attributes, not a digest
-      expect(calls[0].Message[0]).toBe(0x31);
+      // The signed attributes, not a digest
+      expect(calls[0].Message[0]).toBe(DER_TAG_SET);
 
       const verifier = new PinnedKeyVerifier([key.der]);
 
