@@ -120,6 +120,52 @@ export async function assertWellFormedTimestampToken(
 }
 
 /**
+ * A random nonce as the content of a DER INTEGER: 8 bytes, positive, with no
+ * leading zero byte.
+ */
+function createNonce(): Uint8Array {
+  const nonce = crypto.getRandomValues(new Uint8Array(8));
+
+  nonce[0] = (nonce[0] & 0x7f) | 0x40;
+
+  return nonce;
+}
+
+/**
+ * Check that a token carries the nonce of the request (RFC 3161, section
+ * 2.4.2). A token without it, or with another one, may be the answer to an
+ * earlier request.
+ *
+ * @throws {TimestampError} if the nonce is missing or differs
+ */
+function assertNonce(token: Uint8Array, nonce: Uint8Array): void {
+  let received: Uint8Array | undefined;
+
+  try {
+    const contentInfo = pkijs.ContentInfo.fromBER(toArrayBuffer(token));
+    const signedData = new pkijs.SignedData({ schema: contentInfo.content });
+    const { eContentType, eContent } = signedData.encapContentInfo;
+
+    if (eContentType !== OID_TST_INFO || !eContent) {
+      throw new Error("no TSTInfo content");
+    }
+
+    received = pkijs.TSTInfo.fromBER(eContent.getValue()).nonce?.valueBlock.valueHexView;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    throw new TimestampError(`Invalid timestamp token: ${message}`);
+  }
+
+  // A DER INTEGER may hold a leading zero byte. pkijs reads a missing nonce as an empty one.
+  const start = received?.findIndex(byte => byte !== 0) ?? -1;
+
+  if (!received || start === -1 || bytesToHex(received.subarray(start)) !== bytesToHex(nonce)) {
+    throw new TimestampError("Timestamp token does not carry the nonce that was sent");
+  }
+}
+
+/**
  * Options for HttpTimestampAuthority.
  */
 export interface HttpTimestampAuthorityOptions {
@@ -184,8 +230,8 @@ export class HttpTimestampAuthority implements TimestampAuthority {
    * @throws {TimestampError} if the request fails or the response is invalid
    */
   async timestamp(digest: Uint8Array, algorithm: DigestAlgorithm): Promise<Uint8Array> {
-    // Build the timestamp request
-    const request = this.buildTimestampRequest(digest, algorithm);
+    const nonce = createNonce();
+    const request = this.buildTimestampRequest(digest, algorithm, nonce);
 
     try {
       // Send request with timeout
@@ -212,7 +258,11 @@ export class HttpTimestampAuthority implements TimestampAuthority {
       }
 
       const responseData = await response.arrayBuffer();
-      return this.parseTimestampResponse(new Uint8Array(responseData));
+      const token = this.parseTimestampResponse(new Uint8Array(responseData));
+
+      assertNonce(token, nonce);
+
+      return token;
     } catch (error) {
       if (error instanceof TimestampError) {
         throw error;
@@ -244,13 +294,11 @@ export class HttpTimestampAuthority implements TimestampAuthority {
    *   hashedMessage   OCTET STRING
    * }
    */
-  private buildTimestampRequest(digest: Uint8Array, algorithm: DigestAlgorithm): Uint8Array {
-    // Generate a random nonce for replay protection
-    const nonce = new Uint8Array(8);
-    crypto.getRandomValues(nonce);
-
-    const nonceValue = BigInt(`0x${bytesToHex(nonce)}`);
-
+  private buildTimestampRequest(
+    digest: Uint8Array,
+    algorithm: DigestAlgorithm,
+    nonce: Uint8Array,
+  ): Uint8Array {
     // Build MessageImprint
     const messageImprint = new Sequence({
       value: [
@@ -272,7 +320,7 @@ export class HttpTimestampAuthority implements TimestampAuthority {
         new Integer({ value: 1 }), // version
         messageImprint, // messageImprint
         // reqPolicy omitted - skip
-        new Integer({ value: Number(nonceValue & BigInt(0x7fffffff)) }), // nonce
+        new Integer({ valueHex: toArrayBuffer(nonce) }), // nonce
         new AsnBoolean({ value: true }), // certReq = TRUE (request TSA cert in response)
       ],
     });
