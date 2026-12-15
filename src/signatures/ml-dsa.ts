@@ -15,7 +15,12 @@ import {
   OID_SHA384,
   OID_SHA512,
 } from "./oids";
-import { type DigestAlgorithm, type MlDsaAlgorithm, SignatureError } from "./types";
+import {
+  type DigestAlgorithm,
+  type MlDsaAlgorithm,
+  type SignatureAlgorithm,
+  SignatureError,
+} from "./types";
 import { hashData, signedAttributesToBeSigned } from "./utils";
 
 export const ML_DSA_OIDS: Record<MlDsaAlgorithm, string> = {
@@ -23,6 +28,20 @@ export const ML_DSA_OIDS: Record<MlDsaAlgorithm, string> = {
   "ML-DSA-65": OID_ML_DSA_65,
   "ML-DSA-87": OID_ML_DSA_87,
 };
+
+/**
+ * The digests strong enough for each parameter set (RFC 9882, table 1), of
+ * those that the library has. SHA-512 suits all three.
+ */
+export const ML_DSA_DIGESTS = {
+  "ML-DSA-44": ["SHA-256", "SHA-384", "SHA-512"],
+  "ML-DSA-65": ["SHA-384", "SHA-512"],
+  "ML-DSA-87": ["SHA-512"],
+} as const satisfies Record<MlDsaAlgorithm, readonly DigestAlgorithm[]>;
+
+export function isMlDsaAlgorithm(algorithm: SignatureAlgorithm): algorithm is MlDsaAlgorithm {
+  return algorithm in ML_DSA_DIGESTS;
+}
 
 const ALGORITHMS: Record<string, MlDsaAlgorithm | undefined> = {
   [OID_ML_DSA_44]: "ML-DSA-44",

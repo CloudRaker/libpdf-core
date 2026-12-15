@@ -27,6 +27,7 @@ import { CAdESDetachedBuilder } from "#src/signatures/formats/cades-detached";
 import { PKCS7DetachedBuilder } from "#src/signatures/formats/pkcs7-detached";
 import type { CMSFormatBuilder } from "#src/signatures/formats/types";
 import { DSSBuilder, type LtvData, LtvDataGatherer } from "#src/signatures/ltv";
+import { isMlDsaAlgorithm, ML_DSA_DIGESTS } from "#src/signatures/ml-dsa";
 import {
   calculateByteRange,
   createByteRangePlaceholderObject,
@@ -1240,17 +1241,28 @@ export class PDFSignature {
       );
     }
 
-    // RFC 9882 pairs ML-DSA with SHA-512. An ML-DSA signature and certificate
-    // are several kilobytes each, more than the default placeholder holds.
-    const mlDsa = options.signer.keyType === "ML-DSA";
+    // RFC 9882: SHA-512 suits each ML-DSA parameter set; a set refuses a digest
+    // weaker than itself. An ML-DSA signature and certificate are several
+    // kilobytes each, more than the default placeholder holds.
+    const { signatureAlgorithm } = options.signer;
+    const mlDsaDigests: readonly DigestAlgorithm[] | undefined = isMlDsaAlgorithm(
+      signatureAlgorithm,
+    )
+      ? ML_DSA_DIGESTS[signatureAlgorithm]
+      : undefined;
+    const mlDsa = mlDsaDigests !== undefined;
+    const digestAlgorithm = options.digestAlgorithm ?? (mlDsa ? "SHA-512" : "SHA-256");
 
-    if (mlDsa && (options.digestAlgorithm ?? "SHA-512") !== "SHA-512") {
-      throw new SignatureError("INVALID_OPTIONS", "An ML-DSA signer requires SHA-512");
+    if (mlDsaDigests && !mlDsaDigests.includes(digestAlgorithm)) {
+      throw new SignatureError(
+        "INVALID_OPTIONS",
+        `${signatureAlgorithm} requires ${mlDsaDigests.join(" or ")}: ${digestAlgorithm} is too weak for it`,
+      );
     }
 
     return {
       signer: options.signer,
-      digestAlgorithm: options.digestAlgorithm ?? (mlDsa ? "SHA-512" : "SHA-256"),
+      digestAlgorithm,
       subFilter,
       estimatedSize:
         options.estimatedSize ?? (mlDsa ? ML_DSA_PLACEHOLDER_SIZE : DEFAULT_PLACEHOLDER_SIZE),

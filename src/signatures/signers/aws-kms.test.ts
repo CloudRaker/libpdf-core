@@ -270,15 +270,20 @@ describe("AwsKmsSigner", () => {
       expect(await new PinnedKeyVerifier([key.der]).verify(bytes)).not.toBeNull();
     });
 
-    it("refuses a digest other than SHA-512", async () => {
+    it("takes the digests that RFC 9882 allows for the parameter set, and no weaker one", async () => {
       const { client, calls, key } = await fakeMlDsaKms();
       const signer = await AwsKmsSigner.create({ client, keyId: "k", certificate: key.der });
       const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
 
+      expect(signer.digestAlgorithms).toEqual(["SHA-384", "SHA-512"]);
       await expect(pdf.sign({ signer, digestAlgorithm: "SHA-256" })).rejects.toThrow(
-        /ML-DSA signer requires SHA-512/,
+        /ML-DSA-65 requires SHA-384 or SHA-512: SHA-256 is too weak/,
       );
       expect(calls).toHaveLength(0);
+
+      const { bytes } = await pdf.sign({ signer, digestAlgorithm: "SHA-384" });
+
+      expect(await new PinnedKeyVerifier([key.der]).verify(bytes)).not.toBeNull();
     });
 
     it("refuses a message over the KMS limit", async () => {
@@ -372,7 +377,7 @@ describe("AwsKmsSigner integration", () => {
     const signer = await signAndVerify("ML_DSA_65");
 
     expect(signer).toMatchObject({ keyType: "ML-DSA", signatureAlgorithm: "ML-DSA-65" });
-    expect(signer.digestAlgorithms).toEqual(["SHA-512"]);
+    expect(signer.digestAlgorithms).toEqual(["SHA-384", "SHA-512"]);
   });
 
   it.skipIf(!kmsKey("RSA_2048").keyId)("names a key that does not exist", async () => {

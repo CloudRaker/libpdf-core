@@ -42,13 +42,15 @@ The caller needs the `kms:GetPublicKey` and `kms:Sign` permissions on the key.
 
 ## Keys and Algorithms
 
-| Key spec                              | Signature                                         | Digest                    |
-| ------------------------------------- | ------------------------------------------------- | ------------------------- |
-| `RSA_2048`, `RSA_3072`, `RSA_4096`    | PKCS#1 v1.5 (default), or `rsaPadding: "RSA-PSS"` | SHA-256, SHA-384, SHA-512 |
-| `ECC_NIST_P256`                       | ECDSA                                             | SHA-256                   |
-| `ECC_NIST_P384`                       | ECDSA                                             | SHA-384                   |
-| `ECC_NIST_P521`                       | ECDSA                                             | SHA-512                   |
-| `ML_DSA_44`, `ML_DSA_65`, `ML_DSA_87` | ML-DSA                                            | SHA-512                   |
+| Key spec                           | Signature                                         | Digest                    |
+| ---------------------------------- | ------------------------------------------------- | ------------------------- |
+| `RSA_2048`, `RSA_3072`, `RSA_4096` | PKCS#1 v1.5 (default), or `rsaPadding: "RSA-PSS"` | SHA-256, SHA-384, SHA-512 |
+| `ECC_NIST_P256`                    | ECDSA                                             | SHA-256                   |
+| `ECC_NIST_P384`                    | ECDSA                                             | SHA-384                   |
+| `ECC_NIST_P521`                    | ECDSA                                             | SHA-512                   |
+| `ML_DSA_44`                        | ML-DSA                                            | SHA-256, SHA-384, SHA-512 |
+| `ML_DSA_65`                        | ML-DSA                                            | SHA-384, SHA-512          |
+| `ML_DSA_87`                        | ML-DSA                                            | SHA-512                   |
 
 An ECC key signs with one digest only. `pdf.sign()` uses SHA-256 by default, so pass the
 digest for the other curves:
@@ -76,7 +78,9 @@ const signer = await AwsKmsSigner.create({
 await pdf.sign({ signer }); // SHA-512, and a larger /Contents placeholder
 ```
 
-- The digest is always SHA-512. `pdf.sign()` selects it and refuses another one.
+- The digest is SHA-512 by default. RFC 9882 allows a digest as strong as the parameter set:
+  `ML_DSA_44` also takes SHA-256 and SHA-384, and `ML_DSA_65` also takes SHA-384. `pdf.sign()`
+  refuses a weaker one.
 - KMS signs the CMS signed attributes themselves, not a digest of them.
 - The signature and the certificate are several kilobytes each, so the default placeholder is
   32 KB. Pass `estimatedSize` when the certificate chain is long.

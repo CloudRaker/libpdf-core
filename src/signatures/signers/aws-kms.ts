@@ -11,6 +11,7 @@ import { fromBER } from "asn1js";
 import * as pkijs from "pkijs";
 
 import { buildCertificateChain } from "../aia";
+import { isMlDsaAlgorithm, ML_DSA_DIGESTS } from "../ml-dsa";
 import { CertificateChainError, KmsSignerError } from "../types";
 import type {
   DigestAlgorithm,
@@ -40,15 +41,11 @@ type AwsSigningAlgorithm =
   | `${(typeof ALGORITHM_PREFIX)[keyof typeof ALGORITHM_PREFIX]}_SHA_${(typeof DIGEST_BITS)[DigestAlgorithm]}`
   | typeof ML_DSA_SIGNING_ALGORITHM;
 
-function isMlDsa(algorithm: SignatureAlgorithm): algorithm is MlDsaAlgorithm {
-  return algorithm.startsWith("ML-DSA");
-}
-
 function awsSigningAlgorithm(
   signatureAlgorithm: SignatureAlgorithm,
   digestAlgorithm: DigestAlgorithm,
 ): AwsSigningAlgorithm {
-  return isMlDsa(signatureAlgorithm)
+  return isMlDsaAlgorithm(signatureAlgorithm)
     ? ML_DSA_SIGNING_ALGORITHM
     : `${ALGORITHM_PREFIX[signatureAlgorithm]}_SHA_${DIGEST_BITS[digestAlgorithm]}`;
 }
@@ -174,7 +171,8 @@ function describeError(error: unknown, keyId: string): string {
  * (44, 65, 87) keys with the key usage SIGN_VERIFY. An ECC key signs with one
  * digest only, set by its curve: pass that `digestAlgorithm` to `pdf.sign()`
  * for P-384 (SHA-384) and P-521 (SHA-512). An ML-DSA key signs the CMS signed
- * attributes themselves, with SHA-512 as the digest of the document.
+ * attributes themselves. The digest of the document is SHA-512 by default;
+ * ML-DSA-44 and ML-DSA-65 also take the weaker digests that RFC 9882 allows.
  *
  * @example
  * ```typescript
@@ -247,10 +245,11 @@ export class AwsKmsSigner implements Signer {
       signatureAlgorithm = ML_DSA_KEY_SPECS[key.KeySpec ?? ""];
     }
 
-    // For ML-DSA the digest is only that of the message digest attribute: SHA-512 (RFC 9882)
-    const digestAlgorithms = (
-      isMlDsa(signatureAlgorithm) ? (["SHA-512"] as const) : DIGESTS
-    ).filter(digest =>
+    // For ML-DSA the digest is only that of the message digest attribute. KMS never sees it.
+    const digests: readonly DigestAlgorithm[] = isMlDsaAlgorithm(signatureAlgorithm)
+      ? ML_DSA_DIGESTS[signatureAlgorithm]
+      : DIGESTS;
+    const digestAlgorithms = digests.filter(digest =>
       key.SigningAlgorithms?.includes(awsSigningAlgorithm(signatureAlgorithm, digest)),
     );
 
@@ -301,7 +300,7 @@ export class AwsKmsSigner implements Signer {
     }
 
     // ML-DSA signs the message itself
-    const raw = isMlDsa(this.signatureAlgorithm);
+    const raw = isMlDsaAlgorithm(this.signatureAlgorithm);
 
     if (raw && data.length > MAX_RAW_MESSAGE) {
       throw new KmsSignerError(
