@@ -22,7 +22,7 @@ export interface FormRepairResult {
   attached: number;
   /** Widget annotations given the /P page back-reference they lacked. */
   stamped: number;
-  /** /Fields entries removed: off-page duplicates of a rendered field, by name. */
+  /** /Fields entries removed: off-page duplicates of a rendered field, by name. Never a signed signature field. */
   pruned: number;
 }
 
@@ -132,7 +132,8 @@ function indexRenderedWidgets(
  * Drop /Fields roots that are stale off-page copies of a rendered field: bare
  * widgets no page renders, whose /P names no page, with the fully qualified
  * name of a rendered widget. Any other unrendered field (a hidden data field,
- * a widget a page forgot to list) holds data and stays.
+ * a widget a page forgot to list, a signed signature field) holds data and
+ * stays.
  */
 function pruneDuplicateWidgets(
   fields: PdfArray,
@@ -157,9 +158,13 @@ function pruneDuplicateWidgets(
 
     const page = dict.getRef("P");
 
+    // A signature is never dropped: it vouches for bytes whatever the form looks like.
+    const signed = dict.getName("FT", resolve)?.value === "Sig" && dict.has("V");
+
     if (
       dict.getName("Subtype", resolve)?.value === "Widget" &&
       !dict.has("Kids") &&
+      !signed &&
       !(page && rendered.pages.has(page)) &&
       rendered.names.has(qualifiedName(dict, registry))
     ) {
