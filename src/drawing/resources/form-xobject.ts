@@ -125,6 +125,8 @@ export class PDFFormXObject {
         PdfNumber.of(x + width),
         PdfNumber.of(y + height),
       ]),
+      // Required for a tiling pattern, and readers expect it on a form XObject
+      Resources: new PdfDict(),
     });
 
     return new PdfStream(dict, contentBytes);

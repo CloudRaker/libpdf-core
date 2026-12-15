@@ -1,4 +1,5 @@
 import { PDF, rgb } from "#src/index";
+import { PdfStream } from "#src/objects/pdf-stream";
 import { loadFixture } from "#src/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -132,6 +133,18 @@ describe("Factory Creation and Resource Registration", () => {
         expect(pattern.type).toBe("pattern");
         expect(pattern.patternType).toBe("tiling");
       });
+
+      it("should write the required Resources entry", () => {
+        const pattern = pdf.createTilingPattern({
+          bbox: { x: 0, y: 0, width: 10, height: 10 },
+          xStep: 10,
+          yStep: 10,
+          operators: [],
+        });
+        const stream = pdf.getObject(pattern.ref);
+
+        expect(stream instanceof PdfStream && stream.has("Resources")).toBe(true);
+      });
     });
 
     describe("registerPattern", () => {
@@ -222,6 +235,16 @@ describe("Factory Creation and Resource Registration", () => {
 
         expect(xobject.type).toBe("formxobject");
         expect(xobject.bbox).toEqual({ x: 0, y: 0, width: 100, height: 50 });
+      });
+
+      it("should write a Resources entry", () => {
+        const xobject = pdf.createFormXObject({
+          bbox: { x: 0, y: 0, width: 100, height: 50 },
+          operators: [],
+        });
+        const stream = pdf.getObject(xobject.ref);
+
+        expect(stream instanceof PdfStream && stream.has("Resources")).toBe(true);
       });
     });
 
