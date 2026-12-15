@@ -12,9 +12,26 @@ import * as pkijs from "pkijs";
 import { buildCertificateChain } from "../aia";
 import { CertificateChainError, KmsSignerError } from "../types";
 import type { DigestAlgorithm, KeyType, SignatureAlgorithm, Signer } from "../types";
+import { hashData } from "../utils";
+
+const ALGORITHM_PREFIX = {
+  "RSASSA-PKCS1-v1_5": "RSASSA_PKCS1_V1_5",
+  "RSA-PSS": "RSASSA_PSS",
+  ECDSA: "ECDSA",
+} as const satisfies Record<SignatureAlgorithm, string>;
+
+const DIGEST_BITS = { "SHA-256": "256", "SHA-384": "384", "SHA-512": "512" } as const;
+const DIGESTS = ["SHA-256", "SHA-384", "SHA-512"] as const satisfies DigestAlgorithm[];
 
 type AwsSigningAlgorithm =
-  `${"RSASSA_PKCS1_V1_5" | "RSASSA_PSS" | "ECDSA"}_SHA_${"256" | "384" | "512"}`;
+  `${(typeof ALGORITHM_PREFIX)[SignatureAlgorithm]}_SHA_${(typeof DIGEST_BITS)[DigestAlgorithm]}`;
+
+function awsSigningAlgorithm(
+  signatureAlgorithm: SignatureAlgorithm,
+  digestAlgorithm: DigestAlgorithm,
+): AwsSigningAlgorithm {
+  return `${ALGORITHM_PREFIX[signatureAlgorithm]}_SHA_${DIGEST_BITS[digestAlgorithm]}`;
+}
 
 /**
  * The two KMS calls the signer makes. The `KMS` class of `@aws-sdk/client-kms`
@@ -51,7 +68,10 @@ export interface AwsKmsSignerOptions {
   /** Timeout for AIA chain building in ms (default: 15000) */
   chainTimeout?: number;
 
-  /** KMS client (default: a `KMS` client with the default credential and region chain) */
+  /** AWS region of the key, for the default client (default: the region chain of the AWS SDK) */
+  region?: string;
+
+  /** KMS client (default: a `KMS` client with the default credential chain) */
   client?: AwsKmsClient;
 
   /** Padding for an RSA key (default: "RSASSA-PKCS1-v1_5"). Ignored for an ECC key. */
@@ -65,12 +85,6 @@ const KEY_SPECS: Record<string, KeyType> = {
   ECC_NIST_P256: "EC",
   ECC_NIST_P384: "EC",
   ECC_NIST_P521: "EC",
-};
-
-const ALGORITHM_PREFIX: Record<SignatureAlgorithm, string> = {
-  "RSASSA-PKCS1-v1_5": "RSASSA_PKCS1_V1_5",
-  "RSA-PSS": "RSASSA_PSS",
-  ECDSA: "ECDSA",
 };
 
 function certificatePublicKey(certificate: Uint8Array): Uint8Array {
@@ -89,12 +103,11 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((byte, i) => byte === b[i]);
 }
 
-async function defaultClient(): Promise<AwsKmsClient> {
+async function defaultClient(region?: string): Promise<AwsKmsClient> {
   try {
-    return new (await import("@aws-sdk/client-kms")).KMS({});
+    return new (await import("@aws-sdk/client-kms")).KMS(region ? { region } : {});
   } catch (error) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const code = (error as NodeJS.ErrnoException).code;
+    const code = error instanceof Error && "code" in error ? error.code : undefined;
 
     if (code === "ERR_MODULE_NOT_FOUND" || code === "MODULE_NOT_FOUND") {
       throw new KmsSignerError(
@@ -164,7 +177,7 @@ export class AwsKmsSigner implements Signer {
    */
   static async create(options: AwsKmsSignerOptions): Promise<AwsKmsSigner> {
     const { keyId } = options;
-    const client = options.client ?? (await defaultClient());
+    const client = options.client ?? (await defaultClient(options.region));
 
     let key: Awaited<ReturnType<AwsKmsClient["getPublicKey"]>>;
 
@@ -198,11 +211,9 @@ export class AwsKmsSigner implements Signer {
 
     const signatureAlgorithm: SignatureAlgorithm =
       keyType === "EC" ? "ECDSA" : (options.rsaPadding ?? "RSASSA-PKCS1-v1_5");
-    const prefix = `${ALGORITHM_PREFIX[signatureAlgorithm]}_SHA_`;
-    const digestAlgorithms = (key.SigningAlgorithms ?? [])
-      .filter(name => name.startsWith(prefix))
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      .map(name => `SHA-${name.slice(prefix.length)}` as DigestAlgorithm);
+    const digestAlgorithms = DIGESTS.filter(digest =>
+      key.SigningAlgorithms?.includes(awsSigningAlgorithm(signatureAlgorithm, digest)),
+    );
 
     if (digestAlgorithms.length === 0) {
       throw new KmsSignerError(`Key does not support ${signatureAlgorithm}: ${keyId}`);
@@ -250,19 +261,14 @@ export class AwsKmsSigner implements Signer {
       );
     }
 
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const digest = await crypto.subtle.digest(algorithm, data as Uint8Array<ArrayBuffer>);
-    const signingAlgorithm =
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      `${ALGORITHM_PREFIX[this.signatureAlgorithm]}_SHA_${algorithm.slice(4)}` as AwsSigningAlgorithm;
     let signature: Uint8Array | undefined;
 
     try {
       ({ Signature: signature } = await this.client.sign({
         KeyId: this.keyId,
-        Message: new Uint8Array(digest),
+        Message: await hashData(data, algorithm),
         MessageType: "DIGEST",
-        SigningAlgorithm: signingAlgorithm,
+        SigningAlgorithm: awsSigningAlgorithm(this.signatureAlgorithm, algorithm),
       }));
     } catch (error) {
       throw new KmsSignerError(
