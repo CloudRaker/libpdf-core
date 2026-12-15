@@ -42,12 +42,13 @@ The caller needs the `kms:GetPublicKey` and `kms:Sign` permissions on the key.
 
 ## Keys and Algorithms
 
-| Key spec                           | Signature                                         | Digest                    |
-| ---------------------------------- | ------------------------------------------------- | ------------------------- |
-| `RSA_2048`, `RSA_3072`, `RSA_4096` | PKCS#1 v1.5 (default), or `rsaPadding: "RSA-PSS"` | SHA-256, SHA-384, SHA-512 |
-| `ECC_NIST_P256`                    | ECDSA                                             | SHA-256                   |
-| `ECC_NIST_P384`                    | ECDSA                                             | SHA-384                   |
-| `ECC_NIST_P521`                    | ECDSA                                             | SHA-512                   |
+| Key spec                              | Signature                                         | Digest                    |
+| ------------------------------------- | ------------------------------------------------- | ------------------------- |
+| `RSA_2048`, `RSA_3072`, `RSA_4096`    | PKCS#1 v1.5 (default), or `rsaPadding: "RSA-PSS"` | SHA-256, SHA-384, SHA-512 |
+| `ECC_NIST_P256`                       | ECDSA                                             | SHA-256                   |
+| `ECC_NIST_P384`                       | ECDSA                                             | SHA-384                   |
+| `ECC_NIST_P521`                       | ECDSA                                             | SHA-512                   |
+| `ML_DSA_44`, `ML_DSA_65`, `ML_DSA_87` | ML-DSA                                            | SHA-512                   |
 
 An ECC key signs with one digest only. `pdf.sign()` uses SHA-256 by default, so pass the
 digest for the other curves:
@@ -58,7 +59,32 @@ await pdf.sign({ signer, digestAlgorithm: "SHA-384" }); // ECC_NIST_P384
 
 `signer.digestAlgorithms` lists the digests that the key accepts.
 
-`ECC_SECG_P256K1`, Ed25519, SM2 and ML-DSA keys are not supported.
+`ECC_SECG_P256K1`, Ed25519 and SM2 keys are not supported.
+
+## ML-DSA Keys
+
+A key with the spec `ML_DSA_44`, `ML_DSA_65` or `ML_DSA_87` gives a post-quantum signature
+(FIPS 204, in CMS as RFC 9882 specifies). No option is necessary: the signer reads the key
+spec from KMS.
+
+```ts
+const signer = await AwsKmsSigner.create({
+  keyId: "alias/pq-seal",
+  certificate: mlDsaCertificateDer,
+});
+
+await pdf.sign({ signer }); // SHA-512, and a larger /Contents placeholder
+```
+
+- The digest is always SHA-512. `pdf.sign()` selects it and refuses another one.
+- KMS signs the CMS signed attributes themselves, not a digest of them.
+- The signature and the certificate are several kilobytes each, so the default placeholder is
+  32 KB. Pass `estimatedSize` when the certificate chain is long.
+
+<Callout type="warn">
+  Most PDF readers, Adobe Acrobat included, cannot validate an ML-DSA signature yet. They show it as
+  a signature that they cannot verify. `PinnedKeyVerifier` verifies it.
+</Callout>
 
 ## Credentials and Region
 

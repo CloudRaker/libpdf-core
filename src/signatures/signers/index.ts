@@ -2,7 +2,13 @@
  * Signer implementations.
  */
 
-export type { DigestAlgorithm, KeyType, SignatureAlgorithm, Signer } from "../types";
+export type {
+  DigestAlgorithm,
+  KeyType,
+  MlDsaAlgorithm,
+  SignatureAlgorithm,
+  Signer,
+} from "../types";
 export { KmsSignerError, SignerError } from "../types";
 export { type AwsKmsClient, AwsKmsSigner, type AwsKmsSignerOptions } from "./aws-kms";
 export { CryptoKeySigner } from "./crypto-key";

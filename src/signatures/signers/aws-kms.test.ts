@@ -1,7 +1,14 @@
 import { PDF } from "#src/api/pdf";
 import { PinnedKeyVerifier } from "#src/signatures/verifiers";
-import { issueCertificate, type TestCertificate } from "#src/test-pki";
+import {
+  createTsaChain,
+  fakeTimestampAuthority,
+  issueCertificate,
+  issueMlDsaCertificate,
+  type TestCertificate,
+} from "#src/test-pki";
 import { loadFixture } from "#src/test-utils";
+import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { KmsSignerError } from "../types";
@@ -158,7 +165,7 @@ describe("AwsKmsSigner", () => {
   it.each([
     [{ KeyUsage: "ENCRYPT_DECRYPT" }, /not SIGN_VERIFY/],
     [{ KeySpec: "ECC_SECG_P256K1" }, /Unsupported KMS key spec.*ECC_SECG_P256K1/],
-    [{ KeySpec: "ML_DSA_65" }, /Unsupported KMS key spec.*ML_DSA_65/],
+    [{ KeySpec: "ED25519" }, /Unsupported KMS key spec.*ED25519/],
     [{ SigningAlgorithms: ["RSASSA_PSS_SHA_256"] }, /does not support RSASSA-PKCS1-v1_5/],
   ])("refuses a key that KMS describes as %j", async (described, message) => {
     const base = await fakeKms(rsa.keys);
@@ -192,6 +199,101 @@ describe("AwsKmsSigner", () => {
     expect(error).toMatchObject({
       message: expect.stringMatching(/Permission denied for key: alias\/seal/),
       cause: denied,
+    });
+  });
+
+  describe("with an ML-DSA key", () => {
+    /** A stand-in for KMS with one ML-DSA-65 key: it signs the RAW message, as KMS does. */
+    async function fakeMlDsaKms(described: object = {}) {
+      const key = await issueMlDsaCertificate("AWS KMS ML-DSA signer");
+      const calls: SignInput[] = [];
+      const client: AwsKmsClient = {
+        getPublicKey: async () => ({
+          PublicKey: new Uint8Array(key.cert.subjectPublicKeyInfo.toSchema().toBER(false)),
+          KeySpec: "ML_DSA_65",
+          KeyUsage: "SIGN_VERIFY",
+          SigningAlgorithms: ["ML_DSA_SHAKE_256"],
+          ...described,
+        }),
+        sign: async input => {
+          calls.push(input);
+
+          return { Signature: ml_dsa65.sign(input.Message, key.secretKey) };
+        },
+      };
+
+      return { client, calls, key };
+    }
+
+    it("signs a document: KMS gets the signed attributes, and the signature verifies", async () => {
+      const { client, calls, key } = await fakeMlDsaKms();
+      const signer = await AwsKmsSigner.create({ client, keyId: "alias/pq", certificate: key.der });
+      const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
+
+      const { bytes } = await pdf.sign({ signer });
+
+      expect(signer).toMatchObject({ keyType: "ML-DSA", signatureAlgorithm: "ML-DSA-65" });
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toMatchObject({
+        KeyId: "alias/pq",
+        MessageType: "RAW",
+        SigningAlgorithm: "ML_DSA_SHAKE_256",
+      });
+      // A DER SET: the signed attributes, not a digest
+      expect(calls[0].Message[0]).toBe(0x31);
+
+      const verifier = new PinnedKeyVerifier([key.der]);
+
+      expect(await verifier.verify(bytes)).not.toBeNull();
+
+      // One changed byte of the signed document
+      const changed = bytes.slice();
+
+      changed[20] ^= 1;
+      expect(await verifier.verify(changed)).toBeNull();
+      expect(await new PinnedKeyVerifier([rsa.der]).verify(bytes)).toBeNull();
+    });
+
+    it("has room for a signature timestamp in the default placeholder", async () => {
+      const { client, key } = await fakeMlDsaKms();
+      const signer = await AwsKmsSigner.create({ client, keyId: "k", certificate: key.der });
+      const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
+      const { tsa } = await createTsaChain();
+
+      const { bytes } = await pdf.sign({
+        signer,
+        level: "B-T",
+        timestampAuthority: fakeTimestampAuthority(tsa),
+      });
+
+      expect(await new PinnedKeyVerifier([key.der]).verify(bytes)).not.toBeNull();
+    });
+
+    it("refuses a digest other than SHA-512", async () => {
+      const { client, calls, key } = await fakeMlDsaKms();
+      const signer = await AwsKmsSigner.create({ client, keyId: "k", certificate: key.der });
+      const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
+
+      await expect(pdf.sign({ signer, digestAlgorithm: "SHA-256" })).rejects.toThrow(
+        /ML-DSA signer requires SHA-512/,
+      );
+      expect(calls).toHaveLength(0);
+    });
+
+    it("refuses a message over the KMS limit", async () => {
+      const { client, calls, key } = await fakeMlDsaKms();
+      const signer = await AwsKmsSigner.create({ client, keyId: "k", certificate: key.der });
+
+      await expect(signer.sign(new Uint8Array(4097), "SHA-512")).rejects.toThrow(/4096 bytes/);
+      expect(calls).toHaveLength(0);
+    });
+
+    it("refuses a key that does not offer ML_DSA_SHAKE_256", async () => {
+      const { client, key } = await fakeMlDsaKms({ SigningAlgorithms: [] });
+
+      await expect(
+        AwsKmsSigner.create({ client, keyId: "k", certificate: key.der }),
+      ).rejects.toThrow(/does not support ML-DSA-65/);
     });
   });
 });

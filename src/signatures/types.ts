@@ -15,10 +15,13 @@ import type { PdfString } from "#src/objects/pdf-string";
 export type DigestAlgorithm = "SHA-256" | "SHA-384" | "SHA-512";
 
 /** Key types */
-export type KeyType = "RSA" | "EC";
+export type KeyType = "RSA" | "EC" | "ML-DSA";
+
+/** ML-DSA parameter sets (FIPS 204) */
+export type MlDsaAlgorithm = "ML-DSA-44" | "ML-DSA-65" | "ML-DSA-87";
 
 /** Signature algorithms */
-export type SignatureAlgorithm = "RSASSA-PKCS1-v1_5" | "RSA-PSS" | "ECDSA";
+export type SignatureAlgorithm = "RSASSA-PKCS1-v1_5" | "RSA-PSS" | "ECDSA" | MlDsaAlgorithm;
 
 /** Signature format (SubFilter in PDF) */
 export type SubFilter = "adbe.pkcs7.detached" | "ETSI.CAdES.detached";
@@ -77,7 +80,7 @@ export interface Signer {
   /** Certificate chain [intermediate, ..., root] (optional) */
   readonly certificateChain?: Uint8Array[];
 
-  /** Key type (RSA or EC) - required for CMS construction */
+  /** Key type (RSA, EC or ML-DSA) - required for CMS construction */
   readonly keyType: KeyType;
 
   /** Signature algorithm - required for CMS construction */
@@ -96,6 +99,9 @@ export interface Signer {
    *
    * Note: WebCrypto returns ECDSA signatures in P1363 format (r || s concatenated).
    * Use pkijs.createCMSECDSASignature() to convert to DER format.
+   *
+   * ML-DSA: sign `data` itself (pure ML-DSA, empty context) and ignore `algorithm`.
+   * ML-DSA takes the message, not a digest of it.
    *
    * @param data - The data to sign (will be hashed internally)
    * @param algorithm - The digest algorithm to use for hashing

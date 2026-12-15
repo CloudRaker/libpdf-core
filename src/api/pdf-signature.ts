@@ -69,6 +69,8 @@ function textString(value: string | PdfString): PdfString {
   return value instanceof PdfString ? value : PdfString.fromString(value);
 }
 
+const ML_DSA_PLACEHOLDER_SIZE = 32768;
+
 /**
  * Resolved and validated sign options.
  */
@@ -1079,11 +1081,20 @@ export class PDFSignature {
       );
     }
 
+    // RFC 9882 pairs ML-DSA with SHA-512. An ML-DSA signature and certificate
+    // are several kilobytes each, more than the default placeholder holds.
+    const mlDsa = options.signer.keyType === "ML-DSA";
+
+    if (mlDsa && (options.digestAlgorithm ?? "SHA-512") !== "SHA-512") {
+      throw new SignatureError("INVALID_OPTIONS", "An ML-DSA signer requires SHA-512");
+    }
+
     return {
       signer: options.signer,
-      digestAlgorithm: options.digestAlgorithm ?? "SHA-256",
+      digestAlgorithm: options.digestAlgorithm ?? (mlDsa ? "SHA-512" : "SHA-256"),
       subFilter,
-      estimatedSize: options.estimatedSize ?? DEFAULT_PLACEHOLDER_SIZE,
+      estimatedSize:
+        options.estimatedSize ?? (mlDsa ? ML_DSA_PLACEHOLDER_SIZE : DEFAULT_PLACEHOLDER_SIZE),
       signingTime: options.signingTime ?? new Date(),
       reason: options.reason,
       location: options.location,

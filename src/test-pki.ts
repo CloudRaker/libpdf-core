@@ -293,20 +293,33 @@ export function fakeTimestampAuthority(
 }
 
 /**
+ * A certificate that carries a new ML-DSA-65 key, with its secret key. The
+ * certificate's own signature is not valid: checks that pin the key ignore it.
+ */
+export async function issueMlDsaCertificate(
+  subject: string,
+  options: IssueOptions = {},
+): Promise<TestCertificate & { secretKey: Uint8Array }> {
+  const { secretKey, publicKey } = ml_dsa65.keygen();
+  const issued = await issueCertificate(subject, options);
+
+  issued.cert.subjectPublicKeyInfo = new pkijs.PublicKeyInfo({
+    algorithm: new pkijs.AlgorithmIdentifier({ algorithmId: OID_ML_DSA_65 }),
+    subjectPublicKey: new BitString({ valueHex: toArrayBuffer(publicKey) }),
+  });
+  issued.cert = pkijs.Certificate.fromBER(issued.cert.toSchema(true).toBER(false));
+  issued.der = new Uint8Array(issued.cert.toSchema().toBER(false));
+
+  return { ...issued, secretKey };
+}
+
+/**
  * A TimestampAuthority whose tokens are signed with ML-DSA-65, like a
  * post-quantum TSA. Its self-signed certificate carries the ML-DSA key; the
  * certificate's own signature is not valid, which a token check ignores.
  */
 export async function fakeMlDsaTimestampAuthority(): Promise<TimestampAuthority> {
-  const { secretKey, publicKey } = ml_dsa65.keygen();
-  const tsa = await issueCertificate("ML-DSA TSA", { timeStamping: true });
-
-  tsa.cert.subjectPublicKeyInfo = new pkijs.PublicKeyInfo({
-    algorithm: new pkijs.AlgorithmIdentifier({ algorithmId: OID_ML_DSA_65 }),
-    subjectPublicKey: new BitString({ valueHex: toArrayBuffer(publicKey) }),
-  });
-  tsa.cert = pkijs.Certificate.fromBER(tsa.cert.toSchema(true).toBER(false));
-  tsa.der = new Uint8Array(tsa.cert.toSchema().toBER(false));
+  const { secretKey, ...tsa } = await issueMlDsaCertificate("ML-DSA TSA", { timeStamping: true });
 
   const ecdsaTsa = fakeTimestampAuthority(tsa);
 
