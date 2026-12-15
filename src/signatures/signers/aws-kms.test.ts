@@ -366,6 +366,13 @@ describe("AwsKmsSigner integration", () => {
     expect(signer.digestAlgorithms).toEqual(["SHA-384"]);
   });
 
+  it.skipIf(!kmsKey("ML_DSA_65").keyId)("signs a document with ML_DSA_65", async () => {
+    const signer = await signAndVerify("ML_DSA_65");
+
+    expect(signer).toMatchObject({ keyType: "ML-DSA", signatureAlgorithm: "ML-DSA-65" });
+    expect(signer.digestAlgorithms).toEqual(["SHA-512"]);
+  });
+
   it.skipIf(!kmsKey("RSA_2048").keyId)("names a key that does not exist", async () => {
     const missing = "00000000-0000-0000-0000-000000000000";
 
