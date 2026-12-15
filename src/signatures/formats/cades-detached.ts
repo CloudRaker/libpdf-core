@@ -28,7 +28,7 @@ import { hashData } from "../utils";
 import {
   encodeSignedAttributesForSigning,
   getDigestAlgorithmOid,
-  getSignatureAlgorithmOid,
+  getSignatureAlgorithm,
   parseCertificate,
 } from "./common";
 import type { CMSCreateOptions, CMSFormatBuilder, CMSSignedData } from "./types";
@@ -80,9 +80,7 @@ export class CAdESDetachedBuilder implements CMSFormatBuilder, CMSSignedData {
         type: 0,
         attributes: signedAttrs,
       }),
-      signatureAlgorithm: new pkijs.AlgorithmIdentifier({
-        algorithmId: getSignatureAlgorithmOid(signer, digestAlgorithm),
-      }),
+      signatureAlgorithm: getSignatureAlgorithm(signer, digestAlgorithm),
       signature: new OctetString({ valueHex: toArrayBuffer(this.signatureValue) }),
     });
 

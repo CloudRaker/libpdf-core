@@ -67,3 +67,6 @@ tmp/
 
 # agent worktrees
 .claude/worktrees
+
+# Keys and certificates of scripts/setup-aws-kms-test.sh
+.aws-kms-test/

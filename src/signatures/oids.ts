@@ -63,6 +63,12 @@ export const OID_SHA512 = "2.16.840.1.101.3.4.2.3";
 /** rsaEncryption */
 export const OID_RSA_ENCRYPTION = "1.2.840.113549.1.1.1";
 
+/** id-mgf1 */
+export const OID_MGF1 = "1.2.840.113549.1.1.8";
+
+/** id-RSASSA-PSS */
+export const OID_RSASSA_PSS = "1.2.840.113549.1.1.10";
+
 /** sha256WithRSAEncryption */
 export const OID_SHA256_WITH_RSA = "1.2.840.113549.1.1.11";
 

@@ -9,7 +9,9 @@ import * as pkijs from "pkijs";
 import { describe, expect, it } from "vitest";
 
 import { PDF } from "../../api/pdf";
+import { issueCertificate } from "../../test-pki";
 import { createSelfSignedCertificate, loadFixture, saveTestOutput } from "../../test-utils";
+import { PinnedKeyVerifier } from "../verifiers";
 import { CryptoKeySigner } from "./crypto-key";
 
 const cryptoEngine = pkijs.getCrypto(true);
@@ -156,6 +158,33 @@ describe("CryptoKeySigner", () => {
   });
 
   describe("PDF signing integration", () => {
+    it.each(["ETSI.CAdES.detached", "adbe.pkcs7.detached"] as const)(
+      "signs with RSA-PSS and the %s signature verifies",
+      async subFilter => {
+        const keys = await crypto.subtle.generateKey(
+          {
+            name: "RSA-PSS",
+            modulusLength: 2048,
+            publicExponent: new Uint8Array([1, 0, 1]),
+            hash: "SHA-384",
+          },
+          true,
+          ["sign", "verify"],
+        );
+        // An EC issuer, so that only the document signature is RSA-PSS
+        const { der } = await issueCertificate("RSA-PSS signer", {
+          keys,
+          issuer: await issueCertificate("Root", { ca: true }),
+        });
+        const signer = new CryptoKeySigner(keys.privateKey, der, "RSA", "RSA-PSS");
+        const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
+
+        const { bytes } = await pdf.sign({ signer, subFilter, digestAlgorithm: "SHA-384" });
+
+        expect(await new PinnedKeyVerifier([der]).verify(bytes)).not.toBeNull();
+      },
+    );
+
     it("signs a PDF document with RSA CryptoKeySigner", async () => {
       const pdfBytes = await loadFixture("basic", "rot0.pdf");
       const pdf = await PDF.load(pdfBytes);

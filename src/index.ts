@@ -109,6 +109,8 @@ export { PermissionDeniedError, SecurityError } from "./security/errors";
 export type {
   ArchivalDataOptions,
   ArchivalDataResult,
+  AwsKmsClient,
+  AwsKmsSignerOptions,
   DefaultRevocationProviderOptions,
   DigestAlgorithm,
   HttpTimestampAuthorityOptions,
@@ -131,6 +133,7 @@ export type {
   VerifiedSignature,
 } from "./signatures";
 export {
+  AwsKmsSigner,
   CertificateChainError,
   CryptoKeySigner,
   DefaultRevocationProvider,

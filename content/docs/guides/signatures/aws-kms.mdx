@@ -1,0 +1,118 @@
+---
+title: AWS KMS
+description: Sign PDFs with RSA or ECC keys stored in AWS Key Management Service (KMS).
+---
+
+# AWS KMS
+
+Sign PDFs with an asymmetric key in AWS Key Management Service (KMS).
+
+<Callout type="info">
+  The private key never leaves KMS - only the digest is sent for signing.
+</Callout>
+
+## Installation
+
+The AWS KMS client is an optional peer dependency:
+
+```bash
+npm install @aws-sdk/client-kms
+```
+
+## Sign
+
+```ts
+import { PDF, AwsKmsSigner } from "@cloudraker/libpdf";
+
+const signer = await AwsKmsSigner.create({
+  keyId: "alias/document-seal", // key id, key ARN, alias name or alias ARN
+  certificate: certificateDer, // DER-encoded certificate issued for this KMS key
+  buildChain: true, // fetch intermediate certificates through AIA
+});
+
+const pdf = await PDF.load(bytes);
+const { bytes: signed } = await pdf.sign({ signer });
+```
+
+`create()` reads the public key from KMS and compares it with the certificate. It throws a
+`KmsSignerError` when they differ, when the key usage is not `SIGN_VERIFY`, or when the key
+spec is not supported.
+
+The caller needs the `kms:GetPublicKey` and `kms:Sign` permissions on the key.
+
+## Keys and Algorithms
+
+| Key spec                           | Signature                                         | Digest                    |
+| ---------------------------------- | ------------------------------------------------- | ------------------------- |
+| `RSA_2048`, `RSA_3072`, `RSA_4096` | PKCS#1 v1.5 (default), or `rsaPadding: "RSA-PSS"` | SHA-256, SHA-384, SHA-512 |
+| `ECC_NIST_P256`                    | ECDSA                                             | SHA-256                   |
+| `ECC_NIST_P384`                    | ECDSA                                             | SHA-384                   |
+| `ECC_NIST_P521`                    | ECDSA                                             | SHA-512                   |
+
+An ECC key signs with one digest only. `pdf.sign()` uses SHA-256 by default, so pass the
+digest for the other curves:
+
+```ts
+await pdf.sign({ signer, digestAlgorithm: "SHA-384" }); // ECC_NIST_P384
+```
+
+`signer.digestAlgorithms` lists the digests that the key accepts.
+
+`ECC_SECG_P256K1`, Ed25519, SM2 and ML-DSA keys are not supported.
+
+## Credentials and Region
+
+Without a `client`, the signer makes a `KMS` client with the default credential and region
+chain of the AWS SDK. Pass `region` to set the region of the key:
+
+```ts
+const signer = await AwsKmsSigner.create({
+  keyId: "alias/document-seal",
+  region: "us-east-2",
+  certificate: certificateDer,
+});
+```
+
+For other settings, such as credentials, pass your own client:
+
+```ts
+import { KMS } from "@aws-sdk/client-kms";
+
+const signer = await AwsKmsSigner.create({
+  client: new KMS({ region: "ca-central-1" }),
+  keyId: "alias/document-seal",
+  certificate: certificateDer,
+});
+```
+
+## Without the AWS SDK
+
+`client` can be any object with the two calls that the signer makes, `getPublicKey` and
+`sign` (the `AwsKmsClient` type). Use this in a runtime where the SDK is too large, for
+example with a small `fetch` client that signs its requests with SigV4.
+
+## Test Against KMS
+
+The tests in `src/signatures/signers/aws-kms.test.ts` that call KMS are skipped by default.
+They run when these variables are set, with AWS credentials and `AWS_REGION` in the
+environment:
+
+| Variable                       | Value                                      |
+| ------------------------------ | ------------------------------------------ |
+| `TEST_AWS_KMS_<KEY_SPEC>_KEY`  | Key id of a `SIGN_VERIFY` key of that spec |
+| `TEST_AWS_KMS_<KEY_SPEC>_CERT` | Path of a DER certificate for that key     |
+
+`<KEY_SPEC>` is `RSA_2048`, `ECC_NIST_P256` or `ECC_NIST_P384`.
+
+`scripts/setup-aws-kms-test.sh` makes the keys and the certificates, and deletes the keys
+again:
+
+```bash
+./scripts/setup-aws-kms-test.sh run us-east-2   # create keys, run the tests, delete the keys
+./scripts/setup-aws-kms-test.sh up us-east-2    # create keys, print the variables
+./scripts/setup-aws-kms-test.sh down            # schedule the keys for deletion
+```
+
+KMS gives no certificate, so the script puts the public key of each KMS key in a certificate
+that a throwaway local CA signs. A key costs nothing once it is scheduled for deletion, so
+`run` costs a fraction of a cent.
