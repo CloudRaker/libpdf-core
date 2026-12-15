@@ -106,3 +106,28 @@ const signer = await AwsKmsSigner.create({
 `client` can be any object with the two calls that the signer makes, `getPublicKey` and
 `sign` (the `AwsKmsClient` type). Use this in a runtime where the SDK is too large, for
 example with a small `fetch` client that signs its requests with SigV4.
+
+## Test Against KMS
+
+The tests in `src/signatures/signers/aws-kms.test.ts` that call KMS are skipped by default.
+They run when these variables are set, with AWS credentials and `AWS_REGION` in the
+environment:
+
+| Variable                       | Value                                      |
+| ------------------------------ | ------------------------------------------ |
+| `TEST_AWS_KMS_<KEY_SPEC>_KEY`  | Key id of a `SIGN_VERIFY` key of that spec |
+| `TEST_AWS_KMS_<KEY_SPEC>_CERT` | Path of a DER certificate for that key     |
+
+`<KEY_SPEC>` is `RSA_2048`, `ECC_NIST_P256` or `ECC_NIST_P384`.
+
+KMS gives no certificate. To make one for a test, put the public key of the KMS key in a
+certificate that a local CA signs:
+
+```bash
+aws kms get-public-key --key-id "$KEY_ID" --query PublicKey --output text | base64 -d > key.pub.der
+openssl x509 -req -in any.csr -force_pubkey key.pub.der -keyform DER \
+  -CA ca.pem -CAkey ca.key -CAcreateserial -outform DER -out key.cert.der
+```
+
+A key costs nothing after `aws kms schedule-key-deletion`, so a test key can be made and
+scheduled for deletion in the same run.

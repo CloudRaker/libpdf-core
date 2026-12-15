@@ -297,3 +297,80 @@ describe("AwsKmsSigner", () => {
     });
   });
 });
+
+// Against AWS KMS itself. Skipped unless TEST_AWS_KMS_<KEY_SPEC>_KEY (a key id) and
+// TEST_AWS_KMS_<KEY_SPEC>_CERT (the path of a DER certificate for that key) are set,
+// with AWS credentials and AWS_REGION in the environment.
+const kmsKey = (spec: string) => ({
+  keyId: process.env[`TEST_AWS_KMS_${spec}_KEY`] ?? "",
+  certificatePath: process.env[`TEST_AWS_KMS_${spec}_CERT`] ?? "",
+});
+
+describe("AwsKmsSigner integration", () => {
+  async function signAndVerify(
+    spec: string,
+    options: { rsaPadding?: "RSA-PSS"; digestAlgorithm?: "SHA-384" | "SHA-512" } = {},
+  ) {
+    const { readFile } = await import("node:fs/promises");
+    const { keyId, certificatePath } = kmsKey(spec);
+    const certificate = new Uint8Array(await readFile(certificatePath));
+    const signer = await AwsKmsSigner.create({
+      keyId,
+      certificate,
+      rsaPadding: options.rsaPadding,
+    });
+    const pdf = await PDF.load(await loadFixture("basic", "rot0.pdf"));
+
+    const { bytes } = await pdf.sign({ signer, digestAlgorithm: options.digestAlgorithm });
+
+    expect(await new PinnedKeyVerifier([certificate]).verify(bytes)).not.toBeNull();
+
+    return signer;
+  }
+
+  describe.skipIf(!kmsKey("RSA_2048").keyId)("RSA_2048", () => {
+    it("signs a document with PKCS#1 v1.5", async () => {
+      const signer = await signAndVerify("RSA_2048");
+
+      expect(signer).toMatchObject({ keyType: "RSA", signatureAlgorithm: "RSASSA-PKCS1-v1_5" });
+      expect(signer.digestAlgorithms).toEqual(["SHA-256", "SHA-384", "SHA-512"]);
+    });
+
+    it("signs a document with RSA-PSS", async () => {
+      await signAndVerify("RSA_2048", { rsaPadding: "RSA-PSS", digestAlgorithm: "SHA-384" });
+    });
+
+    it.skipIf(!kmsKey("ECC_NIST_P256").keyId)(
+      "refuses the certificate of another key",
+      async () => {
+        const { readFile } = await import("node:fs/promises");
+        const other = new Uint8Array(await readFile(kmsKey("ECC_NIST_P256").certificatePath));
+
+        await expect(
+          AwsKmsSigner.create({ keyId: kmsKey("RSA_2048").keyId, certificate: other }),
+        ).rejects.toThrow(/does not match KMS key/);
+      },
+    );
+  });
+
+  it.skipIf(!kmsKey("ECC_NIST_P256").keyId)("signs a document with ECC_NIST_P256", async () => {
+    const signer = await signAndVerify("ECC_NIST_P256");
+
+    expect(signer).toMatchObject({ keyType: "EC", signatureAlgorithm: "ECDSA" });
+    expect(signer.digestAlgorithms).toEqual(["SHA-256"]);
+  });
+
+  it.skipIf(!kmsKey("ECC_NIST_P384").keyId)("signs a document with ECC_NIST_P384", async () => {
+    const signer = await signAndVerify("ECC_NIST_P384", { digestAlgorithm: "SHA-384" });
+
+    expect(signer.digestAlgorithms).toEqual(["SHA-384"]);
+  });
+
+  it.skipIf(!kmsKey("RSA_2048").keyId)("names a key that does not exist", async () => {
+    const missing = "00000000-0000-0000-0000-000000000000";
+
+    await expect(
+      AwsKmsSigner.create({ keyId: missing, certificate: new Uint8Array() }),
+    ).rejects.toThrow(`Key not found: ${missing}`);
+  });
+});
