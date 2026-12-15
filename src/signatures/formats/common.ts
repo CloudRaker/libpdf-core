@@ -2,7 +2,7 @@
  * Common utilities for CMS signature format builders.
  */
 
-import { Constructed, fromBER, Null, ObjectIdentifier, Sequence } from "asn1js";
+import { type BaseBlock, Constructed, fromBER, Null, ObjectIdentifier, Sequence } from "asn1js";
 import * as pkijs from "pkijs";
 
 import { toArrayBuffer } from "../../helpers/buffer";
@@ -11,6 +11,8 @@ import {
   OID_ECDSA_WITH_SHA256,
   OID_ECDSA_WITH_SHA384,
   OID_ECDSA_WITH_SHA512,
+  OID_MGF1,
+  OID_RSASSA_PSS,
   OID_SHA256,
   OID_SHA256_WITH_RSA,
   OID_SHA384,
@@ -64,6 +66,41 @@ export function getSignatureAlgorithmOid(signer: Signer, digestAlgorithm: Digest
   }
 }
 
+/**
+ * The signature algorithm identifier of a SignerInfo.
+ *
+ * RSA-PSS is id-RSASSA-PSS with its parameters (RFC 4055): the hash and the
+ * MGF1 hash are the digest, and the salt has the length of the digest. Every
+ * signer here, and each KMS, signs with these values.
+ */
+export function getSignatureAlgorithm(
+  signer: Signer,
+  digestAlgorithm: DigestAlgorithm,
+): pkijs.AlgorithmIdentifier {
+  if (signer.signatureAlgorithm !== "RSA-PSS") {
+    return new pkijs.AlgorithmIdentifier({
+      algorithmId: getSignatureAlgorithmOid(signer, digestAlgorithm),
+    });
+  }
+
+  const hashAlgorithm = new pkijs.AlgorithmIdentifier({
+    algorithmId: getDigestAlgorithmOid(digestAlgorithm),
+    algorithmParams: new Null(),
+  });
+
+  return new pkijs.AlgorithmIdentifier({
+    algorithmId: OID_RSASSA_PSS,
+    algorithmParams: new pkijs.RSASSAPSSParams({
+      hashAlgorithm,
+      maskGenAlgorithm: new pkijs.AlgorithmIdentifier({
+        algorithmId: OID_MGF1,
+        algorithmParams: hashAlgorithm.toSchema(),
+      }),
+      saltLength: Number(digestAlgorithm.slice(4)) / 8,
+    }).toSchema(),
+  });
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Certificate Parsing
 // ─────────────────────────────────────────────────────────────────────────────
@@ -108,10 +145,14 @@ export function buildCMSAlgorithmProtection(
   // Build signature algorithm with NULL parameters for RSA
   // RFC 6211: signatureAlgorithm [1] IMPLICIT AlgorithmIdentifier OPTIONAL
   const sigAlgOid = getSignatureAlgorithmOid(signer, digestAlgorithm);
-  const sigAlgValue =
-    signer.keyType === "RSA"
-      ? [new ObjectIdentifier({ value: sigAlgOid }), new Null()]
-      : [new ObjectIdentifier({ value: sigAlgOid })];
+  let sigAlgValue: BaseBlock[] = [new ObjectIdentifier({ value: sigAlgOid }), new Null()];
+
+  if (signer.signatureAlgorithm === "RSA-PSS") {
+    // The same identifier as in the SignerInfo, parameters included
+    sigAlgValue = getSignatureAlgorithm(signer, digestAlgorithm).toSchema().valueBlock.value;
+  } else if (signer.keyType !== "RSA") {
+    sigAlgValue = [new ObjectIdentifier({ value: sigAlgOid })];
+  }
 
   // Wrap in context tag [1] for signatureAlgorithm (IMPLICIT)
   const sigAlgIdentifier = new Constructed({
