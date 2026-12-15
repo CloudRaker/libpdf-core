@@ -3,21 +3,26 @@ import { toArrayBuffer } from "#src/helpers/buffer";
 import {
   fakeMlDsaTimestampAuthority,
   fakeTimestampAuthority,
+  fakeTsaFetch,
   issueCertificate,
+  type TestCertificate,
 } from "#src/test-pki";
 import { loadFixture } from "#src/test-utils";
+import { Integer } from "asn1js";
 import * as pkijs from "pkijs";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { OID_DATA, OID_ML_DSA_65 } from "./oids";
-import { assertWellFormedTimestampToken } from "./timestamp";
+import { assertWellFormedTimestampToken, HttpTimestampAuthority } from "./timestamp";
 import { TimestampError, type TimestampAuthority } from "./types";
 
+let tsaCertificate: TestCertificate;
 let tsa: TimestampAuthority;
 let mlDsaTsa: TimestampAuthority;
 
 beforeAll(async () => {
-  tsa = fakeTimestampAuthority(await issueCertificate("Test TSA", { timeStamping: true }));
+  tsaCertificate = await issueCertificate("Test TSA", { timeStamping: true });
+  tsa = fakeTimestampAuthority(tsaCertificate);
   mlDsaTsa = await fakeMlDsaTimestampAuthority();
 });
 
@@ -127,6 +132,61 @@ describe("assertWellFormedTimestampToken", () => {
     await expect(
       assertWellFormedTimestampToken(new Uint8Array([1, 2, 3, 4]), digest, "SHA-256"),
     ).rejects.toThrow(TimestampError);
+  });
+});
+
+describe("HttpTimestampAuthority nonce", () => {
+  const digest = new Uint8Array(32).fill(7);
+
+  const authority = (nonceOf?: (requested: Integer | undefined) => Integer | undefined) =>
+    new HttpTimestampAuthority("http://tsa.test/", {
+      fetch: fakeTsaFetch(tsaCertificate, [tsaCertificate], nonceOf),
+    });
+
+  const nonceOf = (token: Uint8Array) => {
+    const contentInfo = pkijs.ContentInfo.fromBER(toArrayBuffer(token));
+    const signedData = new pkijs.SignedData({ schema: contentInfo.content });
+    const tstInfo = pkijs.TSTInfo.fromBER(signedData.encapContentInfo.eContent!.getValue());
+
+    return tstInfo.nonce!.valueBlock.valueHexView;
+  };
+
+  it("accepts a token that carries the nonce of the request", async () => {
+    const token = await authority().timestamp(digest, "SHA-256");
+
+    expect(nonceOf(token)).toHaveLength(8);
+  });
+
+  it("sends another nonce with each request", async () => {
+    const first = await authority().timestamp(digest, "SHA-256");
+    const second = await authority().timestamp(digest, "SHA-256");
+
+    expect(nonceOf(first)).not.toEqual(nonceOf(second));
+  });
+
+  it("accepts the nonce with a leading zero byte", async () => {
+    const padded = (requested: Integer | undefined) =>
+      new Integer({
+        valueHex: toArrayBuffer(new Uint8Array([0, ...requested!.valueBlock.valueHexView])),
+      });
+
+    await expect(authority(padded).timestamp(digest, "SHA-256")).resolves.toBeInstanceOf(
+      Uint8Array,
+    );
+  });
+
+  it("rejects a token without a nonce", async () => {
+    await expect(authority(() => undefined).timestamp(digest, "SHA-256")).rejects.toThrow(
+      new TimestampError("Timestamp token does not carry the nonce that was sent"),
+    );
+  });
+
+  it("rejects a token with another nonce", async () => {
+    const other = () => new Integer({ value: 12345 });
+
+    await expect(authority(other).timestamp(digest, "SHA-256")).rejects.toThrow(
+      new TimestampError("Timestamp token does not carry the nonce that was sent"),
+    );
   });
 });
 

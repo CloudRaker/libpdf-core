@@ -354,6 +354,8 @@ export async function fakeMlDsaTimestampAuthority(): Promise<TimestampAuthority>
 export function fakeTsaFetch(
   tsa: TestCertificate,
   certificates: TestCertificate[] = [tsa],
+  /** The nonce to put in the token, given the one of the request. Echoed by default. */
+  nonceOf: (requested: Integer | undefined) => Integer | undefined = requested => requested,
 ): typeof globalThis.fetch {
   const handler = async (_input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const body = init?.body;
@@ -371,7 +373,7 @@ export function fakeTsaFetch(
     const request = new pkijs.TimeStampReq({ schema: asn1.result });
     const token = await createTimestampToken(tsa, certificates, {
       imprint: request.messageImprint,
-      nonce: request.nonce,
+      nonce: nonceOf(request.nonce),
     });
     const tokenAsn1 = fromBER(toArrayBuffer(token));
 
