@@ -126,6 +126,9 @@ export async function assertWellFormedTimestampToken(
 function createNonce(): Uint8Array {
   const nonce = crypto.getRandomValues(new Uint8Array(8));
 
+  // First byte in 0x40-0x7f. A set top bit would make the DER INTEGER
+  // negative, and a zero first byte is not its shortest form: a TSA may
+  // refuse either or send it back in another form, and the comparison fails.
   nonce[0] = (nonce[0] & 0x7f) | 0x40;
 
   return nonce;
