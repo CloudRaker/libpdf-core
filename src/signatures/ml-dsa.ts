@@ -58,6 +58,19 @@ const NOBLE_PARAMETER_SETS = {
 /** False once the runtime has refused ML-DSA in WebCrypto: it is not asked again. */
 let webCryptoHasMlDsa = true;
 
+/** The optional package that verifies ML-DSA where WebCrypto cannot */
+async function loadNoble(): Promise<typeof import("@noble/post-quantum/ml-dsa.js")> {
+  try {
+    return await import("@noble/post-quantum/ml-dsa.js");
+  } catch (error) {
+    throw new SignatureError(
+      "ML_DSA_UNSUPPORTED",
+      "This runtime has no ML-DSA in WebCrypto. Install @noble/post-quantum to verify " +
+        `ML-DSA signatures: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
 /**
  * Verify a pure ML-DSA signature (empty context) with the key of `spki`.
  *
@@ -88,26 +101,18 @@ async function verifyMlDsa(
         toArrayBuffer(message),
       );
     } catch (error) {
-      // Only an unknown algorithm is remembered. A key that WebCrypto refuses
-      // goes to the fallback this once, so that a bad file cannot switch
-      // WebCrypto off for the files after it.
-      if (error instanceof Error && error.name === "NotSupportedError") {
-        webCryptoHasMlDsa = false;
+      // WebCrypto has ML-DSA: a key or signature that it refuses does not verify.
+      // Only an unknown algorithm goes to the fallback, so that a bad file cannot
+      // select the backend.
+      if (!(error instanceof Error && error.name === "NotSupportedError")) {
+        return false;
       }
+
+      webCryptoHasMlDsa = false;
     }
   }
 
-  let noble: typeof import("@noble/post-quantum/ml-dsa.js");
-
-  try {
-    noble = await import("@noble/post-quantum/ml-dsa.js");
-  } catch (error) {
-    throw new SignatureError(
-      "ML_DSA_UNSUPPORTED",
-      "This runtime has no ML-DSA in WebCrypto. Install @noble/post-quantum to verify " +
-        `ML-DSA signatures: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
+  const noble = await loadNoble();
 
   return noble[NOBLE_PARAMETER_SETS[algorithm]].verify(
     signature,

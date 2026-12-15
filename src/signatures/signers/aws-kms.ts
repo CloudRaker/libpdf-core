@@ -102,12 +102,9 @@ const KEY_SPECS: Record<string, KeyType> = {
   ECC_NIST_P256: "EC",
   ECC_NIST_P384: "EC",
   ECC_NIST_P521: "EC",
-  ML_DSA_44: "ML-DSA",
-  ML_DSA_65: "ML-DSA",
-  ML_DSA_87: "ML-DSA",
 };
 
-const ML_DSA_KEY_SPECS: Record<string, MlDsaAlgorithm> = {
+const ML_DSA_KEY_SPECS: Record<string, MlDsaAlgorithm | undefined> = {
   ML_DSA_44: "ML-DSA-44",
   ML_DSA_65: "ML-DSA-65",
   ML_DSA_87: "ML-DSA-87",
@@ -224,7 +221,8 @@ export class AwsKmsSigner implements Signer {
       );
     }
 
-    const keyType = KEY_SPECS[key.KeySpec ?? ""];
+    const mlDsaAlgorithm = ML_DSA_KEY_SPECS[key.KeySpec ?? ""];
+    const keyType = mlDsaAlgorithm ? "ML-DSA" : KEY_SPECS[key.KeySpec ?? ""];
 
     if (!keyType) {
       throw new KmsSignerError(`Unsupported KMS key spec for PDF signing: ${key.KeySpec}`);
@@ -237,12 +235,11 @@ export class AwsKmsSigner implements Signer {
       );
     }
 
-    let signatureAlgorithm: SignatureAlgorithm = options.rsaPadding ?? "RSASSA-PKCS1-v1_5";
+    let signatureAlgorithm: SignatureAlgorithm =
+      mlDsaAlgorithm ?? options.rsaPadding ?? "RSASSA-PKCS1-v1_5";
 
     if (keyType === "EC") {
       signatureAlgorithm = "ECDSA";
-    } else if (keyType === "ML-DSA") {
-      signatureAlgorithm = ML_DSA_KEY_SPECS[key.KeySpec ?? ""];
     }
 
     // For ML-DSA the digest is only that of the message digest attribute. KMS never sees it.

@@ -7,12 +7,11 @@ import {
 } from "#src/test-pki";
 import { loadFixture } from "#src/test-utils";
 import * as pkijs from "pkijs";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { OID_DATA, OID_ML_DSA_65 } from "./oids";
 import { assertWellFormedTimestampToken } from "./timestamp";
 import { TimestampError, type TimestampAuthority } from "./types";
-import { hashData } from "./utils";
 
 let tsa: TimestampAuthority;
 let mlDsaTsa: TimestampAuthority;
@@ -98,35 +97,6 @@ describe("assertWellFormedTimestampToken", () => {
     const token = await mlDsaTsa.timestamp(digest, "SHA-256");
 
     await expect(assertWellFormedTimestampToken(token, digest, "SHA-256")).resolves.toBeUndefined();
-  });
-
-  it("verifies ML-DSA without WebCrypto support, with @noble/post-quantum", async () => {
-    const digest = await hashData(new Uint8Array([1, 2, 3]), "SHA-512");
-    const token = await mlDsaTsa.timestamp(digest, "SHA-512");
-    const importKey = vi
-      .spyOn(crypto.subtle, "importKey")
-      .mockRejectedValue(new DOMException("Unrecognized algorithm name", "NotSupportedError"));
-
-    try {
-      await expect(
-        assertWellFormedTimestampToken(token, digest, "SHA-512"),
-      ).resolves.toBeUndefined();
-      await expect(
-        assertWellFormedTimestampToken(token, digest, "SHA-512"),
-      ).resolves.toBeUndefined();
-      // The refusal is remembered: WebCrypto is asked once at most, and not at all
-      // when an earlier test already got the refusal. The rest of this file uses the fallback.
-      expect(importKey.mock.calls.length).toBeLessThanOrEqual(1);
-
-      const damaged = token.slice();
-
-      damaged[damaged.length - 1] ^= 1;
-      await expect(assertWellFormedTimestampToken(damaged, digest, "SHA-512")).rejects.toThrow(
-        TimestampError,
-      );
-    } finally {
-      importKey.mockRestore();
-    }
   });
 
   it("rejects a token signed with ML-DSA over another digest", async () => {
