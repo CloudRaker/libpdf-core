@@ -70,3 +70,7 @@ tmp/
 
 # Keys and certificates of scripts/setup-aws-kms-test.sh
 .aws-kms-test/
+
+# Output of scripts/validation/run.sh
+.validation/
+scripts/validation/dss/target/

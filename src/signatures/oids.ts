@@ -159,3 +159,6 @@ export const OID_AD_CA_ISSUERS = "1.3.6.1.5.5.7.48.2";
 
 /** id-pkix-ocsp-basic */
 export const OID_OCSP_BASIC = "1.3.6.1.5.5.7.48.1.1";
+
+/** id-kp-documentSigning (RFC 9336) */
+export const OID_KP_DOCUMENT_SIGNING = "1.3.6.1.5.5.7.3.36";
