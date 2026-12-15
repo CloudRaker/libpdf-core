@@ -194,8 +194,37 @@ await pdf.sign({
 });
 ```
 
-The widget has no appearance stream (`/AP`), so viewers draw nothing in the
-box. Signature panels still show the field and its position.
+Without `draw`, the widget has no appearance stream (`/AP`), so viewers draw
+nothing in the box. Signature panels still show the field and its position.
+
+To show a seal, pass `draw`. The library creates a form XObject the size of
+`rect`, calls `draw` with a surface on it, and sets it as `/AP /N` of the
+widget. The origin `(0, 0)` is the lower-left corner of `rect`.
+
+```ts
+await pdf.sign({
+  signer,
+  appearance: {
+    page: 1,
+    rect: [50, 50, 250, 100],
+    draw: surface => {
+      surface.drawRectangle({ x: 0, y: 0, width: 200, height: 50, borderWidth: 1 });
+      surface.drawText("Signed by A. Person", { x: 8, y: 20, size: 10 });
+    },
+  },
+});
+```
+
+The surface has the drawing methods of `PDFPage`: `drawRectangle()`,
+`drawText()`, `drawImage()`, `drawSvgPath()`, `drawPath()`, `drawOperators()`
+and the others. Fonts, images and graphics states go into the resources of the
+form XObject. `draw` must be synchronous: embed fonts and images before you
+sign. To write a helper for a page and for the surface, type its parameter as
+`DrawingSurface`.
+
+Use `draw`, not page content, for a seal. After an earlier signature, a change
+to the page content changes the signed revision. The widget appearance belongs
+to the new field.
 
 `appearance` also works with `prepareSignature()` and `addTimestamp()`.
 

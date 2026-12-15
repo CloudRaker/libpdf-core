@@ -5,6 +5,7 @@
  * ETSI EN 319 142-1 (PAdES)
  */
 
+import type { AppearanceSurface } from "#src/api/drawing-surface";
 import type { PdfString } from "#src/objects/pdf-string";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -171,8 +172,8 @@ export interface RevocationProvider {
 
 /**
  * Where a new signature field shows on a page. Without it, a new field gets
- * an invisible widget (`/Rect [0 0 0 0]`). The widget has no appearance
- * stream (/AP), so viewers draw nothing in the box.
+ * an invisible widget (`/Rect [0 0 0 0]`). Without `draw`, the widget has no
+ * appearance stream (/AP), so viewers draw nothing in the box.
  *
  * It applies to a new field, or to an existing field with no widget. An
  * existing field that has a widget keeps its own /Rect, /F, /P and /AP, and
@@ -184,6 +185,13 @@ export interface SignatureAppearance {
 
   /** Widget rectangle in default user space: `[x1, y1, x2, y2]`. */
   rect: [number, number, number, number];
+
+  /**
+   * Draws the widget appearance (/AP /N). The surface has the size of `rect`,
+   * with its origin at the lower-left corner. It has the drawing methods of
+   * `PDFPage`. The callback must be synchronous.
+   */
+  draw?: (surface: AppearanceSurface) => void;
 }
 
 /**
