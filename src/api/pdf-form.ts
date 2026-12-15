@@ -152,6 +152,13 @@ export interface FieldOptions {
 }
 
 /**
+ * The default appearance of a checkbox or radio button. Without it the field
+ * inherits the Helvetica of the form, and a reader that makes the appearance
+ * again draws the mark as a letter.
+ */
+const BUTTON_DEFAULT_APPEARANCE = "/ZaDb 0 Tf 0 g";
+
+/**
  * Options for creating a text field.
  */
 export interface TextFieldOptions extends FieldOptions {
@@ -648,6 +655,7 @@ export class PDFForm {
     const fieldDict = PdfDict.of({
       FT: PdfName.of("Btn"),
       T: PdfString.fromString(name),
+      DA: PdfString.fromString(BUTTON_DEFAULT_APPEARANCE),
       Kids: new PdfArray([]),
       V: PdfName.of(isChecked ? onValue : "Off"),
     });
@@ -728,6 +736,7 @@ export class PDFForm {
       FT: PdfName.of("Btn"),
       T: PdfString.fromString(name),
       Ff: PdfNumber.of(flags),
+      DA: PdfString.fromString(BUTTON_DEFAULT_APPEARANCE),
       Kids: new PdfArray([]),
     });
 
