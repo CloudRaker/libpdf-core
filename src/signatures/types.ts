@@ -5,6 +5,7 @@
  * ETSI EN 319 142-1 (PAdES)
  */
 
+import type { AppearanceSurface } from "#src/api/drawing-surface";
 import type { PdfString } from "#src/objects/pdf-string";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -176,6 +177,30 @@ export interface RevocationProvider {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
+ * Where a new signature field shows on a page. Without it, a new field gets
+ * an invisible widget (`/Rect [0 0 0 0]`). Without `draw`, the widget has no
+ * appearance stream (/AP), so viewers draw nothing in the box.
+ *
+ * It applies to a new field, or to an existing field with no widget. An
+ * existing field that has a widget keeps its own /Rect, /F, /P and /AP, and
+ * `appearance` then throws.
+ */
+export interface SignatureAppearance {
+  /** Zero-based page index of the widget. Default 0. */
+  page?: number;
+
+  /** Widget rectangle in default user space: `[x1, y1, x2, y2]`. */
+  rect: [number, number, number, number];
+
+  /**
+   * Draws the widget appearance (/AP /N). The surface has the size of `rect`,
+   * with its origin at the lower-left corner. It has the drawing methods of
+   * `PDFPage`. The callback must be synchronous.
+   */
+  draw?: (surface: AppearanceSurface) => void;
+}
+
+/**
  * Options for signing a PDF document.
  */
 export interface SignOptions {
@@ -230,6 +255,9 @@ export interface SignOptions {
    *   a form with `/XFA`, where a changed flag can break the XFA layer.
    */
   sigFlags?: "set" | "keep";
+
+  /** Show a new signature field on a page. See `SignatureAppearance`. */
+  appearance?: SignatureAppearance;
 
   // ─── Signature Format ────────────────────────────────────────────────────
 
@@ -292,7 +320,14 @@ export interface SignOptions {
  */
 export type PrepareSignatureOptions = Pick<
   SignOptions,
-  "reason" | "location" | "contactInfo" | "signingTime" | "fieldName" | "estimatedSize" | "sigFlags"
+  | "reason"
+  | "location"
+  | "contactInfo"
+  | "signingTime"
+  | "fieldName"
+  | "estimatedSize"
+  | "sigFlags"
+  | "appearance"
 > & {
   /** The caller builds the CMS, so any /SubFilter is allowed. Default: `"ETSI.CAdES.detached"`. */
   subFilter?: SubFilter | (string & {});
@@ -340,6 +375,9 @@ export interface TimestampOptions {
    * - If the name doesn't match any existing field, a new field is created.
    */
   fieldName?: string;
+
+  /** Show a new timestamp field on a page. See `SignatureAppearance`. */
+  appearance?: SignatureAppearance;
 
   /**
    * Embed long-term validation data (certificates, OCSP responses, CRLs)

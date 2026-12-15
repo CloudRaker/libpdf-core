@@ -35,6 +35,7 @@ export type FixtureCategory =
   | "layers"
   | "malformed"
   | "scenarios"
+  | "signatures"
   | "text"
   | "xref";
 
