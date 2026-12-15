@@ -23,8 +23,9 @@ import * as pkijs from "pkijs";
 
 import { getCrypto } from "../crypto/crypto-engine";
 import { parseCertificate } from "../formats/common";
+import { isMlDsaSignedData, verifyMlDsaSignedData } from "../ml-dsa";
 import { OID_SIGNED_DATA } from "../oids";
-import type { VerifiedSignature } from "../types";
+import { SignatureError, type VerifiedSignature } from "../types";
 
 const SUPPORTED_SUB_FILTERS = new Set(["adbe.pkcs7.detached", "ETSI.CAdES.detached"]);
 
@@ -165,6 +166,13 @@ export async function verifyDetachedCms(
       return null;
     }
 
+    if (isMlDsaSignedData(signedData)) {
+      const certificate = await verifyMlDsaSignedData(signedData, data);
+      const spki = certificate && spkiOf(certificate);
+
+      return spki && trusted.has(bytesToHex(spki)) ? spki : null;
+    }
+
     const result = await signedData.verify(
       { signer: 0, data: toArrayBuffer(data), checkChain: false, extendedMode: true },
       getCrypto(),
@@ -177,7 +185,12 @@ export async function verifyDetachedCms(
     const signerSpki = spkiOf(result.signerCertificate);
 
     return trusted.has(bytesToHex(signerSpki)) ? signerSpki : null;
-  } catch {
+  } catch (error) {
+    // A runtime that cannot verify ML-DSA is not a signature that does not verify
+    if (error instanceof SignatureError) {
+      throw error;
+    }
+
     // pkijs throws on a digest or signature mismatch.
     return null;
   }

@@ -58,6 +58,7 @@ export type {
   ArchivalDataResult,
   DigestAlgorithm,
   KeyType,
+  MlDsaAlgorithm,
   LtvValidationData,
   PAdESLevel,
   PrepareSignatureOptions,

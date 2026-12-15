@@ -48,6 +48,9 @@ The caller needs the `kms:GetPublicKey` and `kms:Sign` permissions on the key.
 | `ECC_NIST_P256`                    | ECDSA                                             | SHA-256                   |
 | `ECC_NIST_P384`                    | ECDSA                                             | SHA-384                   |
 | `ECC_NIST_P521`                    | ECDSA                                             | SHA-512                   |
+| `ML_DSA_44`                        | ML-DSA                                            | SHA-256, SHA-384, SHA-512 |
+| `ML_DSA_65`                        | ML-DSA                                            | SHA-384, SHA-512          |
+| `ML_DSA_87`                        | ML-DSA                                            | SHA-512                   |
 
 An ECC key signs with one digest only. `pdf.sign()` uses SHA-256 by default, so pass the
 digest for the other curves:
@@ -58,7 +61,39 @@ await pdf.sign({ signer, digestAlgorithm: "SHA-384" }); // ECC_NIST_P384
 
 `signer.digestAlgorithms` lists the digests that the key accepts.
 
-`ECC_SECG_P256K1`, Ed25519, SM2 and ML-DSA keys are not supported.
+`ECC_SECG_P256K1`, Ed25519 and SM2 keys are not supported.
+
+## ML-DSA Keys
+
+A key with the spec `ML_DSA_44`, `ML_DSA_65` or `ML_DSA_87` gives a post-quantum signature
+(FIPS 204, in CMS as RFC 9882 specifies). No option is necessary: the signer reads the key
+spec from KMS.
+
+```ts
+const signer = await AwsKmsSigner.create({
+  keyId: "alias/pq-seal",
+  certificate: mlDsaCertificateDer,
+});
+
+await pdf.sign({ signer }); // SHA-512, and a larger /Contents placeholder
+```
+
+- The digest is SHA-512 by default. RFC 9882 allows a digest as strong as the parameter set:
+  `ML_DSA_44` also takes SHA-256 and SHA-384, and `ML_DSA_65` also takes SHA-384. `pdf.sign()`
+  refuses a weaker one.
+- KMS signs the CMS signed attributes themselves, not a digest of them.
+- The signature and the certificate are several kilobytes each, so the default placeholder is
+  32 KB. Pass `estimatedSize` when the certificate chain is long.
+
+To verify an ML-DSA signature, the library uses WebCrypto where the runtime has ML-DSA: Node.js
+24, Bun, and Cloudflare Workers with the `webcrypto_modern_algorithms` compatibility flag. In
+other runtimes, install the optional package `@noble/post-quantum`. Without either, the check
+throws a `SignatureError` with the code `ML_DSA_UNSUPPORTED`. Signing through KMS needs neither.
+
+<Callout type="warn">
+  Most PDF readers, Adobe Acrobat included, cannot validate an ML-DSA signature yet. They show it as
+  a signature that they cannot verify. `PinnedKeyVerifier` verifies it.
+</Callout>
 
 ## Credentials and Region
 
@@ -102,7 +137,7 @@ environment:
 | `TEST_AWS_KMS_<KEY_SPEC>_KEY`  | Key id of a `SIGN_VERIFY` key of that spec |
 | `TEST_AWS_KMS_<KEY_SPEC>_CERT` | Path of a DER certificate for that key     |
 
-`<KEY_SPEC>` is `RSA_2048`, `ECC_NIST_P256` or `ECC_NIST_P384`.
+`<KEY_SPEC>` is `RSA_2048`, `ECC_NIST_P256`, `ECC_NIST_P384` or `ML_DSA_65`.
 
 `scripts/setup-aws-kms-test.sh` makes the keys and the certificates, and deletes the keys
 again:

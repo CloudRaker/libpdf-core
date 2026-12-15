@@ -27,6 +27,7 @@ import { CAdESDetachedBuilder } from "#src/signatures/formats/cades-detached";
 import { PKCS7DetachedBuilder } from "#src/signatures/formats/pkcs7-detached";
 import type { CMSFormatBuilder } from "#src/signatures/formats/types";
 import { DSSBuilder, type LtvData, LtvDataGatherer } from "#src/signatures/ltv";
+import { isMlDsaAlgorithm, ML_DSA_DIGESTS } from "#src/signatures/ml-dsa";
 import {
   calculateByteRange,
   createByteRangePlaceholderObject,
@@ -72,6 +73,8 @@ import type { PDF } from "./pdf";
 function textString(value: string | PdfString): PdfString {
   return value instanceof PdfString ? value : PdfString.fromString(value);
 }
+
+const ML_DSA_PLACEHOLDER_SIZE = 32768;
 
 function validateAppearance(appearance: SignatureAppearance): void {
   const { page, rect, draw } = appearance;
@@ -1238,11 +1241,31 @@ export class PDFSignature {
       );
     }
 
+    // RFC 9882: SHA-512 suits each ML-DSA parameter set; a set refuses a digest
+    // weaker than itself. An ML-DSA signature and certificate are several
+    // kilobytes each, more than the default placeholder holds.
+    const { signatureAlgorithm } = options.signer;
+    const mlDsaDigests: readonly DigestAlgorithm[] | undefined = isMlDsaAlgorithm(
+      signatureAlgorithm,
+    )
+      ? ML_DSA_DIGESTS[signatureAlgorithm]
+      : undefined;
+    const mlDsa = mlDsaDigests !== undefined;
+    const digestAlgorithm = options.digestAlgorithm ?? (mlDsa ? "SHA-512" : "SHA-256");
+
+    if (mlDsaDigests && !mlDsaDigests.includes(digestAlgorithm)) {
+      throw new SignatureError(
+        "INVALID_OPTIONS",
+        `${signatureAlgorithm} requires ${mlDsaDigests.join(" or ")}: ${digestAlgorithm} is too weak for it`,
+      );
+    }
+
     return {
       signer: options.signer,
-      digestAlgorithm: options.digestAlgorithm ?? "SHA-256",
+      digestAlgorithm,
       subFilter,
-      estimatedSize: options.estimatedSize ?? DEFAULT_PLACEHOLDER_SIZE,
+      estimatedSize:
+        options.estimatedSize ?? (mlDsa ? ML_DSA_PLACEHOLDER_SIZE : DEFAULT_PLACEHOLDER_SIZE),
       signingTime: options.signingTime ?? new Date(),
       reason: options.reason,
       location: options.location,

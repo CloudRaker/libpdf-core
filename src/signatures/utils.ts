@@ -24,6 +24,22 @@ import type { DigestAlgorithm } from "./types";
  * @param algorithm - Digest algorithm
  * @returns Hash bytes
  */
+/** DER tag of a SET OF */
+export const DER_TAG_SET = 0x31;
+
+/**
+ * The signed attributes as a signature covers them. In a SignerInfo they have
+ * the tag [0] IMPLICIT; the signature is over the same bytes with the tag of a
+ * SET OF (RFC 5652, section 5.4).
+ */
+export function signedAttributesToBeSigned(encoded: ArrayBuffer | Uint8Array): Uint8Array {
+  const toBeSigned = new Uint8Array(encoded).slice();
+
+  toBeSigned[0] = DER_TAG_SET;
+
+  return toBeSigned;
+}
+
 export async function hashData(data: Uint8Array, algorithm: DigestAlgorithm): Promise<Uint8Array> {
   const digest = await crypto.subtle.digest(algorithm, data as Uint8Array<ArrayBuffer>);
 

@@ -115,6 +115,7 @@ export type {
   DigestAlgorithm,
   HttpTimestampAuthorityOptions,
   KeyType,
+  MlDsaAlgorithm,
   PAdESLevel,
   PrepareSignatureOptions,
   RevocationProvider,

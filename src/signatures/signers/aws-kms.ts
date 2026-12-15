@@ -1,8 +1,9 @@
 /**
  * AWS KMS signer.
  *
- * Signs with an RSA or ECC key held in AWS Key Management Service. The private
- * key stays in KMS: only the digest is sent.
+ * Signs with an RSA, ECC or ML-DSA key held in AWS Key Management Service. The
+ * private key stays in KMS: only the digest is sent, or for ML-DSA the CMS
+ * signed attributes.
  */
 
 import { toArrayBuffer } from "#src/helpers/buffer.ts";
@@ -10,27 +11,43 @@ import { fromBER } from "asn1js";
 import * as pkijs from "pkijs";
 
 import { buildCertificateChain } from "../aia";
+import { isMlDsaAlgorithm, ML_DSA_DIGESTS } from "../ml-dsa";
 import { CertificateChainError, KmsSignerError } from "../types";
-import type { DigestAlgorithm, KeyType, SignatureAlgorithm, Signer } from "../types";
+import type {
+  DigestAlgorithm,
+  KeyType,
+  MlDsaAlgorithm,
+  SignatureAlgorithm,
+  Signer,
+} from "../types";
 import { hashData } from "../utils";
 
 const ALGORITHM_PREFIX = {
   "RSASSA-PKCS1-v1_5": "RSASSA_PKCS1_V1_5",
   "RSA-PSS": "RSASSA_PSS",
   ECDSA: "ECDSA",
-} as const satisfies Record<SignatureAlgorithm, string>;
+} as const satisfies Record<Exclude<SignatureAlgorithm, MlDsaAlgorithm>, string>;
 
 const DIGEST_BITS = { "SHA-256": "256", "SHA-384": "384", "SHA-512": "512" } as const;
 const DIGESTS = ["SHA-256", "SHA-384", "SHA-512"] as const satisfies DigestAlgorithm[];
 
+/** The one KMS signing algorithm of an ML-DSA key: pure ML-DSA with an empty context */
+const ML_DSA_SIGNING_ALGORITHM = "ML_DSA_SHAKE_256";
+
+/** KMS takes a RAW message of 4096 bytes at most. CMS signed attributes are far smaller. */
+const MAX_RAW_MESSAGE = 4096;
+
 type AwsSigningAlgorithm =
-  `${(typeof ALGORITHM_PREFIX)[SignatureAlgorithm]}_SHA_${(typeof DIGEST_BITS)[DigestAlgorithm]}`;
+  | `${(typeof ALGORITHM_PREFIX)[keyof typeof ALGORITHM_PREFIX]}_SHA_${(typeof DIGEST_BITS)[DigestAlgorithm]}`
+  | typeof ML_DSA_SIGNING_ALGORITHM;
 
 function awsSigningAlgorithm(
   signatureAlgorithm: SignatureAlgorithm,
   digestAlgorithm: DigestAlgorithm,
 ): AwsSigningAlgorithm {
-  return `${ALGORITHM_PREFIX[signatureAlgorithm]}_SHA_${DIGEST_BITS[digestAlgorithm]}`;
+  return isMlDsaAlgorithm(signatureAlgorithm)
+    ? ML_DSA_SIGNING_ALGORITHM
+    : `${ALGORITHM_PREFIX[signatureAlgorithm]}_SHA_${DIGEST_BITS[digestAlgorithm]}`;
 }
 
 /**
@@ -47,7 +64,7 @@ export interface AwsKmsClient {
   sign(input: {
     KeyId: string;
     Message: Uint8Array;
-    MessageType: "DIGEST";
+    MessageType: "DIGEST" | "RAW";
     SigningAlgorithm: AwsSigningAlgorithm;
   }): Promise<{ Signature?: Uint8Array }>;
 }
@@ -85,6 +102,12 @@ const KEY_SPECS: Record<string, KeyType> = {
   ECC_NIST_P256: "EC",
   ECC_NIST_P384: "EC",
   ECC_NIST_P521: "EC",
+};
+
+const ML_DSA_KEY_SPECS: Record<string, MlDsaAlgorithm | undefined> = {
+  ML_DSA_44: "ML-DSA-44",
+  ML_DSA_65: "ML-DSA-65",
+  ML_DSA_87: "ML-DSA-87",
 };
 
 function certificatePublicKey(certificate: Uint8Array): Uint8Array {
@@ -141,10 +164,12 @@ function describeError(error: unknown, keyId: string): string {
 /**
  * Signer that uses AWS KMS for signing operations.
  *
- * Supports RSA (2048, 3072, 4096) and NIST ECC (P-256, P-384, P-521) keys with
- * the key usage SIGN_VERIFY. An ECC key signs with one digest only, set by its
- * curve: pass that `digestAlgorithm` to `pdf.sign()` for P-384 (SHA-384) and
- * P-521 (SHA-512).
+ * Supports RSA (2048, 3072, 4096), NIST ECC (P-256, P-384, P-521) and ML-DSA
+ * (44, 65, 87) keys with the key usage SIGN_VERIFY. An ECC key signs with one
+ * digest only, set by its curve: pass that `digestAlgorithm` to `pdf.sign()`
+ * for P-384 (SHA-384) and P-521 (SHA-512). An ML-DSA key signs the CMS signed
+ * attributes themselves. The digest of the document is SHA-512 by default;
+ * ML-DSA-44 and ML-DSA-65 also take the weaker digests that RFC 9882 allows.
  *
  * @example
  * ```typescript
@@ -196,7 +221,8 @@ export class AwsKmsSigner implements Signer {
       );
     }
 
-    const keyType = KEY_SPECS[key.KeySpec ?? ""];
+    const mlDsaAlgorithm = ML_DSA_KEY_SPECS[key.KeySpec ?? ""];
+    const keyType = mlDsaAlgorithm ? "ML-DSA" : KEY_SPECS[key.KeySpec ?? ""];
 
     if (!keyType) {
       throw new KmsSignerError(`Unsupported KMS key spec for PDF signing: ${key.KeySpec}`);
@@ -209,9 +235,18 @@ export class AwsKmsSigner implements Signer {
       );
     }
 
-    const signatureAlgorithm: SignatureAlgorithm =
-      keyType === "EC" ? "ECDSA" : (options.rsaPadding ?? "RSASSA-PKCS1-v1_5");
-    const digestAlgorithms = DIGESTS.filter(digest =>
+    let signatureAlgorithm: SignatureAlgorithm =
+      mlDsaAlgorithm ?? options.rsaPadding ?? "RSASSA-PKCS1-v1_5";
+
+    if (keyType === "EC") {
+      signatureAlgorithm = "ECDSA";
+    }
+
+    // For ML-DSA the digest is only that of the message digest attribute. KMS never sees it.
+    const digests: readonly DigestAlgorithm[] = isMlDsaAlgorithm(signatureAlgorithm)
+      ? ML_DSA_DIGESTS[signatureAlgorithm]
+      : DIGESTS;
+    const digestAlgorithms = digests.filter(digest =>
       key.SigningAlgorithms?.includes(awsSigningAlgorithm(signatureAlgorithm, digest)),
     );
 
@@ -249,7 +284,7 @@ export class AwsKmsSigner implements Signer {
 
   /**
    * Hash `data` here and have KMS sign the digest. KMS returns an ECDSA
-   * signature in DER, the form CMS takes.
+   * signature in DER, the form CMS takes. An ML-DSA key signs `data` itself.
    *
    * @throws {KmsSignerError} if the key cannot sign with `algorithm`
    */
@@ -261,13 +296,22 @@ export class AwsKmsSigner implements Signer {
       );
     }
 
+    // ML-DSA signs the message itself
+    const raw = isMlDsaAlgorithm(this.signatureAlgorithm);
+
+    if (raw && data.length > MAX_RAW_MESSAGE) {
+      throw new KmsSignerError(
+        `KMS signs a message of ${MAX_RAW_MESSAGE} bytes at most with ML-DSA, not ${data.length}`,
+      );
+    }
+
     let signature: Uint8Array | undefined;
 
     try {
       ({ Signature: signature } = await this.client.sign({
         KeyId: this.keyId,
-        Message: await hashData(data, algorithm),
-        MessageType: "DIGEST",
+        Message: raw ? data : await hashData(data, algorithm),
+        MessageType: raw ? "RAW" : "DIGEST",
         SigningAlgorithm: awsSigningAlgorithm(this.signatureAlgorithm, algorithm),
       }));
     } catch (error) {

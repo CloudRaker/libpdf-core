@@ -434,6 +434,8 @@ export class P12Signer implements Signer {
         // WebCrypto expects the hash algorithm name with hyphen (e.g., "SHA-256")
         signAlgorithm = { name: "ECDSA", hash: { name: algorithm } };
         break;
+      default:
+        throw new SignerError(`This signer cannot sign with ${this.signatureAlgorithm}`);
     }
 
     const signature = await crypto.sign(signAlgorithm, this.privateKey, new Uint8Array(data));

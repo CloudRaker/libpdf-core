@@ -6,6 +6,7 @@ import { type BaseBlock, Constructed, fromBER, Null, ObjectIdentifier, Sequence 
 import * as pkijs from "pkijs";
 
 import { toArrayBuffer } from "../../helpers/buffer";
+import { ML_DSA_OIDS } from "../ml-dsa";
 import {
   OID_CMS_ALGORITHM_PROTECTION,
   OID_ECDSA_WITH_SHA256,
@@ -21,6 +22,7 @@ import {
   OID_SHA512_WITH_RSA,
 } from "../oids";
 import type { DigestAlgorithm, Signer } from "../types";
+import { signedAttributesToBeSigned } from "../utils";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Algorithm OID Helpers
@@ -44,6 +46,14 @@ export function getDigestAlgorithmOid(algorithm: DigestAlgorithm): string {
  * Get the OID for a signature algorithm.
  */
 export function getSignatureAlgorithmOid(signer: Signer, digestAlgorithm: DigestAlgorithm): string {
+  if (
+    signer.signatureAlgorithm === "ML-DSA-44" ||
+    signer.signatureAlgorithm === "ML-DSA-65" ||
+    signer.signatureAlgorithm === "ML-DSA-87"
+  ) {
+    return ML_DSA_OIDS[signer.signatureAlgorithm];
+  }
+
   if (signer.keyType === "RSA") {
     switch (digestAlgorithm) {
       case "SHA-256":
@@ -178,7 +188,7 @@ export function buildCMSAlgorithmProtection(
  * Encode signed attributes for signing.
  *
  * When signing, the signed attributes must be encoded as a SET OF
- * (tag 0x31) rather than the implicit [0] tag used in SignerInfo.
+ * rather than with the implicit [0] tag used in SignerInfo.
  */
 export function encodeSignedAttributesForSigning(attrs: pkijs.Attribute[]): ArrayBuffer {
   const tempAttrs = new pkijs.SignedAndUnsignedAttributes({
@@ -186,11 +196,5 @@ export function encodeSignedAttributesForSigning(attrs: pkijs.Attribute[]): Arra
     attributes: attrs,
   });
 
-  const schema = tempAttrs.toSchema();
-  const encoded = schema.toBER(false);
-
-  const view = new Uint8Array(encoded);
-  view[0] = 0x31; // SET OF tag
-
-  return encoded;
+  return toArrayBuffer(signedAttributesToBeSigned(tempAttrs.toSchema().toBER(false)));
 }
