@@ -30,6 +30,7 @@ Added for the cross-library audit of quirk workarounds. Use them to see how anot
 | `openpdf`      | OpenPDF      | Java     | LGPL-2.1 or MPL-2.0     | iText 4 lineage, forms                            |
 | `pdfsharp`     | PDFsharp     | C#       | MIT                     | Generation, object writing                        |
 | `lopdf`        | lopdf        | Rust     | MIT                     | Small parser, object model                        |
+| `pdfsign`      | pdfsign      | Go       | BSD-2-Clause            | Signing and validation, ML-DSA, interop checks    |
 
 ## License rule
 
