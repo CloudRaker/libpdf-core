@@ -42,6 +42,9 @@ export {
 // Signers
 export {
   CryptoKeySigner,
+  type AwsKmsClient,
+  AwsKmsSigner,
+  type AwsKmsSignerOptions,
   GoogleKmsSigner,
   P12Signer,
   type P12SignerOptions,
