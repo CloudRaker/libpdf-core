@@ -23,6 +23,7 @@ export {
   type SetTitleOptions,
   type TrappedStatus,
 } from "./api/pdf";
+export type { AppearanceSurface, DrawingSurface } from "./api/drawing-surface";
 export { PDFEmbeddedPage } from "./api/pdf-embedded-page";
 export {
   type CheckboxOptions,
@@ -117,6 +118,7 @@ export type {
   RevocationProvider,
   SignatureAlgorithm,
   Signer,
+  SignatureAppearance,
   SignOptions,
   SignResult,
   SignWarning,
